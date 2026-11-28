@@ -19,6 +19,7 @@ import '../app_controller.dart';
 import '../bridge.dart';
 import '../remote_files.dart';
 import 'connections_view.dart';
+import 'database/database_screen.dart';
 import 'dashboard_view.dart' show bytesText;
 import 'format.dart';
 import 'terminal_view.dart';
@@ -29,6 +30,7 @@ import 'terminal_view.dart';
 void openConnection(BuildContext context, Connection connection) {
   final Widget page = switch (connection.protocol) {
     's3' || 'sftp' || 'ftp' => FileBrowserScreen(connection: connection),
+    'mysql' || 'postgres' || 'mongodb' => DatabaseScreen(connection: connection),
     _ => ConnectionDetails(connection: connection),
   };
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));

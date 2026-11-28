@@ -776,4 +776,512 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get terminalSessions => 'Open terminals';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get dbSearch => 'Search';
+
+  @override
+  String get dbThroughSsh => 'Through SSH';
+
+  @override
+  String get dbNothing => 'Nothing here';
+
+  @override
+  String get dbConsole => 'Console';
+
+  @override
+  String get dbUsers => 'Users';
+
+  @override
+  String get dbCreateDatabase => 'New database';
+
+  @override
+  String get dbName => 'Name';
+
+  @override
+  String get dbFirstCollection => 'First collection';
+
+  @override
+  String get dbDrop => 'Delete';
+
+  @override
+  String dbDropDatabaseConfirm(String name) {
+    return 'Delete the database “$name” and everything in it? This cannot be undone.';
+  }
+
+  @override
+  String get dbCreateCollection => 'New collection';
+
+  @override
+  String get dbCreateTable => 'New table';
+
+  @override
+  String get dbRenameTable => 'Rename';
+
+  @override
+  String get dbTruncateTable => 'Empty';
+
+  @override
+  String get dbDropTable => 'Delete the table';
+
+  @override
+  String get dbNewName => 'New name';
+
+  @override
+  String dbTruncateConfirm(String name) {
+    return 'Empty “$name”? Every row goes; the table stays.';
+  }
+
+  @override
+  String dbDropTableConfirm(String name) {
+    return 'Delete “$name” and all its data? This cannot be undone.';
+  }
+
+  @override
+  String get dbView => 'view';
+
+  @override
+  String get dbData => 'Data';
+
+  @override
+  String get dbStructure => 'Structure';
+
+  @override
+  String get dbDocuments => 'Documents';
+
+  @override
+  String get dbIndexes => 'Indexes';
+
+  @override
+  String get dbNoPrimaryKey =>
+      'This table has no primary key: its rows cannot be edited from here.';
+
+  @override
+  String get dbAddRow => 'Add a row';
+
+  @override
+  String get dbReview => 'Review';
+
+  @override
+  String get dbOrderByKey => 'By primary key';
+
+  @override
+  String get dbSort => 'Sort';
+
+  @override
+  String get dbRefresh => 'Refresh';
+
+  @override
+  String get dbNoRows => 'No rows';
+
+  @override
+  String get dbPrevious => 'Previous';
+
+  @override
+  String get dbNext => 'Next';
+
+  @override
+  String get dbNewRow => 'New row';
+
+  @override
+  String get dbEditRow => 'Edit the row';
+
+  @override
+  String get dbDeleteRow => 'Delete the row';
+
+  @override
+  String get dbKeep => 'Keep';
+
+  @override
+  String get dbValue => 'Value';
+
+  @override
+  String get dbDefault => 'Default';
+
+  @override
+  String get dbAddDocument => 'Add a document';
+
+  @override
+  String get dbFilter => 'Filter';
+
+  @override
+  String get dbNoDocuments => 'No documents';
+
+  @override
+  String get dbNewDocument => 'New document';
+
+  @override
+  String get dbEditDocument => 'Edit the document';
+
+  @override
+  String get dbDeleteDocument => 'Delete the document';
+
+  @override
+  String get dbEditColumnAction => 'Edit';
+
+  @override
+  String get dbRenameColumn => 'Rename the column';
+
+  @override
+  String get dbDropColumn => 'Delete the column';
+
+  @override
+  String dbDropColumnConfirm(String name) {
+    return 'Delete the column “$name” and its values?';
+  }
+
+  @override
+  String get dbPrimaryKey => 'Primary key';
+
+  @override
+  String get dbPrimaryKeyAction => 'Primary key…';
+
+  @override
+  String get dbColumns => 'Columns';
+
+  @override
+  String get dbAddColumn => 'Add a column';
+
+  @override
+  String get dbAutoIncrement => 'auto increment';
+
+  @override
+  String get dbFields => 'Fields (sample)';
+
+  @override
+  String get dbAddIndex => 'Add an index';
+
+  @override
+  String get dbUnique => 'unique';
+
+  @override
+  String dbDropIndexConfirm(String name) {
+    return 'Delete the index “$name”?';
+  }
+
+  @override
+  String get dbForeignKeys => 'Foreign keys';
+
+  @override
+  String get dbAddForeignKey => 'Add a foreign key';
+
+  @override
+  String dbDropForeignKeyConfirm(String name) {
+    return 'Delete the foreign key “$name”?';
+  }
+
+  @override
+  String get dbOptions => 'Options';
+
+  @override
+  String get dbDefinition => 'Definition';
+
+  @override
+  String get dbColumnName => 'Column name';
+
+  @override
+  String get dbColumnType => 'Type';
+
+  @override
+  String get dbColumnTypes => 'Usual types';
+
+  @override
+  String get dbColumnDefault => 'Default value (SQL)';
+
+  @override
+  String get dbNullable => 'Can be NULL';
+
+  @override
+  String get dbRemove => 'Remove';
+
+  @override
+  String get dbTableNeedsColumns =>
+      'Give the table a name and at least one column.';
+
+  @override
+  String get dbTableName => 'Table name';
+
+  @override
+  String dbEditColumn(String name) {
+    return 'Edit “$name”';
+  }
+
+  @override
+  String get dbIndexName => 'Index name';
+
+  @override
+  String get dbIndexFields => 'Fields (-field for descending)';
+
+  @override
+  String get dbIndexColumns => 'Columns';
+
+  @override
+  String get dbForeignKeyName => 'Key name';
+
+  @override
+  String get dbReferencedTable => 'Referenced table';
+
+  @override
+  String get dbReferencedColumns => 'Referenced columns';
+
+  @override
+  String get dbOnDelete => 'On delete';
+
+  @override
+  String get dbServerDefault => 'Server default';
+
+  @override
+  String get dbChooseDatabase => 'Choose a database';
+
+  @override
+  String get dbHistory => 'History';
+
+  @override
+  String get dbNoHistory => 'No queries yet';
+
+  @override
+  String get dbCancelQuery => 'Stop the query';
+
+  @override
+  String get dbRun => 'Run';
+
+  @override
+  String get dbShare => 'Share';
+
+  @override
+  String get dbMoreRows => 'more rows not read';
+
+  @override
+  String get dbCreateUser => 'New user';
+
+  @override
+  String get dbUserName => 'User name';
+
+  @override
+  String get dbUserHost => 'Host';
+
+  @override
+  String get dbUserHostHint => '% for anywhere, localhost for the server only';
+
+  @override
+  String get dbAuthDatabase => 'Authentication database';
+
+  @override
+  String get dbPassword => 'Password';
+
+  @override
+  String get dbChangePassword => 'Change the password';
+
+  @override
+  String get dbDropUser => 'Delete the user';
+
+  @override
+  String dbDropUserConfirm(String name) {
+    return 'Delete the user “$name”?';
+  }
+
+  @override
+  String get dbGrant => 'Grant';
+
+  @override
+  String get dbRevoke => 'Revoke';
+
+  @override
+  String get dbRoles => 'Roles';
+
+  @override
+  String get dbPrivileges => 'Privileges';
+
+  @override
+  String get dbPrivilegesIn => 'Privileges in';
+
+  @override
+  String get dbGrantOn => 'On';
+
+  @override
+  String get dbGrantGlobal => 'The whole server';
+
+  @override
+  String get dbGrantDatabase => 'A database';
+
+  @override
+  String get dbGrantSchema => 'A schema';
+
+  @override
+  String get dbGrantTable => 'A table';
+
+  @override
+  String get dbDatabase => 'Database';
+
+  @override
+  String get dbSchema => 'Schema';
+
+  @override
+  String get dbSuperuser => 'superuser';
+
+  @override
+  String get dbNoLogin => 'cannot log in';
+
+  @override
+  String get dbRetry => 'Try again';
+
+  @override
+  String get dbApplied => 'Applied';
+
+  @override
+  String get dbContinue => 'Continue';
+
+  @override
+  String get dbReviewTransaction =>
+      'They run together: on an error, nothing changes.';
+
+  @override
+  String get dbReviewNoTransaction =>
+      'Some cannot be undone: they run one by one.';
+
+  @override
+  String get dbLogin => 'The database refused the user or the password';
+
+  @override
+  String dbTls(String message) {
+    return 'Encryption failed: $message';
+  }
+
+  @override
+  String get dbHostKey => 'The key of the tunnel\'s SSH server changed';
+
+  @override
+  String get dbSshLogin => 'The tunnel\'s SSH server refused the login';
+
+  @override
+  String dbTunnel(String message) {
+    return 'The SSH server cannot reach the database: $message';
+  }
+
+  @override
+  String dbStatement(String message, String code) {
+    return '$message ($code)';
+  }
+
+  @override
+  String get dbCancelled => 'Query stopped';
+
+  @override
+  String get dbTunnelJump =>
+      'The tunnel\'s SSH connection goes through a jump host: not yet possible from the phone';
+
+  @override
+  String get dbTunnelAgent =>
+      'The tunnel\'s SSH connection logs in with the computer\'s SSH agent: not possible from the phone';
+
+  @override
+  String get dbTunnelNoCredentials =>
+      'Neither a password nor a key was synchronised for the tunnel\'s SSH connection';
+
+  @override
+  String get dbTunnelMissing =>
+      'The tunnel\'s SSH connection is not synchronised to this phone';
+
+  @override
+  String get dbTunnelNotSsh => 'The tunnel must go through an SSH connection';
+
+  @override
+  String dbReviewTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count statements',
+      one: '1 statement',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dbRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '≈ $count rows',
+      one: '1 row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dbPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting',
+      one: '1 change waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dbPage(int from, int to, String total) {
+    return '$from–$to $total';
+  }
+
+  @override
+  String dbAbout(int count) {
+    return 'of ≈ $count';
+  }
+
+  @override
+  String dbRowsShown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows',
+      one: '1 row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dbDocumentsShown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count documents',
+      one: '1 document',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dbAffected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows changed',
+      one: '1 row changed',
+      zero: 'no rows changed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dbDuration(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String get dbReviewOne => 'On an error, nothing changes.';
+
+  @override
+  String get dbReviewOneNoTransaction =>
+      'It takes effect at once: it cannot be rolled back.';
+
+  @override
+  String dbShowAll(int count) {
+    return 'Show all ($count)';
+  }
 }

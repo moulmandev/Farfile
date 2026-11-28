@@ -1403,6 +1403,846 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Terminaux ouverts'**
   String get terminalSessions;
+
+  /// No description provided for @close.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer'**
+  String get close;
+
+  /// No description provided for @ok.
+  ///
+  /// In fr, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// No description provided for @dbSearch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chercher'**
+  String get dbSearch;
+
+  /// No description provided for @dbThroughSsh.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par SSH'**
+  String get dbThroughSsh;
+
+  /// No description provided for @dbNothing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien ici'**
+  String get dbNothing;
+
+  /// No description provided for @dbConsole.
+  ///
+  /// In fr, this message translates to:
+  /// **'Console'**
+  String get dbConsole;
+
+  /// No description provided for @dbUsers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisateurs'**
+  String get dbUsers;
+
+  /// No description provided for @dbCreateDatabase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle base'**
+  String get dbCreateDatabase;
+
+  /// No description provided for @dbName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get dbName;
+
+  /// No description provided for @dbFirstCollection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Première collection'**
+  String get dbFirstCollection;
+
+  /// No description provided for @dbDrop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get dbDrop;
+
+  /// No description provided for @dbDropDatabaseConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la base « {name} » et tout ce qu\'elle contient ? C\'est définitif.'**
+  String dbDropDatabaseConfirm(String name);
+
+  /// No description provided for @dbCreateCollection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle collection'**
+  String get dbCreateCollection;
+
+  /// No description provided for @dbCreateTable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle table'**
+  String get dbCreateTable;
+
+  /// No description provided for @dbRenameTable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renommer'**
+  String get dbRenameTable;
+
+  /// No description provided for @dbTruncateTable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vider'**
+  String get dbTruncateTable;
+
+  /// No description provided for @dbDropTable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la table'**
+  String get dbDropTable;
+
+  /// No description provided for @dbNewName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau nom'**
+  String get dbNewName;
+
+  /// No description provided for @dbTruncateConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vider « {name} » ? Toutes ses lignes seront supprimées, la table reste.'**
+  String dbTruncateConfirm(String name);
+
+  /// No description provided for @dbDropTableConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer « {name} » et toutes ses données ? C\'est définitif.'**
+  String dbDropTableConfirm(String name);
+
+  /// No description provided for @dbView.
+  ///
+  /// In fr, this message translates to:
+  /// **'vue'**
+  String get dbView;
+
+  /// No description provided for @dbData.
+  ///
+  /// In fr, this message translates to:
+  /// **'Données'**
+  String get dbData;
+
+  /// No description provided for @dbStructure.
+  ///
+  /// In fr, this message translates to:
+  /// **'Structure'**
+  String get dbStructure;
+
+  /// No description provided for @dbDocuments.
+  ///
+  /// In fr, this message translates to:
+  /// **'Documents'**
+  String get dbDocuments;
+
+  /// No description provided for @dbIndexes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Index'**
+  String get dbIndexes;
+
+  /// No description provided for @dbNoPrimaryKey.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette table n\'a pas de clé primaire : ses lignes ne peuvent pas être modifiées d\'ici.'**
+  String get dbNoPrimaryKey;
+
+  /// No description provided for @dbAddRow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une ligne'**
+  String get dbAddRow;
+
+  /// No description provided for @dbReview.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier'**
+  String get dbReview;
+
+  /// No description provided for @dbOrderByKey.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par clé primaire'**
+  String get dbOrderByKey;
+
+  /// No description provided for @dbSort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tri'**
+  String get dbSort;
+
+  /// No description provided for @dbRefresh.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actualiser'**
+  String get dbRefresh;
+
+  /// No description provided for @dbNoRows.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune ligne'**
+  String get dbNoRows;
+
+  /// No description provided for @dbPrevious.
+  ///
+  /// In fr, this message translates to:
+  /// **'Précédents'**
+  String get dbPrevious;
+
+  /// No description provided for @dbNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivants'**
+  String get dbNext;
+
+  /// No description provided for @dbNewRow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle ligne'**
+  String get dbNewRow;
+
+  /// No description provided for @dbEditRow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier la ligne'**
+  String get dbEditRow;
+
+  /// No description provided for @dbDeleteRow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la ligne'**
+  String get dbDeleteRow;
+
+  /// No description provided for @dbKeep.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder'**
+  String get dbKeep;
+
+  /// No description provided for @dbValue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valeur'**
+  String get dbValue;
+
+  /// No description provided for @dbDefault.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par défaut'**
+  String get dbDefault;
+
+  /// No description provided for @dbAddDocument.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un document'**
+  String get dbAddDocument;
+
+  /// No description provided for @dbFilter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Filtre'**
+  String get dbFilter;
+
+  /// No description provided for @dbNoDocuments.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun document'**
+  String get dbNoDocuments;
+
+  /// No description provided for @dbNewDocument.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau document'**
+  String get dbNewDocument;
+
+  /// No description provided for @dbEditDocument.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le document'**
+  String get dbEditDocument;
+
+  /// No description provided for @dbDeleteDocument.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer le document'**
+  String get dbDeleteDocument;
+
+  /// No description provided for @dbEditColumnAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier'**
+  String get dbEditColumnAction;
+
+  /// No description provided for @dbRenameColumn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renommer la colonne'**
+  String get dbRenameColumn;
+
+  /// No description provided for @dbDropColumn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la colonne'**
+  String get dbDropColumn;
+
+  /// No description provided for @dbDropColumnConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la colonne « {name} » et ses valeurs ?'**
+  String dbDropColumnConfirm(String name);
+
+  /// No description provided for @dbPrimaryKey.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clé primaire'**
+  String get dbPrimaryKey;
+
+  /// No description provided for @dbPrimaryKeyAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clé primaire…'**
+  String get dbPrimaryKeyAction;
+
+  /// No description provided for @dbColumns.
+  ///
+  /// In fr, this message translates to:
+  /// **'Colonnes'**
+  String get dbColumns;
+
+  /// No description provided for @dbAddColumn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une colonne'**
+  String get dbAddColumn;
+
+  /// No description provided for @dbAutoIncrement.
+  ///
+  /// In fr, this message translates to:
+  /// **'auto-incrément'**
+  String get dbAutoIncrement;
+
+  /// No description provided for @dbFields.
+  ///
+  /// In fr, this message translates to:
+  /// **'Champs (échantillon)'**
+  String get dbFields;
+
+  /// No description provided for @dbAddIndex.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un index'**
+  String get dbAddIndex;
+
+  /// No description provided for @dbUnique.
+  ///
+  /// In fr, this message translates to:
+  /// **'unique'**
+  String get dbUnique;
+
+  /// No description provided for @dbDropIndexConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer l\'index « {name} » ?'**
+  String dbDropIndexConfirm(String name);
+
+  /// No description provided for @dbForeignKeys.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clés étrangères'**
+  String get dbForeignKeys;
+
+  /// No description provided for @dbAddForeignKey.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une clé étrangère'**
+  String get dbAddForeignKey;
+
+  /// No description provided for @dbDropForeignKeyConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la clé étrangère « {name} » ?'**
+  String dbDropForeignKeyConfirm(String name);
+
+  /// No description provided for @dbOptions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Options'**
+  String get dbOptions;
+
+  /// No description provided for @dbDefinition.
+  ///
+  /// In fr, this message translates to:
+  /// **'Définition'**
+  String get dbDefinition;
+
+  /// No description provided for @dbColumnName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de la colonne'**
+  String get dbColumnName;
+
+  /// No description provided for @dbColumnType.
+  ///
+  /// In fr, this message translates to:
+  /// **'Type'**
+  String get dbColumnType;
+
+  /// No description provided for @dbColumnTypes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Types courants'**
+  String get dbColumnTypes;
+
+  /// No description provided for @dbColumnDefault.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valeur par défaut (SQL)'**
+  String get dbColumnDefault;
+
+  /// No description provided for @dbNullable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Peut être NULL'**
+  String get dbNullable;
+
+  /// No description provided for @dbRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer'**
+  String get dbRemove;
+
+  /// No description provided for @dbTableNeedsColumns.
+  ///
+  /// In fr, this message translates to:
+  /// **'Donnez un nom à la table et au moins une colonne.'**
+  String get dbTableNeedsColumns;
+
+  /// No description provided for @dbTableName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de la table'**
+  String get dbTableName;
+
+  /// No description provided for @dbEditColumn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier « {name} »'**
+  String dbEditColumn(String name);
+
+  /// No description provided for @dbIndexName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de l\'index'**
+  String get dbIndexName;
+
+  /// No description provided for @dbIndexFields.
+  ///
+  /// In fr, this message translates to:
+  /// **'Champs (-champ pour décroissant)'**
+  String get dbIndexFields;
+
+  /// No description provided for @dbIndexColumns.
+  ///
+  /// In fr, this message translates to:
+  /// **'Colonnes'**
+  String get dbIndexColumns;
+
+  /// No description provided for @dbForeignKeyName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de la clé'**
+  String get dbForeignKeyName;
+
+  /// No description provided for @dbReferencedTable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Table référencée'**
+  String get dbReferencedTable;
+
+  /// No description provided for @dbReferencedColumns.
+  ///
+  /// In fr, this message translates to:
+  /// **'Colonnes référencées'**
+  String get dbReferencedColumns;
+
+  /// No description provided for @dbOnDelete.
+  ///
+  /// In fr, this message translates to:
+  /// **'À la suppression'**
+  String get dbOnDelete;
+
+  /// No description provided for @dbServerDefault.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comportement du serveur'**
+  String get dbServerDefault;
+
+  /// No description provided for @dbChooseDatabase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une base'**
+  String get dbChooseDatabase;
+
+  /// No description provided for @dbHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Historique'**
+  String get dbHistory;
+
+  /// No description provided for @dbNoHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune requête encore'**
+  String get dbNoHistory;
+
+  /// No description provided for @dbCancelQuery.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrêter la requête'**
+  String get dbCancelQuery;
+
+  /// No description provided for @dbRun.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exécuter'**
+  String get dbRun;
+
+  /// No description provided for @dbShare.
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager'**
+  String get dbShare;
+
+  /// No description provided for @dbMoreRows.
+  ///
+  /// In fr, this message translates to:
+  /// **'d\'autres lignes non lues'**
+  String get dbMoreRows;
+
+  /// No description provided for @dbCreateUser.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvel utilisateur'**
+  String get dbCreateUser;
+
+  /// No description provided for @dbUserName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom d\'utilisateur'**
+  String get dbUserName;
+
+  /// No description provided for @dbUserHost.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hôte'**
+  String get dbUserHost;
+
+  /// No description provided for @dbUserHostHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'% pour partout, localhost pour le serveur seul'**
+  String get dbUserHostHint;
+
+  /// No description provided for @dbAuthDatabase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Base d\'authentification'**
+  String get dbAuthDatabase;
+
+  /// No description provided for @dbPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe'**
+  String get dbPassword;
+
+  /// No description provided for @dbChangePassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer le mot de passe'**
+  String get dbChangePassword;
+
+  /// No description provided for @dbDropUser.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer l\'utilisateur'**
+  String get dbDropUser;
+
+  /// No description provided for @dbDropUserConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer l\'utilisateur « {name} » ?'**
+  String dbDropUserConfirm(String name);
+
+  /// No description provided for @dbGrant.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accorder'**
+  String get dbGrant;
+
+  /// No description provided for @dbRevoke.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer'**
+  String get dbRevoke;
+
+  /// No description provided for @dbRoles.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rôles'**
+  String get dbRoles;
+
+  /// No description provided for @dbPrivileges.
+  ///
+  /// In fr, this message translates to:
+  /// **'Privilèges'**
+  String get dbPrivileges;
+
+  /// No description provided for @dbPrivilegesIn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Privilèges dans'**
+  String get dbPrivilegesIn;
+
+  /// No description provided for @dbGrantOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur'**
+  String get dbGrantOn;
+
+  /// No description provided for @dbGrantGlobal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout le serveur'**
+  String get dbGrantGlobal;
+
+  /// No description provided for @dbGrantDatabase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une base'**
+  String get dbGrantDatabase;
+
+  /// No description provided for @dbGrantSchema.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un schéma'**
+  String get dbGrantSchema;
+
+  /// No description provided for @dbGrantTable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une table'**
+  String get dbGrantTable;
+
+  /// No description provided for @dbDatabase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Base'**
+  String get dbDatabase;
+
+  /// No description provided for @dbSchema.
+  ///
+  /// In fr, this message translates to:
+  /// **'Schéma'**
+  String get dbSchema;
+
+  /// No description provided for @dbSuperuser.
+  ///
+  /// In fr, this message translates to:
+  /// **'super-utilisateur'**
+  String get dbSuperuser;
+
+  /// No description provided for @dbNoLogin.
+  ///
+  /// In fr, this message translates to:
+  /// **'sans connexion'**
+  String get dbNoLogin;
+
+  /// No description provided for @dbRetry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réessayer'**
+  String get dbRetry;
+
+  /// No description provided for @dbApplied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appliqué'**
+  String get dbApplied;
+
+  /// No description provided for @dbContinue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get dbContinue;
+
+  /// No description provided for @dbReviewTransaction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ils s\'exécuteront ensemble : en cas d\'erreur, rien n\'est changé.'**
+  String get dbReviewTransaction;
+
+  /// No description provided for @dbReviewNoTransaction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Certains ne peuvent pas s\'annuler : ils s\'exécutent un par un.'**
+  String get dbReviewNoTransaction;
+
+  /// No description provided for @dbLogin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Identifiant ou mot de passe refusé par la base'**
+  String get dbLogin;
+
+  /// No description provided for @dbTls.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chiffrement impossible : {message}'**
+  String dbTls(String message);
+
+  /// No description provided for @dbHostKey.
+  ///
+  /// In fr, this message translates to:
+  /// **'La clé du serveur SSH du tunnel a changé'**
+  String get dbHostKey;
+
+  /// No description provided for @dbSshLogin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le serveur SSH du tunnel a refusé la connexion'**
+  String get dbSshLogin;
+
+  /// No description provided for @dbTunnel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le serveur SSH n\'atteint pas la base : {message}'**
+  String dbTunnel(String message);
+
+  /// No description provided for @dbStatement.
+  ///
+  /// In fr, this message translates to:
+  /// **'{message} ({code})'**
+  String dbStatement(String message, String code);
+
+  /// No description provided for @dbCancelled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Requête arrêtée'**
+  String get dbCancelled;
+
+  /// No description provided for @dbTunnelJump.
+  ///
+  /// In fr, this message translates to:
+  /// **'La connexion SSH du tunnel passe par un rebond : pas encore possible depuis le téléphone'**
+  String get dbTunnelJump;
+
+  /// No description provided for @dbTunnelAgent.
+  ///
+  /// In fr, this message translates to:
+  /// **'La connexion SSH du tunnel se connecte avec l\'agent SSH de l\'ordinateur : impossible depuis le téléphone'**
+  String get dbTunnelAgent;
+
+  /// No description provided for @dbTunnelNoCredentials.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ni mot de passe ni clé synchronisés pour la connexion SSH du tunnel'**
+  String get dbTunnelNoCredentials;
+
+  /// No description provided for @dbTunnelMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'La connexion SSH du tunnel n\'est pas synchronisée sur ce téléphone'**
+  String get dbTunnelMissing;
+
+  /// No description provided for @dbTunnelNotSsh.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le tunnel doit passer par une connexion SSH'**
+  String get dbTunnelNotSsh;
+
+  /// No description provided for @dbReviewTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 instruction} other{{count} instructions}}'**
+  String dbReviewTitle(int count);
+
+  /// No description provided for @dbRows.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 ligne} other{≈ {count} lignes}}'**
+  String dbRows(int count);
+
+  /// No description provided for @dbPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 changement en attente} other{{count} changements en attente}}'**
+  String dbPending(int count);
+
+  /// No description provided for @dbPage.
+  ///
+  /// In fr, this message translates to:
+  /// **'{from}–{to} {total}'**
+  String dbPage(int from, int to, String total);
+
+  /// No description provided for @dbAbout.
+  ///
+  /// In fr, this message translates to:
+  /// **'sur ≈ {count}'**
+  String dbAbout(int count);
+
+  /// No description provided for @dbRowsShown.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 ligne} other{{count} lignes}}'**
+  String dbRowsShown(int count);
+
+  /// No description provided for @dbDocumentsShown.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 document} other{{count} documents}}'**
+  String dbDocumentsShown(int count);
+
+  /// No description provided for @dbAffected.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{aucune ligne touchée} =1{1 ligne touchée} other{{count} lignes touchées}}'**
+  String dbAffected(int count);
+
+  /// No description provided for @dbDuration.
+  ///
+  /// In fr, this message translates to:
+  /// **'{ms} ms'**
+  String dbDuration(int ms);
+
+  /// No description provided for @dbReviewOne.
+  ///
+  /// In fr, this message translates to:
+  /// **'En cas d\'erreur, rien n\'est changé.'**
+  String get dbReviewOne;
+
+  /// No description provided for @dbReviewOneNoTransaction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il prend effet aussitôt : il ne peut pas être annulé.'**
+  String get dbReviewOneNoTransaction;
+
+  /// No description provided for @dbShowAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout afficher ({count})'**
+  String dbShowAll(int count);
 }
 
 class _AppLocalizationsDelegate
