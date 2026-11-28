@@ -110,13 +110,6 @@ fn alerts_status(collector: &Collector, phone_on: bool) -> Option<(String, Tone)
 /// to its dialog.
 pub(super) fn line(ui: &mut Ui, p: &Palette, row: &Row<'_>, actions: &mut Vec<Action>) {
     let collector = &row.snap.collector;
-    if let Some((text, tone)) = alerts_status(collector, crate::sync::phone::is_on()) {
-        ui.horizontal(|ui| {
-            let label = format!("{}  {}", icon::BELL, tr!("Alertes du serveur vers le téléphone :"));
-            ui.label(RichText::new(label).size(12.0).color(p.muted));
-            ui.label(RichText::new(text).size(12.0).color(color(p, tone)));
-        });
-    }
     let (text, tone) = status(collector, history::now());
     ui.horizontal(|ui| {
         let label = format!("{}  {}", icon::CLOCK_COUNTER_CLOCKWISE, tr!("Historique hors connexion :"));
@@ -148,6 +141,14 @@ pub(super) fn line(ui: &mut Ui, p: &Palette, row: &Row<'_>, actions: &mut Vec<Ac
             actions.push(Action::Monitor(MonitorAction::Collector(row.id().to_owned())));
         }
     });
+    // What it does for the alerts to the phone, under it.
+    if let Some((text, tone)) = alerts_status(collector, crate::sync::phone::is_on()) {
+        ui.horizontal(|ui| {
+            let label = format!("{}  {}", icon::BELL, tr!("Alertes du serveur vers le téléphone :"));
+            ui.label(RichText::new(label).size(12.0).color(p.muted));
+            ui.label(RichText::new(text).size(12.0).color(color(p, tone)));
+        });
+    }
 }
 
 /// The dialog of the collector of one server. The app keeps `collector`,
@@ -188,18 +189,23 @@ pub fn dialog(ui: &mut Ui, p: &Palette, form: &mut CollectorForm, outcome: &mut 
     ui.label(RichText::new(tr!("Historique hors connexion")).font(semibold(17.0)).color(p.text));
     ui.label(RichText::new(&form.name).size(12.5).color(p.muted));
     ui.add_space(8.0);
-    ui.add(
-        Label::new(small(
-            p,
-            tr!(
-                "Pour que les graphiques n'aient pas de trou quand Farfile est fermé : un court script, lancé \
-                 par cron une fois par minute, note sur le serveur une ligne sur son processeur, sa mémoire, sa \
-                 charge et son réseau, et ses disques tous les quarts d'heure. Farfile relit ces lignes en se \
-                 reconnectant. Rien n'est envoyé, rien n'écoute, rien ne tourne entre deux mesures."
-            ),
-        ))
-        .wrap(),
-    );
+    let about = if form.phone_alerts {
+        // The alerts below are sent: not "nothing is sent".
+        tr!(
+            "Pour que les graphiques n'aient pas de trou quand Farfile est fermé : un court script, lancé \
+             par cron une fois par minute, note sur le serveur une ligne sur son processeur, sa mémoire, sa \
+             charge et son réseau, et ses disques tous les quarts d'heure. Farfile relit ces lignes en se \
+             reconnectant. Rien n'écoute, rien ne tourne entre deux mesures."
+        )
+    } else {
+        tr!(
+            "Pour que les graphiques n'aient pas de trou quand Farfile est fermé : un court script, lancé \
+             par cron une fois par minute, note sur le serveur une ligne sur son processeur, sa mémoire, sa \
+             charge et son réseau, et ses disques tous les quarts d'heure. Farfile relit ces lignes en se \
+             reconnectant. Rien n'est envoyé, rien n'écoute, rien ne tourne entre deux mesures."
+        )
+    };
+    ui.add(Label::new(small(p, about)).wrap());
     if form.phone_alerts {
         ui.add_space(6.0);
         ui.add(
