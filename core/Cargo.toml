@@ -12,6 +12,10 @@ publish = false
 # versions are the desktop's, so that it adds no second copy of any.
 [dependencies]
 aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
+# The alerts a server's collector seals with the `openssl` command, which
+# has no AES-GCM: AES-256-CTR then HMAC-SHA-256 (see `push`).
+aes = "0.9"
+ctr = "0.10"
 anyhow = "1.0.104"
 data-encoding = "2.11"
 getrandom = "0.4.3"

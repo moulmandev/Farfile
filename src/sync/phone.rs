@@ -40,6 +40,12 @@ pub fn is_on() -> bool {
     lock().is_some()
 }
 
+/// Where alerts go now, if phones get them: what a server's collector is
+/// given to send its own (see `farfile_core::push::server_keys`).
+pub fn target() -> Option<Target> {
+    lock().clone()
+}
+
 fn lock() -> std::sync::MutexGuard<'static, Option<Target>> {
     TARGET.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }

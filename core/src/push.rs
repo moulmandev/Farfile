@@ -13,6 +13,13 @@
 //! the computer switched off. The phone listens to the topic's stream
 //! (`/<topic>/json`), or asks for what came since its last message
 //! (`?poll=1&since=<id>`) when it cannot keep a connection open.
+//!
+//! A server never gets the key: only [`ServerKeys`], two keys derived for
+//! its alerts alone, which can neither open the synchronised settings nor
+//! read the alerts of the computers. Its script seals with the `openssl`
+//! command, which has no AES-GCM: AES-256-CTR under a random IV, then
+//! HMAC-SHA-256 over the IV (as its 32 hexadecimal digits) and the
+//! ciphertext, written `ff2:<iv hex>:<mac hex>:<ciphertext base64>`.
 
 use anyhow::{Result, anyhow, bail};
 use serde::{Deserialize, Serialize};
@@ -21,6 +28,7 @@ use crate::crypto::{Purpose, SyncKey};
 
 pub const DEFAULT_SERVER: &str = "https://ntfy.sh";
 const PREFIX: &str = "ff1:";
+const SERVER_PREFIX: &str = "ff2:";
 /// ntfy keeps longer messages as attachments.
 const MAX_MESSAGE: usize = 4096;
 
@@ -78,15 +86,93 @@ pub fn seal(key: &SyncKey, alert: &Alert) -> Result<String> {
     Ok(text)
 }
 
-/// Reads the text of a message; None when it is not an alert of this key
-/// (someone else's message, a damaged one).
+/// Reads the text of a message, from a computer or a server; None when it
+/// is not an alert of this key (someone else's message, a damaged one).
 pub fn open(key: &SyncKey, text: &str) -> Option<Alert> {
-    let body = text.trim().strip_prefix(PREFIX)?;
+    let text = text.trim();
+    if let Some(body) = text.strip_prefix(SERVER_PREFIX) {
+        return open_from_server(key, body);
+    }
+    let body = text.strip_prefix(PREFIX)?;
     let sealed = data_encoding::BASE64URL_NOPAD
         .decode(body.as_bytes())
         .ok()?;
     let plain = key.open(Purpose::Alert, &sealed).ok()?;
     serde_json::from_slice(&plain).ok()
+}
+
+/// What a server's collector holds to send alerts: two keys of its own,
+/// in hexadecimal as `openssl` takes them, and the topic.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ServerKeys {
+    pub encryption: String,
+    pub authentication: String,
+    pub topic: String,
+}
+
+pub fn server_keys(key: &SyncKey) -> ServerKeys {
+    ServerKeys {
+        encryption: data_encoding::HEXLOWER
+            .encode(key.derive("server alerts encryption").as_slice()),
+        authentication: data_encoding::HEXLOWER
+            .encode(key.derive("server alerts authentication").as_slice()),
+        topic: topic(key),
+    }
+}
+
+type Aes256Ctr = ctr::Ctr128BE<aes::Aes256>;
+
+fn server_mac(key: &SyncKey, iv_hex: &str, ciphertext: &[u8]) -> hmac::Hmac<sha2::Sha256> {
+    use hmac::{KeyInit, Mac};
+    let mut mac = <hmac::Hmac<sha2::Sha256> as KeyInit>::new_from_slice(
+        key.derive("server alerts authentication").as_slice(),
+    )
+    .expect("HMAC takes any key length");
+    mac.update(iv_hex.as_bytes());
+    mac.update(ciphertext);
+    mac
+}
+
+fn open_from_server(key: &SyncKey, body: &str) -> Option<Alert> {
+    use ctr::cipher::{KeyIvInit, StreamCipher};
+    use hmac::Mac;
+    let mut parts = body.splitn(3, ':');
+    let (iv_hex, mac_hex, encoded) = (parts.next()?, parts.next()?, parts.next()?);
+    let iv_hex = iv_hex.to_ascii_lowercase();
+    let iv = data_encoding::HEXLOWER.decode(iv_hex.as_bytes()).ok()?;
+    let tag = data_encoding::HEXLOWER_PERMISSIVE
+        .decode(mac_hex.as_bytes())
+        .ok()?;
+    let encoded: String = encoded.chars().filter(|c| !c.is_whitespace()).collect();
+    let mut plain = data_encoding::BASE64.decode(encoded.as_bytes()).ok()?;
+    if iv.len() != 16 {
+        return None;
+    }
+    server_mac(key, &iv_hex, &plain).verify_slice(&tag).ok()?;
+    let mut cipher =
+        Aes256Ctr::new_from_slices(key.derive("server alerts encryption").as_slice(), &iv).ok()?;
+    cipher.apply_keystream(&mut plain);
+    let plain = zeroize::Zeroizing::new(plain);
+    serde_json::from_slice(&plain).ok()
+}
+
+/// Seals an alert the way a server's script does, from its JSON and an
+/// IV: for tests, here and in the desktop's tests of the script.
+pub fn seal_like_a_server(key: &SyncKey, json: &str, iv: [u8; 16]) -> String {
+    use ctr::cipher::{KeyIvInit, StreamCipher};
+    use hmac::Mac;
+    let mut data = json.as_bytes().to_vec();
+    let mut cipher =
+        Aes256Ctr::new_from_slices(key.derive("server alerts encryption").as_slice(), &iv)
+            .expect("key and IV lengths");
+    cipher.apply_keystream(&mut data);
+    let iv_hex = data_encoding::HEXLOWER.encode(&iv);
+    let tag = server_mac(key, &iv_hex, &data).finalize().into_bytes();
+    format!(
+        "{SERVER_PREFIX}{iv_hex}:{}:{}",
+        data_encoding::HEXLOWER.encode(&tag),
+        data_encoding::BASE64.encode(&data)
+    )
 }
 
 /// The address of a topic on a server.
@@ -187,6 +273,55 @@ mod tests {
         assert_eq!(open(&key, &text), Some(sent));
         assert_eq!(open(&SyncKey::generate().unwrap(), &text), None);
         assert_eq!(open(&key, "disk full!"), None);
+    }
+
+    #[test]
+    fn a_server_alert_opens_and_cannot_be_forged() {
+        let key = SyncKey::generate().unwrap();
+        let json = r#"{"id":"s1","at":1764288000000,"server_id":"p1","server":"Lords","metric":"disk:/","level":"critical","value":96,"limit":95,"from":"server"}"#;
+        let text = seal_like_a_server(&key, json, [7u8; 16]);
+        assert!(text.starts_with("ff2:"));
+        let alert = open(&key, &text).unwrap();
+        assert_eq!(
+            (alert.server.as_str(), alert.metric.as_str(), alert.value),
+            ("Lords", "disk:/", Some(96.0))
+        );
+        // Another key, or a changed byte, opens nothing.
+        assert_eq!(open(&SyncKey::generate().unwrap(), &text), None);
+        let mut changed = text.clone().into_bytes();
+        let last = changed.len() - 3;
+        changed[last] = if changed[last] == b'A' { b'B' } else { b'A' };
+        assert_eq!(open(&key, &String::from_utf8(changed).unwrap()), None);
+        let keys = server_keys(&key);
+        assert_eq!((keys.encryption.len(), keys.authentication.len()), (64, 64));
+        assert_ne!(
+            keys.encryption,
+            data_encoding::HEXLOWER.encode(key.derive("alert").as_slice())
+        );
+        assert_eq!(keys.topic, topic(&key));
+    }
+
+    /// The vector of NIST SP 800-38A (F.5.5, CTR-AES256.Encrypt, first
+    /// block): the counter mode of `openssl enc -aes-256-ctr`.
+    #[test]
+    fn the_stream_cipher_is_the_standard_one() {
+        use ctr::cipher::{KeyIvInit, StreamCipher};
+        let key = data_encoding::HEXLOWER
+            .decode(b"603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4")
+            .unwrap();
+        let iv = data_encoding::HEXLOWER
+            .decode(b"f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff")
+            .unwrap();
+        let mut block = data_encoding::HEXLOWER
+            .decode(b"6bc1bee22e409f96e93d7e117393172a")
+            .unwrap();
+        Aes256Ctr::new_from_slices(&key, &iv)
+            .unwrap()
+            .apply_keystream(&mut block);
+        assert_eq!(
+            data_encoding::HEXLOWER.encode(&block),
+            "601ec313775789a5b7a7f504bbf3d228"
+        );
     }
 
     #[test]

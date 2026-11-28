@@ -169,8 +169,10 @@ dependencies = [
 name = "farfile-core"
 version = "0.1.0"
 dependencies = [
+ "aes",
  "aes-gcm",
  "anyhow",
+ "ctr",
  "data-encoding",
  "getrandom 0.4.3",
  "hmac",
