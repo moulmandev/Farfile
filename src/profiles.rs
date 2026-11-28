@@ -20,11 +20,17 @@ pub enum Protocol {
     /// This computer: its files and its shells. Only the built-in entries
     /// of [`crate::local`] use it; it is never saved.
     Local,
+    /// A database server (see [`crate::database`]): MySQL and MariaDB.
+    #[serde(rename = "mysql")]
+    MySql,
+    Postgres,
+    #[serde(rename = "mongodb")]
+    Mongo,
 }
 
 impl Protocol {
     /// What a saved connection can use.
-    pub const ALL: [Self; 3] = [Self::S3, Self::Sftp, Self::Ftp];
+    pub const ALL: [Self; 6] = [Self::S3, Self::Sftp, Self::Ftp, Self::MySql, Self::Postgres, Self::Mongo];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -32,17 +38,37 @@ impl Protocol {
             Self::Sftp => "SFTP",
             Self::Ftp => "FTP",
             Self::Local => "Local",
+            Self::MySql => "MySQL / MariaDB",
+            Self::Postgres => "PostgreSQL",
+            Self::Mongo => "MongoDB",
         }
     }
 
     /// The port used when the connection names none. S3 has no such notion:
     /// its port is part of the endpoint.
     pub fn default_port(self) -> u16 {
-        match self {
-            Self::S3 | Self::Local => 0,
-            Self::Sftp => crate::storage::ssh::DEFAULT_PORT,
-            Self::Ftp => crate::storage::ftp::DEFAULT_PORT,
+        match self.database() {
+            Some(kind) => kind.default_port(),
+            None => match self {
+                Self::Sftp => crate::storage::ssh::DEFAULT_PORT,
+                Self::Ftp => crate::storage::ftp::DEFAULT_PORT,
+                _ => 0,
+            },
         }
+    }
+
+    /// The kind of database server, for the database connections.
+    pub fn database(self) -> Option<farfile_core::db::Kind> {
+        match self {
+            Self::MySql => Some(farfile_core::db::Kind::MySql),
+            Self::Postgres => Some(farfile_core::db::Kind::Postgres),
+            Self::Mongo => Some(farfile_core::db::Kind::Mongo),
+            _ => None,
+        }
+    }
+
+    pub fn is_database(self) -> bool {
+        self.database().is_some()
     }
 }
 
@@ -60,6 +86,9 @@ pub enum Panes {
     /// The dashboard of the watched servers (see `crate::monitor`). Never
     /// saved with a connection either.
     Monitor,
+    /// A database connection's tab (see `Tab::database`). Never saved
+    /// either: database connections have nothing else.
+    Database,
 }
 
 impl Panes {
@@ -103,8 +132,9 @@ pub struct Profile {
     /// SFTP only: how to authenticate (agent, key, password, or all).
     #[serde(default)]
     pub auth: crate::ssh_auth::AuthMethod,
-    /// SFTP only: the id of the saved connection to go through; empty to
-    /// connect directly.
+    /// SFTP: the id of the saved connection to go through (a jump host);
+    /// databases: the id of the saved SFTP connection whose server the
+    /// database is reached from (an SSH tunnel). Empty to connect directly.
     #[serde(default)]
     pub jump: String,
     /// SFTP only: the id of the keychain identity giving the user and the
@@ -130,6 +160,19 @@ pub struct Profile {
     /// Folders of this connection kept at hand ("Signets").
     #[serde(default)]
     pub bookmarks: Vec<crate::file_ops::Bookmark>,
+    /// Databases only: how the connection is encrypted. The default
+    /// (encrypt when the server offers it) is left out of the file.
+    #[serde(default, skip_serializing_if = "is_default_tls")]
+    pub db_tls: farfile_core::db::Tls,
+    /// MongoDB only: a whole connection string (`mongodb+srv://…`), used in
+    /// place of the host and port. Never holds the password: that goes to
+    /// the credential store like the others (see `crate::database::split_uri`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub db_uri: String,
+}
+
+fn is_default_tls(tls: &farfile_core::db::Tls) -> bool {
+    *tls == farfile_core::db::Tls::default()
 }
 
 impl Profile {
@@ -182,6 +225,9 @@ impl Profile {
 
     /// One line saying where the connection goes, for the sidebar.
     pub fn summary(&self) -> String {
+        if let Some(summary) = self.database_summary() {
+            return summary;
+        }
         let host = self.host();
         match self.protocol {
             Protocol::S3 => host.to_owned(),
@@ -189,6 +235,17 @@ impl Profile {
             _ if self.user.trim().is_empty() => host.to_owned(),
             _ => format!("{}@{host}", self.user.trim()),
         }
+    }
+
+    /// Where a database connection goes, for the sidebar.
+    fn database_summary(&self) -> Option<String> {
+        let uri = self.db_uri.trim();
+        if self.protocol == Protocol::Mongo && !uri.is_empty() {
+            let host = uri.split("://").last().unwrap_or(uri);
+            let host = host.rsplit_once('@').map_or(host, |(_, host)| host);
+            return Some(host.split(['/', '?']).next().unwrap_or(host).to_owned());
+        }
+        None
     }
 
     /// Whether a shell can be opened on this connection.

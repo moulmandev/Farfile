@@ -6,6 +6,7 @@
 mod i18n;
 mod app;
 mod copy;
+mod database;
 mod dev;
 mod editor;
 mod edits;

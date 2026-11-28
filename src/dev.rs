@@ -6,6 +6,8 @@
 //!   `Name=http://access:secret@127.0.0.1:9000/bucket/folder` (S3),
 //!   `sftp://user:password@host:2222/start/folder`, `ftp://user:password@host`.
 //!   The first one is opened at startup.
+//!   Databases too: `mysql://`, `postgres://`, `mongodb://user:pass@host:port/db`,
+//!   with `?via=N` to go through the SSH tunnel of connection N.
 //! - `S3V_DEV_PROFILES`: a JSON file of connections, in the format of the
 //!   saved ones, shown instead of them. Nothing is written back.
 //! - `S3V_DEV_IMPORT_DIR`: where the import looks for the files of other
@@ -94,6 +96,32 @@ fn parse(index: usize, item: &str) -> Option<(Profile, String)> {
         "sftp" | "ftp" | "ftps" => {
             profile.protocol = if scheme == "sftp" { Protocol::Sftp } else { Protocol::Ftp };
             profile.tls = scheme == "ftps";
+            let (host, port) = address.rsplit_once(':').unwrap_or((address, ""));
+            profile.endpoint = host.to_owned();
+            profile.port = port.parse().unwrap_or(0);
+        }
+        // Databases: `mysql://user:pass@host:port/db?via=1` goes through the
+        // tunnel of connection 1 (an SFTP one), the host as its server sees it.
+        "mysql" | "mariadb" | "postgres" | "postgresql" | "mongodb" => {
+            profile.protocol = match scheme {
+                "postgres" | "postgresql" => Protocol::Postgres,
+                "mongodb" => Protocol::Mongo,
+                _ => Protocol::MySql,
+            };
+            let (path, query) = path.split_once('?').unwrap_or((path, ""));
+            profile.initial_path = path.trim_start_matches('/').to_owned();
+            for pair in query.split('&') {
+                match pair.split_once('=') {
+                    Some(("via", number)) => profile.jump = format!("{PROFILE_PREFIX}{number}"),
+                    Some(("tls", "off")) => profile.db_tls = farfile_core::db::Tls::Off,
+                    Some(("tls", "require")) => profile.db_tls = farfile_core::db::Tls::Require,
+                    _ => {}
+                }
+            }
+            // Local test servers speak no TLS.
+            if !query.contains("tls=") {
+                profile.db_tls = farfile_core::db::Tls::Off;
+            }
             let (host, port) = address.rsplit_once(':').unwrap_or((address, ""));
             profile.endpoint = host.to_owned();
             profile.port = port.parse().unwrap_or(0);
