@@ -20,7 +20,7 @@ From the [latest release](https://github.com/moulmandev/Farfile/releases/latest)
 | Windows | `farfile-portable-windows-x64.exe`: one file, runs from anywhere, nothing installed | Asks first; on yes it replaces itself and restarts |
 | Linux | `farfile-portable-linux-x64` (or the same in `farfile-linux-x64.tar.gz`) | Asks first; on yes it replaces itself and restarts |
 | macOS | `farfile-macos-universal.zip` (Apple silicon and Intel) | Asks first, then opens the download page |
-| Android | `farfile-android.apk`: the phone app (alerts, dashboard of the watched servers, connections), paired with a computer by a QR code. Android 7 or later; allow installing from your browser or file manager | Install the new APK over the old one: every release is signed with the same key, so the pairing and the alerts stay |
+| Android | `farfile-android.apk`: the phone app (alerts, dashboard of the watched servers, files on S3, SFTP and FTP, SSH terminals, databases), paired with a computer by a QR code. Android 7 or later; allow installing from your browser or file manager | Install the new APK over the old one: every release is signed with the same key, so the pairing and the alerts stay |
 | iOS | `farfile-ios-unsigned.ipa`: the same app, unsigned. Without an Apple developer account it can only be sideloaded (AltStore, Sideloadly), signed with your own Apple ID, and must be refreshed every 7 days | Sideload the new one. On iOS, alerts only arrive while the app is open or when iOS lets it look in the background |
 
 Every update is checked against its SHA-256 (GitHub's record of the file and
@@ -75,6 +75,13 @@ Service (GNOME Keyring, KWallet) to remember passwords.
   Windows Terminal and `~/.ssh/config`; the tabs open at closing come back
   at the next start
 
+- **Databases**: MySQL and MariaDB, PostgreSQL and MongoDB, directly or
+  through the tunnel of a saved SSH connection (agent, keys and jump hosts
+  included). Browse a table and edit its rows (or a collection's
+  documents) in place, change its columns, indexes and keys, run queries
+  and see each statement's result, manage databases, users and privileges.
+  Every change is shown as the statements that will run before anything
+  runs
 - **Synchronisation and phone**: the connections, their passwords and key
   files, the keychain, the folders and the watched servers kept the same on
   every computer and in the mobile app, through one end-to-end encrypted

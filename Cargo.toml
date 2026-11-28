@@ -1,6 +1,6 @@
 [package]
 name = "s3viewer"
-version = "0.5.2"
+version = "0.6.0"
 edition = "2024"
 description = "Files on S3, SFTP and FTP, and SSH terminals, in tabs: a fast native app written in Rust"
 license = "MIT"

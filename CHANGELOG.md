@@ -3,6 +3,41 @@
 Each release's section here becomes its notes on GitHub, and what the update
 dialog shows. Add a `## x.y.z` section before tagging `vx.y.z`.
 
+## 0.6.0
+
+- **A database client.** MySQL and MariaDB, PostgreSQL and MongoDB
+  connections open in a tab of their own: the tree of the server's
+  databases (with schemas for PostgreSQL), their tables, views and
+  collections with sizes and row estimates; the rows of a table, paged,
+  sorted and filtered, edited in place (cells, NULL, new and deleted rows,
+  found by primary key) or a collection's documents edited as JSON; the
+  structure of a table and forms to change it (columns, primary key,
+  indexes, foreign keys, rename, empty, drop); a query editor in colours
+  that runs everything or the selection with Ctrl+Enter, shows each
+  statement's result, can stop a long query and exports to CSV or JSON;
+  and the server's databases, users and privileges (MongoDB roles).
+  Nothing changes behind your back: every change is first shown as the
+  statements that will run, which you can copy, and runs in a transaction
+  when the server allows it. A database that only listens on its own
+  server is reached through the tunnel of a saved SSH connection, which
+  logs in exactly as its terminal does (agent, keys, jump hosts, known
+  hosts)
+- Phone: the same database client, synchronised from the computer:
+  databases, tables and collections; rows in a grid, edited in a form
+  (value, NULL or default), added and deleted; the structure and its
+  changes; MongoDB documents as JSON; a console for SQL and MongoDB
+  commands with its history, shared as CSV or JSON; databases, users and
+  privileges. Every change is reviewed as its statements first. Through
+  the tunnel of an SSH connection that logs in with a password, a key file
+  or an identity (not the agent, which a phone does not have)
+- Phone: files on S3, SFTP and FTP connections: buckets and folders,
+  preview of small text files and pictures, download, open or share,
+  upload from the phone, rename, delete, new folder, S3 sharing links,
+  and the transfers with their progress
+- Phone: SSH terminals: a full terminal sized to the screen, with a row of
+  the keys a phone keyboard lacks (Esc, Tab, Ctrl, Alt, arrows), several
+  sessions, copy and paste, and the screen kept on
+
 ## 0.5.2
 
 - Phone: the dashboard draws, as the computer's does. Each server's card
