@@ -18,6 +18,8 @@
 //! code takes the TLS provider of the app ([`http::agent`]).
 
 pub mod crypto;
+#[cfg(feature = "db")]
+pub mod db;
 pub mod doc;
 pub mod history;
 pub mod http;

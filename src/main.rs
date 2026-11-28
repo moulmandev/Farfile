@@ -43,6 +43,9 @@ pub const APP_ID: &str = "s3viewer";
 pub const APP_NAME: &str = "Farfile";
 
 fn main() -> eframe::Result {
+    // The process's TLS provider: the database client's drivers take
+    // rustls's default, and the build holds aws-lc-rs only.
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     match std::env::args().nth(1).as_deref() {
         Some("--version" | "-V") => {
             println!("farfile {}", env!("CARGO_PKG_VERSION"));

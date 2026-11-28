@@ -83,7 +83,7 @@ impl std::fmt::Display for SshError {
 
 impl std::error::Error for SshError {}
 
-struct Check {
+pub(crate) struct Check {
     expected: Option<String>,
     seen: Arc<Mutex<Option<String>>>,
 }
@@ -124,6 +124,21 @@ pub fn connect(target: &Target, timeout: Duration) -> Result<Session> {
         .enable_all()
         .build()
         .context("starting the SSH runtime")?;
+    let (handle, host_key) = runtime.block_on(connect_async(target, timeout))?;
+    Ok(Session {
+        runtime,
+        handle,
+        host_key,
+    })
+}
+
+/// A logged-in connection living on the caller's runtime: what the
+/// database client tunnels through (see `crate::db`).
+pub(crate) type Handle = client::Handle<Check>;
+
+/// [`connect`] on the current runtime: the connection and the fingerprint
+/// of the server's key.
+pub(crate) async fn connect_async(target: &Target, timeout: Duration) -> Result<(Handle, String)> {
     let seen = Arc::new(Mutex::new(None));
     let check = Check {
         expected: match &target.host_key {
@@ -132,40 +147,31 @@ pub fn connect(target: &Target, timeout: Duration) -> Result<Session> {
         },
         seen: seen.clone(),
     };
-    let handle = runtime.block_on(async {
-        let config = Arc::new(client::Config {
-            keepalive_interval: Some(KEEPALIVE),
-            nodelay: true,
-            ..client::Config::default()
-        });
-        let address = (target.host.trim(), target.port());
-        let mut handle = tokio::time::timeout(timeout, client::connect(config, address, check))
-            .await
-            .map_err(|_| anyhow::Error::new(SshError::Unreachable("no answer".to_owned())))?
-            .map_err(|error| match error.downcast::<SshError>() {
-                Ok(problem) => anyhow::Error::new(problem),
-                Err(error) => match error.downcast_ref::<std::io::Error>() {
-                    Some(io) => anyhow::Error::new(SshError::Unreachable(io.to_string())),
-                    None => error,
-                },
-            })?;
-        tokio::time::timeout(timeout, log_in(&mut handle, target))
-            .await
-            .map_err(|_| {
-                anyhow::Error::new(SshError::Unreachable("no answer to the login".to_owned()))
-            })??;
-        Ok::<_, anyhow::Error>(handle)
-    })?;
+    let config = Arc::new(client::Config {
+        keepalive_interval: Some(KEEPALIVE),
+        nodelay: true,
+        ..client::Config::default()
+    });
+    let address = (target.host.trim(), target.port());
+    let mut handle = tokio::time::timeout(timeout, client::connect(config, address, check))
+        .await
+        .map_err(|_| anyhow::Error::new(SshError::Unreachable("no answer".to_owned())))?
+        .map_err(|error| match error.downcast::<SshError>() {
+            Ok(problem) => anyhow::Error::new(problem),
+            Err(error) => match error.downcast_ref::<std::io::Error>() {
+                Some(io) => anyhow::Error::new(SshError::Unreachable(io.to_string())),
+                None => error,
+            },
+        })?;
+    tokio::time::timeout(timeout, log_in(&mut handle, target))
+        .await
+        .map_err(|_| anyhow::Error::new(SshError::Unreachable("no answer to the login".to_owned())))??;
     let host_key = seen
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone()
         .unwrap_or_default();
-    Ok(Session {
-        runtime,
-        handle,
-        host_key,
-    })
+    Ok((handle, host_key))
 }
 
 async fn log_in(handle: &mut client::Handle<Check>, target: &Target) -> Result<()> {

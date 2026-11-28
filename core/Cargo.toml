@@ -37,10 +37,32 @@ russh = { version = "0.65.2", default-features = false, features = ["flate2", "r
 russh-sftp = { version = "3.0.1", optional = true }
 tokio = { version = "1.54.1", features = ["rt", "net", "time", "io-util", "sync", "macros"], optional = true }
 
+# The database client (`db`): MySQL and MariaDB, PostgreSQL, MongoDB,
+# directly or through an SSH tunnel. Pure Rust drivers, with rustls and the
+# crypto of the app again (`db-aws-lc` on the desktop, `db-ring` on phones).
+tokio-postgres = { version = "0.7.18", optional = true }
+tokio-postgres-rustls = { version = "0.14", default-features = false, optional = true }
+mysql_async = { version = "0.37.1", default-features = false, features = ["default-rustls-no-provider"], optional = true }
+mongodb = { version = "3.10", default-features = false, features = ["compat-3-0-0", "dns-resolver"], optional = true }
+webpki-roots = { version = "1", optional = true }
+futures-util = { version = "0.3", optional = true }
+
 [features]
 ssh = ["dep:russh", "dep:russh-sftp", "dep:tokio"]
 ssh-ring = ["ssh", "russh/ring"]
 ssh-aws-lc = ["ssh", "russh/aws-lc-rs"]
+db = [
+    "ssh",
+    "tokio/rt-multi-thread",
+    "dep:tokio-postgres",
+    "dep:tokio-postgres-rustls",
+    "dep:mysql_async",
+    "dep:mongodb",
+    "dep:webpki-roots",
+    "dep:futures-util",
+]
+db-ring = ["db", "ssh-ring", "tokio-postgres-rustls/ring", "mysql_async/ring", "mongodb/rustls-tls"]
+db-aws-lc = ["db", "ssh-aws-lc", "tokio-postgres-rustls/aws-lc-rs", "mysql_async/aws-lc-rs", "mongodb/rustls-tls-aws-lc"]
 
 [dev-dependencies]
 rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }

@@ -10,4 +10,8 @@ pub mod sync;
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {
     flutter_rust_bridge::setup_default_user_utils();
+    // The process's TLS provider, for the database client's drivers,
+    // which take rustls's default (each isolate calls this: the first
+    // one wins, the others change nothing).
+    let _ = rustls::crypto::ring::default_provider().install_default();
 }
