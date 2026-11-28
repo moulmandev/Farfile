@@ -233,15 +233,17 @@ impl App {
             form.ready = false;
             return;
         };
-        host.read(|state| {
+        let mounts = host.read(|state| {
             form.collector.clone_from(&state.collector);
             let disks = state.view.sample.as_ref().map(|sample| sample.disks.as_slice());
             form.ready = disks.is_some();
-            let script = crate::monitor::collector::script(&crate::monitor::collector::mounts(disks.unwrap_or_default()));
-            if form.script != script {
-                form.script = script;
-            }
+            crate::monitor::collector::mounts(disks.unwrap_or_default())
         });
+        form.phone_alerts = crate::sync::phone::is_on();
+        let script = self.monitor.monitor.collector_script(&form.id, &mounts);
+        if form.script != script {
+            form.script = script;
+        }
     }
 
     /// A connection was saved: its watch starts again, with what changed

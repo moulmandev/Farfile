@@ -1,6 +1,7 @@
 //! The collector of a server (see [`crate::monitor::collector`]) on the
-//! dashboard: what it is doing, in a line of the page of the server, and
-//! the dialog that installs or removes it.
+//! dashboard: what it is doing, in a line of the page of the server (and
+//! one for the alerts it sends to the phone), and the dialog that installs
+//! or removes it.
 
 use egui::{Align, Button, CollapsingHeader, Color32, Grid, Label, Layout, RichText, ScrollArea, Ui};
 
@@ -13,7 +14,7 @@ use crate::ssh_power::stats::uptime_text;
 use crate::theme::{Palette, semibold};
 
 /// How a status reads.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Tone {
     Quiet,
     Good,
@@ -70,10 +71,52 @@ fn status(collector: &Collector, now: i64) -> (String, Tone) {
     }
 }
 
+/// What the collector does for alerts to the phone; nothing to say while
+/// the phone gets no alerts and the server sends none.
+fn alerts_status(collector: &Collector, phone_on: bool) -> Option<(String, Tone)> {
+    let alerts = collector.alerts.as_ref();
+    let configured = alerts.is_some_and(|alerts| alerts.configured);
+    if !phone_on && !configured {
+        return None;
+    }
+    let quiet = |text: &str| Some((text.to_owned(), Tone::Quiet));
+    if !collector.found.is_installed() {
+        return quiet(tr!("activez l'historique hors connexion pour que ce serveur les envoie lui-même, Farfile fermé"));
+    }
+    let Some(alerts) = alerts.filter(|alerts| alerts.configured) else {
+        return quiet(tr!("mise en place à la prochaine mesure"));
+    };
+    if !phone_on {
+        return quiet(tr!("retirées à la prochaine mesure"));
+    }
+    if !alerts.openssl {
+        return Some((tr!("indisponibles : openssl manque sur le serveur").to_owned(), Tone::Warning));
+    }
+    if alerts.sender.is_none() {
+        return Some((tr!("indisponibles : curl ou wget manque sur le serveur").to_owned(), Tone::Warning));
+    }
+    if alerts.unsent > 0 {
+        let text = trn!(
+            alerts.unsent,
+            "actives · {n} alerte en attente : le serveur ntfy ne répond pas",
+            "actives · {n} alertes en attente : le serveur ntfy ne répond pas"
+        );
+        return Some((text, Tone::Warning));
+    }
+    Some((tr!("actives, même Farfile fermé").to_owned(), Tone::Good))
+}
+
 /// The line of the page of a server: what its collector does, and the way
 /// to its dialog.
 pub(super) fn line(ui: &mut Ui, p: &Palette, row: &Row<'_>, actions: &mut Vec<Action>) {
     let collector = &row.snap.collector;
+    if let Some((text, tone)) = alerts_status(collector, crate::sync::phone::is_on()) {
+        ui.horizontal(|ui| {
+            let label = format!("{}  {}", icon::BELL, tr!("Alertes du serveur vers le téléphone :"));
+            ui.label(RichText::new(label).size(12.0).color(p.muted));
+            ui.label(RichText::new(text).size(12.0).color(color(p, tone)));
+        });
+    }
     let (text, tone) = status(collector, history::now());
     ui.horizontal(|ui| {
         let label = format!("{}  {}", icon::CLOCK_COUNTER_CLOCKWISE, tr!("Historique hors connexion :"));
@@ -119,6 +162,8 @@ pub struct CollectorForm {
     pub script: String,
     /// The server was read: its disks are known, a job can run.
     pub ready: bool,
+    /// The phone gets the dashboard's alerts: the script sends the server's.
+    pub phone_alerts: bool,
     /// What the user chose.
     pub choice: Option<Job>,
 }
@@ -132,6 +177,7 @@ impl CollectorForm {
             collector: Collector::default(),
             script: String::new(),
             ready: false,
+            phone_alerts: false,
             choice: None,
         }
     }
@@ -154,6 +200,20 @@ pub fn dialog(ui: &mut Ui, p: &Palette, form: &mut CollectorForm, outcome: &mut 
         ))
         .wrap(),
     );
+    if form.phone_alerts {
+        ui.add_space(6.0);
+        ui.add(
+            Label::new(small(
+                p,
+                tr!(
+                    "Le téléphone reçoit les alertes : le script vérifie aussi les seuils de ce serveur à chaque \
+                     passage, et quand aucun ordinateur ne le surveille, lui envoie lui-même ses alertes, chiffrées, \
+                     par ntfy. Il lui faut openssl, et curl ou wget."
+                ),
+            ))
+            .wrap(),
+        );
+    }
     ui.add_space(10.0);
     let user = if form.user.is_empty() { "?" } else { form.user.as_str() };
     let facts = [
@@ -172,6 +232,11 @@ pub fn dialog(ui: &mut Ui, p: &Palette, form: &mut CollectorForm, outcome: &mut 
         ui.label(RichText::new(tr!("État")).size(12.0).color(p.faint));
         ui.add(Label::new(RichText::new(text).size(12.0).color(color(p, tone))).wrap());
         ui.end_row();
+        if let Some((text, tone)) = alerts_status(&form.collector, form.phone_alerts) {
+            ui.label(RichText::new(tr!("Alertes")).size(12.0).color(p.faint));
+            ui.add(Label::new(RichText::new(text).size(12.0).color(color(p, tone))).wrap());
+            ui.end_row();
+        }
     });
     match form.collector.found {
         Found::Absent {
@@ -266,5 +331,38 @@ mod tests {
         assert!(tone == Tone::Warning);
         collector.busy = Some(Job::Remove);
         assert_eq!(status(&collector, 0).0, "retrait du serveur…");
+    }
+
+    #[test]
+    fn the_alerts_line_says_why_they_do_not_go() {
+        use crate::monitor::collector::ServerAlerts;
+        let mut collector = Collector::default();
+        assert_eq!(alerts_status(&collector, false), None, "nothing to say");
+        assert!(alerts_status(&collector, true).unwrap().0.contains("activez"));
+        collector.found = Found::Installed {
+            scheduled: true,
+            last: Some(1_000),
+            checked: 1_030,
+        };
+        collector.alerts = Some(ServerAlerts::default());
+        assert_eq!(alerts_status(&collector, true).unwrap().0, "mise en place à la prochaine mesure");
+        let mut alerts = ServerAlerts {
+            configured: true,
+            ..ServerAlerts::default()
+        };
+        collector.alerts = Some(alerts.clone());
+        assert_eq!(alerts_status(&collector, true).unwrap().0, "indisponibles : openssl manque sur le serveur");
+        assert_eq!(alerts_status(&collector, false).unwrap().0, "retirées à la prochaine mesure");
+        alerts.openssl = true;
+        collector.alerts = Some(alerts.clone());
+        assert!(alerts_status(&collector, true).unwrap().0.contains("curl ou wget"));
+        alerts.sender = Some("wget".to_owned());
+        collector.alerts = Some(alerts.clone());
+        let (text, tone) = alerts_status(&collector, true).unwrap();
+        assert_eq!(text, "actives, même Farfile fermé");
+        assert!(tone == Tone::Good);
+        alerts.unsent = 2;
+        collector.alerts = Some(alerts);
+        assert!(alerts_status(&collector, true).unwrap().0.contains("2 alertes en attente"));
     }
 }

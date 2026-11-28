@@ -16,7 +16,9 @@
 //! On every new connection, before its first reading, the watch also reads
 //! what the [`collector`] of the server noted while nobody was reading it,
 //! when the user installed one; installing and removing it go through the
-//! same connection.
+//! same connection. While the phone gets alerts, the collector sends its own
+//! when no computer watches, and the watch keeps its configuration (the
+//! thresholds, where alerts go) up to date.
 
 pub mod alerts;
 pub mod collector;
@@ -528,6 +530,13 @@ impl Monitor {
         fresh
     }
 
+    /// The script the collector of this server would get now, for these
+    /// disks: with the alerts to the phone when they are on.
+    pub fn collector_script(&self, id: &str, mounts: &[String]) -> String {
+        let alerts = self.host(id).and_then(|host| alert_config(host, &self.hub));
+        collector::script(mounts, alerts.as_ref())
+    }
+
     /// Installs or removes the collector of this server, through its watch,
     /// after its next reading.
     pub fn collector(&self, id: &str, job: Job) {
@@ -612,8 +621,9 @@ async fn watch(settings: Arc<SshSettings>, host: Arc<Host>, hub: Arc<Hub>, mut s
     let loaded = tokio::task::spawn_blocking(move || history::load(&id, history::now())).await.unwrap_or_default();
     lock(&host.state).history = loaded;
     let mut saved_at = Instant::now();
-    // The collector was looked after on this connection.
-    let mut tended = false;
+    // The script last put on the server on this connection, by its header:
+    // tried once, until what it should be changes (thresholds, alerts).
+    let mut tried: Option<String> = None;
     loop {
         tokio::select! {
             _ = &mut stop => break,
@@ -632,7 +642,7 @@ async fn watch(settings: Arc<SshSettings>, host: Arc<Host>, hub: Arc<Hub>, mut s
         }
 
         let rules = host.rules();
-        let reading = read(&settings, &mut connection, &host, &mut tended).await;
+        let reading = read(&settings, &mut connection, &host, &mut tried).await;
         let read_well = reading.is_ok();
         let now = Instant::now();
         // The lock ends with this block, before anything is awaited.
@@ -684,7 +694,7 @@ async fn watch(settings: Arc<SshSettings>, host: Arc<Host>, hub: Arc<Hub>, mut s
             hub.report(&host, happening);
         }
         if read_well && let Some(handle) = connection.as_ref() {
-            tend(handle, &host, &hub, &mut tended).await;
+            tend(handle, &host, &hub, &mut tried).await;
         }
         hub.ctx.request_repaint();
         if saved_at.elapsed() >= SAVE_EVERY {
@@ -737,7 +747,7 @@ async fn read(
     settings: &SshSettings,
     connection: &mut Option<SshHandle>,
     host: &Host,
-    tended: &mut bool,
+    tried: &mut Option<String>,
 ) -> Result<String, Failure> {
     if connection.as_ref().is_none_or(|handle| handle.is_closed()) {
         *connection = None;
@@ -753,13 +763,26 @@ async fn read(
         crate::ssh_auth::authenticate(&mut handle, settings).await.map_err(Failure::Refused)?;
         // Before the readings that follow, which come after it in time.
         sync(&handle, host, true).await;
-        *tended = false;
+        *tried = None;
         *connection = Some(handle);
     }
     let Some(handle) = connection.as_ref() else {
         return Err(Failure::Unreachable(anyhow!(tr!("connexion perdue"))));
     };
-    let output = tokio::time::timeout(COMMAND_TIMEOUT, ssh::run_command(handle, stats::COMMAND))
+    // While the phone gets alerts from this computer, the collector of the
+    // server is told that a computer watches, and keeps quiet.
+    let mark = crate::sync::phone::is_on()
+        && lock(&host.state)
+            .collector
+            .alerts
+            .as_ref()
+            .is_some_and(|alerts| alerts.configured);
+    let command = if mark {
+        std::borrow::Cow::Owned(format!("{}; {}", stats::COMMAND, collector::MARK))
+    } else {
+        std::borrow::Cow::Borrowed(stats::COMMAND)
+    };
+    let output = tokio::time::timeout(COMMAND_TIMEOUT, ssh::run_command(handle, &command))
         .await
         .map_err(|_| Failure::Unreachable(anyhow!(tr!("le serveur ne répond plus"))))?;
     match output {
@@ -798,34 +821,47 @@ async fn sync(handle: &SshHandle, host: &Host, connecting: bool) {
     }
     state.collector.found = found;
     state.collector.header = probe.header;
+    state.collector.alerts = probe.alerts;
     if connecting {
         state.collector.recovered = (!points.is_empty()).then(|| points.len().try_into().unwrap_or(u32::MAX));
     }
 }
 
-/// After a good reading: what the user asked of the collector; or, once a
-/// connection, its update when its version or the disks changed.
-async fn tend(handle: &SshHandle, host: &Host, hub: &Hub, tended: &mut bool) {
-    let first = !std::mem::replace(tended, true);
+/// The configuration of the alerts the collector of `host` sends itself:
+/// none while the phone gets no alerts from this computer.
+fn alert_config(host: &Host, hub: &Hub) -> Option<collector::AlertConfig> {
+    let target = crate::sync::phone::target()?;
+    let recoveries = lock(&hub.settings).delivery.recoveries;
+    collector::AlertConfig::new(&host.id, &host.name(), &host.rules(), recoveries, &target.key, &target.server)
+}
+
+/// After a good reading: what the user asked of the collector; or its
+/// update when its version, the disks or its alerts changed (tried once
+/// for each change, on each connection).
+async fn tend(handle: &SshHandle, host: &Host, hub: &Hub, tried: &mut Option<String>) {
     let job = lock(&host.job).take();
-    if job.is_none() && !first {
-        return;
-    }
     let (mounts, read, header, installed) = {
         let state = lock(&host.state);
         let sample = state.view.sample.as_ref();
         let mounts = sample.map(|sample| collector::mounts(&sample.disks)).unwrap_or_default();
         (mounts, sample.is_some(), state.collector.header.clone(), state.collector.found.is_installed())
     };
-    let script = collector::script(&mounts);
-    let outdated = installed && read && !mounts.is_empty() && header.as_deref() != collector::header(&script);
+    let alerts = alert_config(host, hub);
+    let script = collector::script(&mounts, alerts.as_ref());
+    let wanted = collector::header(&script).map(str::to_owned);
+    let outdated = installed
+        && read
+        && !mounts.is_empty()
+        && header.as_deref() != wanted.as_deref()
+        && tried.as_deref() != wanted.as_deref();
     let (text, argument) = match job {
-        Some(Job::Install) => collector::install(&script, false),
-        Some(Job::InstallWithCron) => collector::install_with_cron(&script),
+        Some(Job::Install) => collector::install(&script, false, alerts.as_ref()),
+        Some(Job::InstallWithCron) => collector::install_with_cron(&script, alerts.as_ref()),
         Some(Job::Remove) => (collector::remove(), ""),
-        None if outdated => collector::install(&script, true),
+        None if outdated => collector::install(&script, true, alerts.as_ref()),
         None => return,
     };
+    *tried = wanted;
     let command = format!("{} {argument}", collector::SHELL);
     let limit = if job == Some(Job::InstallWithCron) { CRON_TIMEOUT } else { JOB_TIMEOUT };
     let output = tokio::time::timeout(limit, ssh::run_with_input(handle, command.trim_end(), text.as_bytes())).await;
@@ -1018,8 +1054,8 @@ mod tests {
                 let sample = stats::parse(&shell(&handle, stats::COMMAND).await);
                 let mounts = collector::mounts(&sample.disks);
                 assert!(!mounts.is_empty(), "{address}: disks seen live");
-                let script = collector::script(&mounts);
-                let (text, argument) = collector::install(&script, false);
+                let script = collector::script(&mounts, None);
+                let (text, argument) = collector::install(&script, false, None);
                 let reply = send(&handle, &text, argument).await;
                 if collector::cron_in(&reply) == Some(collector::Cron::Denied) {
                     // An account cron refuses: told so, and nothing left behind.
@@ -1029,7 +1065,7 @@ mod tests {
                     return;
                 }
                 for _ in 0..2 {
-                    let (text, argument) = collector::install(&script, false);
+                    let (text, argument) = collector::install(&script, false, None);
                     let reply = send(&handle, &text, argument).await;
                     assert_eq!(collector::reply(&reply), Ok(()), "{address}: {reply}");
                 }
@@ -1063,7 +1099,7 @@ mod tests {
                 assert_eq!(collector::mounts(disks), mounts, "{address}: the install read the disks");
 
                 // An update leaves the crontab alone.
-                let (text, argument) = collector::install(&collector::script(&[]), true);
+                let (text, argument) = collector::install(&collector::script(&[], None), true, None);
                 assert_eq!(collector::reply(&send(&handle, &text, argument).await), Ok(()));
                 assert_eq!(shell(&handle, "crontab -l").await, installed);
                 let probe = collector::parse_probe(&send(&handle, &collector::probe(Some(now)), "").await);
@@ -1125,6 +1161,240 @@ mod tests {
         assert!(notes.iter().all(|(_, failed)| !failed), "{notes:?}");
     }
 
+    /// What reached the ntfy topic of `key`, read back as the phone does.
+    fn phone_inbox(ntfy: &str, key: &farfile_core::crypto::SyncKey) -> Vec<farfile_core::push::Alert> {
+        let agent = farfile_core::http::agent(crate::sync::provider(), "test");
+        let url = format!(
+            "{}/json?poll=1",
+            farfile_core::push::topic_url(ntfy, &farfile_core::push::topic(key))
+        );
+        let text = agent.get(&url).call().unwrap().body_mut().read_to_string().unwrap();
+        text.lines()
+            .filter_map(farfile_core::push::parse_ntfy_line)
+            .map(|message| farfile_core::push::open(key, &message.message).expect("an alert of this key"))
+            .collect()
+    }
+
+    /// Against real servers (`S3V_TEST_ALERTS`, as `S3V_TEST_COLLECTOR`),
+    /// and a real ntfy as the servers reach it (`S3V_TEST_NTFY`) and as this
+    /// computer does (`S3V_TEST_NTFY_HOST`): the script sends what the
+    /// phone reads, keeps quiet while a computer watches, tells when an
+    /// alert ends, and sends nothing without openssl. With
+    /// `S3V_TEST_ALERTS_CRON=1`, also waits for cron to run it.
+    #[test]
+    fn a_live_collector_sends_its_alerts() {
+        let var = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
+        let (Some(list), Some(ntfy), Some(ntfy_here)) =
+            (var("S3V_TEST_ALERTS"), var("S3V_TEST_NTFY"), var("S3V_TEST_NTFY_HOST"))
+        else {
+            eprintln!("S3V_TEST_ALERTS, S3V_TEST_NTFY or S3V_TEST_NTFY_HOST not set: skipped");
+            return;
+        };
+        let with_cron = var("S3V_TEST_ALERTS_CRON").is_some();
+        let _turn = lock(&COLLECTOR_SERVERS);
+        let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        for address in list.split(',') {
+            let settings = server(address).expect("user:password@host:port");
+            runtime.block_on(async {
+                let handle = ssh::connect(&settings).await.unwrap();
+                assert_eq!(collector::reply(&send(&handle, &collector::remove(), "").await), Ok(()), "{address}");
+                let sample = stats::parse(&shell(&handle, stats::COMMAND).await);
+                let mounts = collector::mounts(&sample.disks);
+                assert!(mounts.contains(&"/".to_owned()), "{address}: {mounts:?}");
+                let key = farfile_core::crypto::SyncKey::generate().unwrap();
+                let only_disks = |warning: f32| {
+                    let defaults = Rules::default();
+                    let off = |threshold: alerts::Threshold| alerts::Threshold {
+                        enabled: false,
+                        ..threshold
+                    };
+                    let rules = Rules {
+                        disk: alerts::Threshold {
+                            enabled: true,
+                            warning,
+                            critical: 99.9,
+                            minutes: 0,
+                        },
+                        memory: off(defaults.memory),
+                        cpu: off(defaults.cpu),
+                        load: off(defaults.load),
+                        swap: off(defaults.swap),
+                        ..defaults
+                    };
+                    collector::AlertConfig::new("p1", "Serveur \"test\"", &rules, true, &key, &ntfy).unwrap()
+                };
+                let install = |config: &collector::AlertConfig, update: bool| {
+                    let script = collector::script(&mounts, Some(config));
+                    collector::install(&script, update, Some(config))
+                };
+
+                let low = only_disks(1.0);
+                let (text, argument) = install(&low, false);
+                let reply = send(&handle, &text, argument).await;
+                assert_eq!(collector::reply(&reply), Ok(()), "{address}: {reply}");
+                let probe = collector::parse_probe(&send(&handle, &collector::probe(None), "").await);
+                let found = probe.alerts.clone().expect("the alerts section");
+                assert!(found.configured, "{address}: {found:?}");
+                let mode = shell(&handle, "stat -c %a .local/share/farfile/alerts.conf").await;
+                assert_eq!(mode.trim(), "600", "{address}: readable by the account only");
+                let script_text = shell(&handle, "cat .local/share/farfile/collect").await;
+                assert!(!script_text.contains(&low.encryption), "{address}: no key in the script");
+                // The run of the install is left to the computer installing.
+                assert!(phone_inbox(&ntfy_here, &key).is_empty(), "{address}");
+
+                // The computer goes away: the next run tells the phone.
+                let run = "cd .local/share/farfile && rm -f watched alerts.state && sh collect disks; echo done";
+                shell(&handle, run).await;
+                let received = phone_inbox(&ntfy_here, &key);
+                if !(found.openssl && found.sender.is_some()) {
+                    assert!(received.is_empty(), "{address}: nothing without openssl, curl or wget");
+                    eprintln!("{address}: no alerts, as expected: {found:?}");
+                    assert_eq!(collector::reply(&send(&handle, &collector::remove(), "").await), Ok(()));
+                    return;
+                }
+                let root = received
+                    .iter()
+                    .find(|alert| alert.metric == "disk:/")
+                    .unwrap_or_else(|| panic!("{address}: {received:?}"));
+                assert_eq!(root.level, "warning");
+                assert_eq!((root.server_id.as_str(), root.server.as_str()), ("p1", "Serveur \"test\""));
+                assert_eq!((root.from.as_str(), root.limit), ("server", Some(1.0)));
+                assert!(root.value.unwrap() >= 1.0 && root.title.is_empty());
+                let first = received.len();
+
+                // A computer watching: the levels move, nothing is sent.
+                let watched = "cd .local/share/farfile && rm -f alerts.state && date +%s >watched && sh collect disks; echo done";
+                shell(&handle, watched).await;
+                assert_eq!(phone_inbox(&ntfy_here, &key).len(), first, "{address}: quiet while watched");
+
+                // The figure drops below the threshold while nobody watches
+                // (the threshold goes up in the script: a new install would
+                // leave the end to the computer installing): the phone is
+                // told.
+                shell(&handle, "cd .local/share/farfile && rm -f watched && sh collect disks; echo done").await;
+                assert_eq!(phone_inbox(&ntfy_here, &key).len(), first, "{address}: still the same level");
+                let raise = "cd .local/share/farfile && sed -i 's/disk:1:1:99.9:0/disk:1:99:99.9:0/' collect \
+                    && rm -f watched && sh collect disks; echo done";
+                shell(&handle, raise).await;
+                let received = phone_inbox(&ntfy_here, &key);
+                let ended = received
+                    .iter()
+                    .find(|alert| alert.metric == "disk:/" && alert.level == "ok")
+                    .unwrap_or_else(|| panic!("{address}: {received:?}"));
+                assert_eq!(ended.limit, None);
+                let probe = collector::parse_probe(&send(&handle, &collector::probe(None), "").await);
+                let found = probe.alerts.unwrap();
+                assert!(found.sent.is_some() && found.unsent == 0, "{address}: {found:?}");
+
+                // Cron runs it: the memory, read on every run (the disks are
+                // read every five minutes).
+                if with_cron && probe.scheduled {
+                    let mut memory = only_disks(1.0);
+                    memory.rules.disk.enabled = false;
+                    memory.rules.memory = alerts::Threshold {
+                        enabled: true,
+                        warning: 1.0,
+                        critical: 99.9,
+                        minutes: 0,
+                    };
+                    let (text, argument) = install(&memory, true);
+                    assert_eq!(collector::reply(&send(&handle, &text, argument).await), Ok(()));
+                    shell(&handle, "cd .local/share/farfile && rm -f watched alerts.state; echo done").await;
+                    let deadline = Instant::now() + Duration::from_secs(150);
+                    while !phone_inbox(&ntfy_here, &key).iter().any(|alert| alert.metric == "memory") {
+                        assert!(Instant::now() < deadline, "{address}: cron sent nothing");
+                        tokio::time::sleep(Duration::from_secs(5)).await;
+                    }
+                    eprintln!("{address}: cron sent its alert");
+                }
+
+                assert_eq!(collector::reply(&send(&handle, &collector::remove(), "").await), Ok(()));
+                assert_eq!(shell(&handle, "ls -d .local/share/farfile 2>/dev/null").await, "");
+                eprintln!("{address}: {} alerts read back", phone_inbox(&ntfy_here, &key).len());
+            });
+        }
+    }
+
+    /// The same through a watch, on the first of `S3V_TEST_ALERTS`: while
+    /// the phone gets alerts the install sets them up and each reading says
+    /// that a computer watches; turned off, the next reading takes them
+    /// away.
+    #[test]
+    fn a_live_watch_hands_its_alerts_to_the_collector() {
+        let var = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
+        let (Some(list), Some(ntfy)) = (var("S3V_TEST_ALERTS"), var("S3V_TEST_NTFY")) else {
+            eprintln!("S3V_TEST_ALERTS or S3V_TEST_NTFY not set: skipped");
+            return;
+        };
+        let _turn = lock(&COLLECTOR_SERVERS);
+        let address = list.split(',').next().unwrap();
+        let settings = Arc::new(server(address).unwrap());
+        let ctx = egui::Context::default();
+        let (worker, _events) = Worker::new(ctx.clone());
+        let monitor = std::cell::RefCell::new(Monitor::new(&ctx, &MonitorSettings::default()));
+        let wait = |what: &str, done: &dyn Fn(&HostState) -> bool| {
+            let deadline = Instant::now() + Duration::from_secs(40);
+            while !monitor.borrow().host("s").unwrap().read(done) {
+                assert!(Instant::now() < deadline, "{what}");
+                monitor.borrow().mark_seen();
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        };
+        let key = farfile_core::crypto::SyncKey::generate().unwrap();
+        crate::sync::phone::configure(Some(crate::sync::phone::Target {
+            key,
+            server: ntfy,
+            device: "TEST-PC".to_owned(),
+        }));
+        let configured = |state: &HostState| state.collector.alerts.as_ref().is_some_and(|alerts| alerts.configured);
+        monitor.borrow_mut().start(&worker, "s", "Serveur", "1".to_owned(), &Rules::default(), settings.clone());
+        wait("first reading", &|state| state.view.sample.is_some());
+        monitor.borrow().collector("s", Job::Install);
+        wait("installed with alerts", &|state| state.collector.busy.is_none() && configured(state));
+        assert_eq!(monitor.borrow().host("s").unwrap().read(|state| state.collector.error.clone()), None);
+        let script = monitor.borrow().collector_script("s", &["/".to_owned()]);
+        assert!(script.contains("alerts.conf"));
+
+        // Each reading says that a computer watches.
+        let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        let mark = || {
+            runtime.block_on(async {
+                let handle = ssh::connect(&settings).await.unwrap();
+                let at = shell(&handle, "cat .local/share/farfile/watched; echo; date +%s").await;
+                let numbers: Vec<i64> = at.split_whitespace().filter_map(|word| word.parse().ok()).collect();
+                (numbers.first().copied(), numbers.last().copied().unwrap())
+            })
+        };
+        runtime.block_on(async {
+            let handle = ssh::connect(&settings).await.unwrap();
+            shell(&handle, "rm -f .local/share/farfile/watched").await;
+        });
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            monitor.borrow().mark_seen();
+            std::thread::sleep(Duration::from_millis(500));
+            if let (Some(watched), now) = mark()
+                && now - watched < 30
+            {
+                break;
+            }
+            assert!(Instant::now() < deadline, "no reading marked the server as watched");
+        }
+
+        // Alerts off on this computer: the next reading takes them away.
+        crate::sync::phone::configure(None);
+        monitor.borrow().mark_seen();
+        wait("alerts taken away", &|state| state.collector.found.is_installed() && !configured(state));
+        let left = runtime.block_on(async {
+            let handle = ssh::connect(&settings).await.unwrap();
+            shell(&handle, "ls .local/share/farfile").await
+        });
+        assert!(!left.contains("alerts.conf") && !left.contains("watched"), "{left}");
+
+        monitor.borrow().collector("s", Job::Remove);
+        wait("removed", &|state| state.collector.busy.is_none() && !state.collector.found.is_installed());
+    }
+
     /// Against servers without cron (`S3V_TEST_NOCRON`, as for
     /// `S3V_TEST_COLLECTOR`), each used once since it changes them: cron
     /// goes in with the package manager, then the collector; or the reason
@@ -1145,7 +1415,7 @@ mod tests {
                     panic!("{address}: {probe:?}");
                 };
                 let sample = stats::parse(&shell(&handle, stats::COMMAND).await);
-                let (text, argument) = collector::install_with_cron(&collector::script(&collector::mounts(&sample.disks)));
+                let (text, argument) = collector::install_with_cron(&collector::script(&collector::mounts(&sample.disks), None), None);
                 let output = send(&handle, &text, argument).await;
                 let reply = collector::reply(&output);
                 eprintln!("{address}: {setup:?} -> {reply:?}");
