@@ -8,13 +8,17 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge.dart'
 
 import 'rust/api/alerts.dart' as alerts;
 import 'rust/api/dashboard.dart' as dashboard;
+import 'rust/api/files.dart' as files;
 import 'rust/api/sync.dart' as sync;
+import 'rust/api/terminal.dart' as terminal;
 import 'rust/frb_generated.dart';
 
 export 'rust/api/alerts.dart' show AlertView, PushTarget;
 export 'rust/api/dashboard.dart' show DiskFigure, Figure, HistoryPoint, ServerHistory, ServerReading;
+export 'rust/api/files.dart' show FileEntry, FilesFailure, TransferProgress;
 export 'rust/api/sync.dart'
     show Connection, DeviceInfo, PairingInfo, SyncReport;
+export 'rust/api/terminal.dart' show TerminalEvent;
 
 abstract class Bridge {
   /// Reads a pairing code; throws when it is not one.
@@ -73,6 +77,97 @@ abstract class Bridge {
 
   /// Forgets the figures read: the phone was unpaired.
   Future<void> forgetHistory();
+
+  // Files on S3, SFTP and FTP connections. Failures throw [FilesFailure].
+
+  /// Where the browser of a connection starts.
+  Future<String> filesStart(String code, String dataDir, String id);
+
+  Future<List<files.FileEntry>> filesList(
+    String code,
+    String dataDir,
+    String id,
+    String path,
+  );
+
+  Future<void> filesRename(
+    String code,
+    String dataDir,
+    String id,
+    String from,
+    String to,
+  );
+
+  /// `kind`: `folder`, `file` or `link`; a folder goes with its content.
+  Future<void> filesDelete(
+    String code,
+    String dataDir,
+    String id,
+    String path,
+    String kind,
+  );
+
+  Future<void> filesCreateFolder(
+    String code,
+    String dataDir,
+    String id,
+    String path,
+  );
+
+  /// A link anyone can open for `seconds`; null where there is none (only
+  /// S3 has them).
+  Future<String?> filesShareLink(
+    String code,
+    String dataDir,
+    String id,
+    String path,
+    int seconds,
+  );
+
+  /// Downloads `path` to `local`; the stream ends when it is done, or
+  /// fails with [FilesFailure] (kind `cancelled` after [filesCancel]).
+  Stream<files.TransferProgress> filesDownload(
+    String code,
+    String dataDir,
+    String id,
+    String path,
+    String local,
+    String transferId,
+  );
+
+  Stream<files.TransferProgress> filesUpload(
+    String code,
+    String dataDir,
+    String id,
+    String local,
+    String path,
+    String transferId,
+  );
+
+  void filesCancel(String transferId);
+
+  /// Closes the browsing connection of a server (all when null).
+  Future<void> filesClose(String? id);
+
+  // SSH terminals.
+
+  /// Starts a shell of `cols` × `rows` named `terminalId`: its output
+  /// comes through the stream, which fails at once with [FilesFailure]
+  /// when the server cannot be reached or refuses the login.
+  Stream<terminal.TerminalEvent> terminalOpen(
+    String code,
+    String dataDir,
+    String id,
+    String terminalId,
+    int cols,
+    int rows,
+  );
+
+  void terminalWrite(String terminalId, List<int> data);
+
+  void terminalResize(String terminalId, int cols, int rows);
+
+  void terminalClose(String terminalId);
 }
 
 /// The real thing. [ensureRust] must have run in the isolate first.
@@ -156,6 +251,142 @@ class RustBridge implements Bridge {
 
   @override
   Future<void> forgetHistory() => dashboard.forgetHistory();
+
+  @override
+  Future<String> filesStart(String code, String dataDir, String id) =>
+      files.filesStart(code: code, dataDir: dataDir, id: id);
+
+  @override
+  Future<List<files.FileEntry>> filesList(
+    String code,
+    String dataDir,
+    String id,
+    String path,
+  ) => files.filesList(code: code, dataDir: dataDir, id: id, path: path);
+
+  @override
+  Future<void> filesRename(
+    String code,
+    String dataDir,
+    String id,
+    String from,
+    String to,
+  ) => files.filesRename(
+    code: code,
+    dataDir: dataDir,
+    id: id,
+    from: from,
+    to: to,
+  );
+
+  @override
+  Future<void> filesDelete(
+    String code,
+    String dataDir,
+    String id,
+    String path,
+    String kind,
+  ) => files.filesDelete(
+    code: code,
+    dataDir: dataDir,
+    id: id,
+    path: path,
+    kindName: kind,
+  );
+
+  @override
+  Future<void> filesCreateFolder(
+    String code,
+    String dataDir,
+    String id,
+    String path,
+  ) =>
+      files.filesCreateFolder(code: code, dataDir: dataDir, id: id, path: path);
+
+  @override
+  Future<String?> filesShareLink(
+    String code,
+    String dataDir,
+    String id,
+    String path,
+    int seconds,
+  ) => files.filesShareLink(
+    code: code,
+    dataDir: dataDir,
+    id: id,
+    path: path,
+    seconds: BigInt.from(seconds),
+  );
+
+  @override
+  Stream<files.TransferProgress> filesDownload(
+    String code,
+    String dataDir,
+    String id,
+    String path,
+    String local,
+    String transferId,
+  ) => files.filesDownload(
+    code: code,
+    dataDir: dataDir,
+    id: id,
+    path: path,
+    local: local,
+    transferId: transferId,
+  );
+
+  @override
+  Stream<files.TransferProgress> filesUpload(
+    String code,
+    String dataDir,
+    String id,
+    String local,
+    String path,
+    String transferId,
+  ) => files.filesUpload(
+    code: code,
+    dataDir: dataDir,
+    id: id,
+    local: local,
+    path: path,
+    transferId: transferId,
+  );
+
+  @override
+  void filesCancel(String transferId) =>
+      files.filesCancel(transferId: transferId);
+
+  @override
+  Future<void> filesClose(String? id) => files.filesClose(id: id);
+
+  @override
+  Stream<terminal.TerminalEvent> terminalOpen(
+    String code,
+    String dataDir,
+    String id,
+    String terminalId,
+    int cols,
+    int rows,
+  ) => terminal.terminalOpen(
+    code: code,
+    dataDir: dataDir,
+    id: id,
+    terminalId: terminalId,
+    cols: cols,
+    rows: rows,
+  );
+
+  @override
+  void terminalWrite(String terminalId, List<int> data) =>
+      terminal.terminalWrite(terminalId: terminalId, data: data);
+
+  @override
+  void terminalResize(String terminalId, int cols, int rows) =>
+      terminal.terminalResize(terminalId: terminalId, cols: cols, rows: rows);
+
+  @override
+  void terminalClose(String terminalId) =>
+      terminal.terminalClose(terminalId: terminalId);
 }
 
 /// Loads the Rust library in this isolate, once. The app, its Android
@@ -170,6 +401,7 @@ Future<void> ensureRust() async {
 /// rather than its type.
 String describeError(Object error) {
   if (error is AnyhowException) return error.message.split('\n').first;
+  if (error is files.FilesFailure) return error.message.split('\n').first;
   final text = error.toString();
   for (final prefix in ['Exception: ', 'HttpException: ', 'SocketException: ']) {
     if (text.startsWith(prefix)) return text.substring(prefix.length);

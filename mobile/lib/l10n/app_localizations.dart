@@ -1133,6 +1133,276 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Courbes'**
   String get detailCharts;
+
+  /// No description provided for @filesEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce dossier est vide'**
+  String get filesEmpty;
+
+  /// No description provided for @filesSearch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chercher dans ce dossier'**
+  String get filesSearch;
+
+  /// No description provided for @filesNoMatch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien ne correspond'**
+  String get filesNoMatch;
+
+  /// No description provided for @filesOpen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir'**
+  String get filesOpen;
+
+  /// No description provided for @filesShare.
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager'**
+  String get filesShare;
+
+  /// No description provided for @filesDownload.
+  ///
+  /// In fr, this message translates to:
+  /// **'Télécharger'**
+  String get filesDownload;
+
+  /// No description provided for @filesRename.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renommer'**
+  String get filesRename;
+
+  /// No description provided for @filesDelete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get filesDelete;
+
+  /// No description provided for @filesCopyLink.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copier un lien de partage'**
+  String get filesCopyLink;
+
+  /// No description provided for @filesLinkCopied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lien copié, valable 7 jours'**
+  String get filesLinkCopied;
+
+  /// No description provided for @filesUpload.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer des fichiers'**
+  String get filesUpload;
+
+  /// No description provided for @filesNewFolder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau dossier'**
+  String get filesNewFolder;
+
+  /// No description provided for @filesName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get filesName;
+
+  /// No description provided for @filesCreate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer'**
+  String get filesCreate;
+
+  /// No description provided for @filesDeleteTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer « {name} » ?'**
+  String filesDeleteTitle(String name);
+
+  /// No description provided for @filesDeleteFolderBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le dossier et tout ce qu\'il contient seront supprimés du serveur.'**
+  String get filesDeleteFolderBody;
+
+  /// No description provided for @filesDeleteFileBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le fichier sera supprimé du serveur.'**
+  String get filesDeleteFileBody;
+
+  /// No description provided for @filesTransfers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Transferts'**
+  String get filesTransfers;
+
+  /// No description provided for @filesTransfersEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun transfert'**
+  String get filesTransfersEmpty;
+
+  /// No description provided for @filesClearEnded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer les terminés'**
+  String get filesClearEnded;
+
+  /// No description provided for @transferDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminé'**
+  String get transferDone;
+
+  /// No description provided for @transferCancelled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annulé'**
+  String get transferCancelled;
+
+  /// No description provided for @transferFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échec : {error}'**
+  String transferFailed(String error);
+
+  /// No description provided for @filesDownloaded.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » téléchargé'**
+  String filesDownloaded(String name);
+
+  /// No description provided for @filesUploaded.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » envoyé'**
+  String filesUploaded(String name);
+
+  /// No description provided for @filesNotFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier ou dossier n\'existe plus'**
+  String get filesNotFound;
+
+  /// No description provided for @filesDenied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le serveur refuse l\'accès à ce compte'**
+  String get filesDenied;
+
+  /// No description provided for @filesNotSupported.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette connexion n\'est pas un serveur de fichiers'**
+  String get filesNotSupported;
+
+  /// No description provided for @filesOpenFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune app ne sait ouvrir ce fichier'**
+  String get filesOpenFailed;
+
+  /// No description provided for @filesRoot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Racine'**
+  String get filesRoot;
+
+  /// No description provided for @filesBuckets.
+  ///
+  /// In fr, this message translates to:
+  /// **'Buckets'**
+  String get filesBuckets;
+
+  /// No description provided for @filesDetails.
+  ///
+  /// In fr, this message translates to:
+  /// **'Détails'**
+  String get filesDetails;
+
+  /// No description provided for @filesTerminal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminal'**
+  String get filesTerminal;
+
+  /// No description provided for @filesPreviewBinary.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier ne s\'affiche pas ici : ouvrez-le avec une autre app.'**
+  String get filesPreviewBinary;
+
+  /// No description provided for @terminalConnecting.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion…'**
+  String get terminalConnecting;
+
+  /// No description provided for @terminalEnded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Session terminée'**
+  String get terminalEnded;
+
+  /// No description provided for @terminalExited.
+  ///
+  /// In fr, this message translates to:
+  /// **'Session terminée (code {status})'**
+  String terminalExited(String status);
+
+  /// No description provided for @terminalReconnect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reconnecter'**
+  String get terminalReconnect;
+
+  /// No description provided for @terminalNew.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau terminal'**
+  String get terminalNew;
+
+  /// No description provided for @terminalCopy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copier la sélection'**
+  String get terminalCopy;
+
+  /// No description provided for @terminalPaste.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coller'**
+  String get terminalPaste;
+
+  /// No description provided for @terminalClose.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer le terminal'**
+  String get terminalClose;
+
+  /// No description provided for @terminalBigger.
+  ///
+  /// In fr, this message translates to:
+  /// **'Agrandir le texte'**
+  String get terminalBigger;
+
+  /// No description provided for @terminalSmaller.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réduire le texte'**
+  String get terminalSmaller;
+
+  /// No description provided for @terminalSessions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminaux ouverts'**
+  String get terminalSessions;
 }
 
 class _AppLocalizationsDelegate
