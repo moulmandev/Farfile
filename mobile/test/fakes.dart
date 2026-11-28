@@ -212,6 +212,41 @@ class FakeBridge implements Bridge {
 
   @override
   Future<void> closeDashboard() async => closes++;
+
+  /// The ranges asked for, by server.
+  final historyAsks = <String, List<int>>{};
+  bool historyForgotten = false;
+
+  @override
+  Future<ServerHistory> serverHistory(String id, int rangeSeconds) async {
+    historyAsks.putIfAbsent(id, () => []).add(rangeSeconds);
+    return sampleHistory(rangeSeconds);
+  }
+
+  @override
+  Future<void> forgetHistory() async => historyForgotten = true;
+}
+
+/// Half an hour of figures, one a minute, ending now: the processor
+/// climbing, the memory flat, the network busy.
+ServerHistory sampleHistory(int rangeSeconds, {int? now}) {
+  final end = now ?? DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  return ServerHistory(
+    points: [
+      for (var minute = 30; minute >= 0; minute--)
+        HistoryPoint(
+          at: end - minute * 60,
+          cpu: 10.0 + (30 - minute),
+          memory: 70,
+          disk: 35,
+          load: 0.2,
+          received: 2000.0 * (31 - minute),
+          sent: 500,
+        ),
+    ],
+    fromCollector: rangeSeconds > 1800,
+    stepSeconds: (rangeSeconds ~/ 240).clamp(5, 1 << 30),
+  );
 }
 
 Figure figure(double value, String level) =>
@@ -247,6 +282,7 @@ ServerReading okReading(String id) => ServerReading(
       available: BigInt.from(4) * BigInt.from(1 << 30),
       percent: 96,
       level: 'critical',
+      warning: 85,
     ),
     DiskFigure(
       mount: '/data',
@@ -256,6 +292,7 @@ ServerReading okReading(String id) => ServerReading(
       available: BigInt.from(400) * BigInt.from(1 << 30),
       percent: 20,
       level: 'ok',
+      warning: 85,
     ),
   ],
   receivedPerSecond: 2048,

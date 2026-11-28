@@ -27,7 +27,6 @@
 //! following the levels without sending, so that it neither repeats the
 //! computer's alerts nor sends stale ones once the computer leaves.
 
-use std::collections::BTreeMap;
 
 use farfile_core::crypto::SyncKey;
 
@@ -114,9 +113,8 @@ pub const SHELL: &str = "env LC_ALL=C sh -s --";
 /// Lines asked for from before the last one known, in case the two clocks
 /// disagree: what the history already has is left out afterwards.
 const MARGIN: i64 = 3600;
-/// Two lines further apart than this are not compared: what happened in
-/// between is not known.
-const LONGEST_STEP: i64 = 300;
+// The lines the script writes, and how they read: shared with the phone.
+pub use farfile_core::history::{Counters, LONGEST_STEP, Line, parse_line};
 /// Past this without a new line, the script is not running any more.
 const STALE: i64 = 5 * 60;
 
@@ -835,66 +833,6 @@ pub fn cron_in(output: &str) -> Option<Cron> {
     })
 }
 
-/// The counters of one `c` line.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Counters {
-    /// Unix seconds, on the server's clock.
-    pub at: i64,
-    pub cpu: CpuTimes,
-    /// Total and available, in KiB.
-    pub memory: Option<(u64, u64)>,
-    /// Over 5 minutes.
-    pub load: Option<f64>,
-    pub cores: Option<u32>,
-    /// Bytes received and sent since boot.
-    pub traffic: Option<(u64, u64)>,
-}
-
-/// A line written by the script.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Line {
-    Counters(Counters),
-    /// How full a disk was, in KiB.
-    Disk {
-        at: i64,
-        used: u64,
-        available: u64,
-        mount: String,
-    },
-}
-
-fn parse_line(line: &str) -> Option<Line> {
-    let words: Vec<&str> = line.splitn(5, ' ').collect();
-    match words[..] {
-        ["d", at, used, available, mount] if !mount.is_empty() => Some(Line::Disk {
-            at: at.parse().ok()?,
-            used: used.parse().ok()?,
-            available: available.parse().ok()?,
-            mount: mount.to_owned(),
-        }),
-        ["c", ..] => {
-            let words: Vec<&str> = line.split(' ').collect();
-            let [_, at, busy, total, memory, available, load, cores, received, sent] = words[..] else {
-                return None;
-            };
-            let number = |word: &str| word.parse::<u64>().ok();
-            let memory = number(memory).filter(|total| *total > 0).zip(number(available));
-            Some(Line::Counters(Counters {
-                at: at.parse().ok()?,
-                cpu: CpuTimes {
-                    busy: number(busy)?,
-                    total: number(total)?,
-                },
-                memory,
-                load: load.parse().ok().filter(|load: &f64| load.is_finite()),
-                cores: cores.parse().ok().filter(|cores| *cores > 0),
-                traffic: number(received).zip(number(sent)),
-            }))
-        }
-        _ => None,
-    }
-}
-
 /// What a server has for sending its own alerts to the phone.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ServerAlerts {
@@ -998,78 +936,24 @@ impl Probe {
 
 /// The readings to add to the history: those after `after` and not after
 /// `until`, on this computer's clock (the server's plus `offset`), oldest
-/// first, each with the disks read at the same time.
+/// first, each with the disks read at the same time (see
+/// `farfile_core::history::backfill`, shared with the phone).
 pub fn backfill(lines: &[Line], offset: i64, after: i64, until: i64) -> Vec<(Point, Vec<Disk>)> {
-    let mut counters: Vec<&Counters> = lines
-        .iter()
-        .filter_map(|line| match line {
-            Line::Counters(counters) => Some(counters),
-            Line::Disk { .. } => None,
-        })
-        .collect();
-    counters.sort_by_key(|counters| counters.at);
-    counters.dedup_by_key(|counters| counters.at);
-    let mut groups: BTreeMap<i64, Vec<Disk>> = BTreeMap::new();
-    for line in lines {
-        if let Line::Disk { at, used, available, mount } = line {
-            let group = groups.entry(*at).or_default();
-            if group.iter().all(|disk| disk.mount != *mount) {
-                group.push(Disk {
-                    device: String::new(),
-                    mount: mount.clone(),
-                    size: (used + available).saturating_mul(1024),
-                    used: used.saturating_mul(1024),
-                    available: available.saturating_mul(1024),
-                });
-            }
-        }
-    }
-
-    let mut groups = groups.into_iter().peekable();
-    let mut fullest: Option<f32> = None;
-    let mut previous: Option<&Counters> = None;
-    let mut points = Vec::new();
-    for current in counters {
-        let mut disks = Vec::new();
-        while let Some((at, _)) = groups.peek() {
-            if *at > current.at {
-                break;
-            }
-            let Some((at, group)) = groups.next() else {
-                break;
+    farfile_core::history::backfill(lines, offset, after, until)
+        .into_iter()
+        .map(|(figures, disks)| {
+            let point = Point {
+                at: figures.at,
+                cpu: figures.cpu,
+                memory: figures.memory,
+                disk: figures.disk,
+                load: figures.load,
+                rx: figures.rx,
+                tx: figures.tx,
             };
-            fullest = stats::fullest(&group).map(Disk::fraction);
-            if at == current.at {
-                disks = group;
-            }
-        }
-        let before = previous.filter(|before| (1..=LONGEST_STEP).contains(&(current.at - before.at)));
-        previous = Some(current);
-        let at = current.at + offset;
-        if at <= after || at > until {
-            continue;
-        }
-        let cpu = before.and_then(|before| stats::cpu_usage(before.cpu, current.cpu));
-        let seconds = before.map_or(0, |before| current.at - before.at) as f64;
-        let rate = |from: u64, to: u64| to.checked_sub(from).map(|bytes| (bytes as f64 / seconds) as f32);
-        let rates = before.and_then(|before| {
-            let ((received_before, sent_before), (received, sent)) = before.traffic.zip(current.traffic)?;
-            rate(received_before, received).zip(rate(sent_before, sent))
-        });
-        let point = Point {
-            at,
-            cpu,
-            memory: current
-                .memory
-                .map(|(total, available)| (total - available.min(total)) as f32 / total as f32),
-            disk: fullest,
-            load: current.load.zip(current.cores).map(|(load, cores)| (load / f64::from(cores)) as f32),
-            rx: rates.map(|(received, _)| received),
-            tx: rates.map(|(_, sent)| sent),
-        };
-        points.push((point, disks));
-    }
-    points
+            (point, disks)
+        })
+        .collect()
 }
 
 #[cfg(test)]

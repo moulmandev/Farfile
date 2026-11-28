@@ -158,5 +158,18 @@
   "alertLoadPerCore": "load of {value} per core",
   "alertOffline": "no longer answers",
   "alertBack": "{what}: back to normal",
-  "alertLimit": "threshold: {limit}"
+  "alertLimit": "threshold: {limit}",
+  "rangeMinutes30": "30 min",
+  "rangeHours6": "6 h",
+  "rangeHours24": "24 h",
+  "rangeDays7": "7 d",
+  "chartLoadPerCore": "Load per core",
+  "chartFullestDisk": "Fullest disk",
+  "chartReceived": "received",
+  "chartSent": "sent",
+  "chartThreshold": "threshold {value}",
+  "chartNoData": "No reading over this period yet",
+  "chartLiveOnly": "This server keeps no offline history: the curves draw as the phone reads it.",
+  "chartCardTrend": "{figure} · 30 min",
+  "detailCharts": "Charts"
 }

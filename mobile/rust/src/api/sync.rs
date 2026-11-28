@@ -60,7 +60,12 @@ pub struct SyncReport {
 
 /// Synchronises with the store of the pairing: takes what changed there,
 /// sends what changed here, and lists the phone among the devices.
-pub fn sync_now(code: String, data_dir: String, device_name: String, platform: String) -> Result<SyncReport> {
+pub fn sync_now(
+    code: String,
+    data_dir: String,
+    device_name: String,
+    platform: String,
+) -> Result<SyncReport> {
     let (pairing, key) = open(&code)?;
     let local = Local::new(&data_dir, key.clone());
     let mut saved = local.load_state()?;
@@ -85,7 +90,9 @@ pub fn sync_now(code: String, data_dir: String, device_name: String, platform: S
         applied.push(name.clone());
     }
     if outcome.upload {
-        store.write_doc(&key, &outcome.doc).context("writing the synchronised settings")?;
+        store
+            .write_doc(&key, &outcome.doc)
+            .context("writing the synchronised settings")?;
     }
     if !applied.is_empty() {
         local.save_items(&items)?;
@@ -107,7 +114,9 @@ pub fn sync_now(code: String, data_dir: String, device_name: String, platform: S
 /// The devices seen at the last synchronisation.
 pub fn known_devices(code: String, data_dir: String) -> Result<Vec<DeviceInfo>> {
     let (_, key) = open(&code)?;
-    Ok(crate::local::devices(&Local::new(&data_dir, key).load_state()?))
+    Ok(crate::local::devices(
+        &Local::new(&data_dir, key).load_state()?,
+    ))
 }
 
 /// A synchronised connection, as the phone shows it.
@@ -197,14 +206,35 @@ mod tests {
         let code = std::env::var("S3V_TEST_PAIRING").expect("S3V_TEST_PAIRING=farfile://pair#…");
         let dir = tempfile::tempdir().unwrap();
         let data_dir = dir.path().to_str().unwrap().to_owned();
-        let report = sync_now(code.clone(), data_dir.clone(), "Test phone".to_owned(), "android".to_owned()).unwrap();
+        let report = sync_now(
+            code.clone(),
+            data_dir.clone(),
+            "Test phone".to_owned(),
+            "android".to_owned(),
+        )
+        .unwrap();
         assert!(report.connections > 0, "the computer's connections arrive");
         let list = connections(code.clone(), data_dir.clone()).unwrap();
         assert_eq!(list.len() as u32, report.connections);
         assert!(list.iter().all(|connection| !connection.title.is_empty()));
-        eprintln!("{} connections, {} items, devices: {:?}", list.len(), report.changed, report.devices.iter().map(|d| (&d.name, &d.platform)).collect::<Vec<_>>());
+        eprintln!(
+            "{} connections, {} items, devices: {:?}",
+            list.len(),
+            report.changed,
+            report
+                .devices
+                .iter()
+                .map(|d| (&d.name, &d.platform))
+                .collect::<Vec<_>>()
+        );
         // A second round changes nothing.
-        let again = sync_now(code, data_dir, "Test phone".to_owned(), "android".to_owned()).unwrap();
+        let again = sync_now(
+            code,
+            data_dir,
+            "Test phone".to_owned(),
+            "android".to_owned(),
+        )
+        .unwrap();
         assert_eq!((again.changed, again.uploaded), (0, false));
     }
 
@@ -218,7 +248,8 @@ mod tests {
         use farfile_core::doc::{Doc, Entry};
         use farfile_core::store::StoreSpec;
 
-        let spec = std::env::var("S3V_TEST_MOBILE_SSH").expect("S3V_TEST_MOBILE_SSH=user:password@host:port");
+        let spec = std::env::var("S3V_TEST_MOBILE_SSH")
+            .expect("S3V_TEST_MOBILE_SSH=user:password@host:port");
         let (credentials, address) = spec.rsplit_once('@').unwrap();
         let (user, password) = credentials.split_once(':').unwrap();
         let (host, port) = address.rsplit_once(':').unwrap();
@@ -241,16 +272,35 @@ mod tests {
                 value: Some(serde_json::json!({"name": "Lords", "protocol": "sftp", "endpoint": "lords.example.com"})),
             },
         );
-        Store::open(store.clone(), provider(), "test").unwrap().write_doc(&key, &seeded).unwrap();
+        Store::open(store.clone(), provider(), "test")
+            .unwrap()
+            .write_doc(&key, &seeded)
+            .unwrap();
 
         let code = Pairing::new("PC".to_owned(), store.clone(), &key, None).encode();
         let dir = tempfile::tempdir().unwrap();
         let data_dir = dir.path().to_str().unwrap().to_owned();
-        let report = sync_now(code.clone(), data_dir.clone(), "Test phone".to_owned(), "android".to_owned()).unwrap();
-        assert_eq!((report.changed, report.connections, report.uploaded), (1, 1, true));
+        let report = sync_now(
+            code.clone(),
+            data_dir.clone(),
+            "Test phone".to_owned(),
+            "android".to_owned(),
+        )
+        .unwrap();
+        assert_eq!(
+            (report.changed, report.connections, report.uploaded),
+            (1, 1, true)
+        );
         assert_eq!(connections(code, data_dir).unwrap()[0].title, "Lords");
         // The phone wrote itself into the document on the server.
-        let written = Store::open(store, provider(), "test").unwrap().read_doc(&key).unwrap().unwrap();
-        assert!(written.devices.values().any(|device| device.platform == "android"));
+        let written = Store::open(store, provider(), "test")
+            .unwrap()
+            .read_doc(&key)
+            .unwrap()
+            .unwrap();
+        assert!(written
+            .devices
+            .values()
+            .any(|device| device.platform == "android"));
     }
 }

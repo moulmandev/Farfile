@@ -6,6 +6,7 @@ import 'package:farfile/src/bridge.dart';
 import 'package:farfile/src/dashboard.dart';
 import 'package:farfile/src/ui/alerts_view.dart';
 import 'package:farfile/src/ui/app.dart';
+import 'package:farfile/src/ui/charts.dart';
 import 'package:farfile/src/ui/dashboard_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -148,10 +149,15 @@ void main() {
     expect(find.descendant(of: card, matching: find.text('52%')), findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('Disk /')), findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('0.42 per core')), findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('3 d 4 h')), findsOneWidget);
-    // The full disk is critical, and so is the server; the rest is fine.
+    expect(find.descendant(of: card, matching: find.text('Up for 3 d 4 h')), findsOneWidget);
+    // The full disk is critical, and so is the server: said in words on
+    // its ring and at the top; the figures within limits say nothing.
     expect(find.descendant(of: card, matching: find.text('Critical')), findsNWidgets(2));
-    expect(find.descendant(of: card, matching: find.text('OK')), findsNWidgets(3));
+    expect(find.descendant(of: card, matching: find.text('OK')), findsNothing);
+    // The processor's half hour, under the card.
+    expect(find.descendant(of: card, matching: find.text('Processor · 30 min')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.byType(Sparkline)), findsOneWidget);
+    expect(h.bridge.historyAsks['p1'], everyElement(1800));
 
     // Read again every few seconds while shown.
     final before = h.bridge.reads.length;
@@ -161,19 +167,29 @@ void main() {
 
     await tester.tap(card);
     await settle(tester);
-    expect(find.text('Disks'), findsOneWidget);
-    expect(find.byKey(const Key('disk-/data')), findsOneWidget);
-    expect(find.text('↓ 2 KB/s · ↑ 512 B/s'), findsOneWidget);
-    expect(find.text('Debian GNU/Linux 13 (trixie)'), findsOneWidget);
+    // Its page, top to bottom: the rings, the charts over the range chosen,
+    // the system, the disks, the last alerts.
+    final page = find.descendant(of: find.byType(ServerDetailScreen), matching: find.byType(Scrollable)).first;
+    Future<void> reach(Finder finder) => tester.scrollUntilVisible(finder, 200, scrollable: page);
+    expect(find.byKey(const Key('chart-Processor')), findsOneWidget);
     expect(find.text('52% · 4 GB of 8 GB'), findsOneWidget, reason: 'in full on its page');
-    await tester.scrollUntilVisible(
-      find.text('Latest alerts'),
-      200,
-      scrollable: find.descendant(of: find.byType(ServerDetailScreen), matching: find.byType(Scrollable)).first,
-    );
+    await tester.tap(find.text('6 h'));
+    await settle(tester);
+    expect(h.bridge.historyAsks['p1']!.last, 6 * 3600);
+    await reach(find.byKey(const Key('chart-Network')));
+    expect(find.text('↓ 2 KB/s · ↑ 512 B/s'), findsOneWidget);
+    expect(find.text('received'), findsOneWidget, reason: 'two series: a legend');
+    await reach(find.text('Debian GNU/Linux 13 (trixie)'));
+    await reach(find.byKey(const Key('disk-/data')));
+    expect(find.text('Disks'), findsOneWidget);
+    await reach(find.text('Latest alerts'));
     expect(find.text('Latest alerts'), findsOneWidget);
     await tester.pageBack();
     await settle(tester);
+    // The page is gone once its closing animation is over.
+    await tester.pump(const Duration(seconds: 1));
+    // Back to the card's half hour.
+    expect(h.controller.dashboard.rangeOf('p1'), 1800);
 
     // Leaving the tab stops the readings.
     await tester.tap(find.text('Alerts').last);

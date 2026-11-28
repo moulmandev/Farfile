@@ -1,4 +1,5 @@
 pub mod api;
-mod frb_generated;
 mod dashboard;
+mod frb_generated;
+mod history;
 mod local;

@@ -179,8 +179,13 @@ impl Store {
     pub fn sftp_host_key(&self) -> Option<String> {
         #[cfg(feature = "ssh")]
         {
-            let session = self.session.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            session.as_ref().map(|session| session.host_key().to_owned())
+            let session = self
+                .session
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            session
+                .as_ref()
+                .map(|session| session.host_key().to_owned())
         }
         #[cfg(not(feature = "ssh"))]
         None
@@ -329,7 +334,10 @@ mod tests {
             host_key: String::new(),
             path: "farfile".to_owned(),
         };
-        assert_eq!(spec.describe(), "sftp://theo@lords.example.com:2222/~/farfile");
+        assert_eq!(
+            spec.describe(),
+            "sftp://theo@lords.example.com:2222/~/farfile"
+        );
         if let StoreSpec::Sftp { port, path, .. } = &mut spec {
             *port = 22;
             *path = "/srv/farfile".to_owned();

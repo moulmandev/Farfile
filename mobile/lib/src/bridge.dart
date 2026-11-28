@@ -12,7 +12,7 @@ import 'rust/api/sync.dart' as sync;
 import 'rust/frb_generated.dart';
 
 export 'rust/api/alerts.dart' show AlertView, PushTarget;
-export 'rust/api/dashboard.dart' show DiskFigure, Figure, ServerReading;
+export 'rust/api/dashboard.dart' show DiskFigure, Figure, HistoryPoint, ServerHistory, ServerReading;
 export 'rust/api/sync.dart'
     show Connection, DeviceInfo, PairingInfo, SyncReport;
 
@@ -65,6 +65,14 @@ abstract class Bridge {
 
   /// Closes the SSH sessions of the dashboard.
   Future<void> closeDashboard();
+
+  /// A server's figures over the last `rangeSeconds`, for its charts: what
+  /// this phone read, and what the server's collector kept. Call after
+  /// [readServer], whose session it uses.
+  Future<dashboard.ServerHistory> serverHistory(String id, int rangeSeconds);
+
+  /// Forgets the figures read: the phone was unpaired.
+  Future<void> forgetHistory();
 }
 
 /// The real thing. [ensureRust] must have run in the isolate first.
@@ -141,6 +149,13 @@ class RustBridge implements Bridge {
 
   @override
   Future<void> closeDashboard() => dashboard.closeDashboard();
+
+  @override
+  Future<dashboard.ServerHistory> serverHistory(String id, int rangeSeconds) =>
+      dashboard.serverHistory(id: id, rangeSeconds: rangeSeconds);
+
+  @override
+  Future<void> forgetHistory() => dashboard.forgetHistory();
 }
 
 /// Loads the Rust library in this isolate, once. The app, its Android

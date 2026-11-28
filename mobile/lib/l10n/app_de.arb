@@ -158,5 +158,18 @@
   "alertLoadPerCore": "Last von {value} pro Kern",
   "alertOffline": "antwortet nicht mehr",
   "alertBack": "{what}: wieder normal",
-  "alertLimit": "Schwelle: {limit}"
+  "alertLimit": "Schwelle: {limit}",
+  "rangeMinutes30": "30 Min.",
+  "rangeHours6": "6 Std.",
+  "rangeHours24": "24 Std.",
+  "rangeDays7": "7 T.",
+  "chartLoadPerCore": "Last pro Kern",
+  "chartFullestDisk": "Vollste Festplatte",
+  "chartReceived": "empfangen",
+  "chartSent": "gesendet",
+  "chartThreshold": "Schwelle {value}",
+  "chartNoData": "Noch keine Messung in diesem Zeitraum",
+  "chartLiveOnly": "Dieser Server führt keinen Offline-Verlauf: Die Kurven entstehen mit den Messungen des Telefons.",
+  "chartCardTrend": "{figure} · 30 Min.",
+  "detailCharts": "Verläufe"
 }

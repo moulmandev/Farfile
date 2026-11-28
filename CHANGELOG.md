@@ -3,6 +3,19 @@
 Each release's section here becomes its notes on GitHub, and what the update
 dialog shows. Add a `## x.y.z` section before tagging `vx.y.z`.
 
+## 0.5.2
+
+- Phone: the dashboard draws, as the computer's does. Each server's card
+  shows its processor, memory and fullest disk as rings, its load and
+  uptime, and the processor's last half hour as a curve. A server's page
+  has charts of the processor, memory, load per core, network (received
+  and sent) and fullest disk over 30 minutes, 6 hours, 24 hours or 7 days,
+  with the warning threshold as a line and the value under the finger;
+  every disk as a gauge with its threshold. A server whose offline history
+  is on has its charts filled at once, from what its collector kept;
+  otherwise they draw as the phone reads it. A figure in alert keeps its
+  word and icon, never its colour alone
+
 ## 0.5.1
 
 - Phone: the servers this computer logs in to with a key of `~/.ssh`

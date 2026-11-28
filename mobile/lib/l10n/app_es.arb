@@ -158,5 +158,18 @@
   "alertLoadPerCore": "carga de {value} por núcleo",
   "alertOffline": "ya no responde",
   "alertBack": "{what}: vuelta a la normalidad",
-  "alertLimit": "umbral: {limit}"
+  "alertLimit": "umbral: {limit}",
+  "rangeMinutes30": "30 min",
+  "rangeHours6": "6 h",
+  "rangeHours24": "24 h",
+  "rangeDays7": "7 d",
+  "chartLoadPerCore": "Carga por núcleo",
+  "chartFullestDisk": "Disco más lleno",
+  "chartReceived": "recibido",
+  "chartSent": "enviado",
+  "chartThreshold": "umbral {value}",
+  "chartNoData": "Aún no hay medidas en este periodo",
+  "chartLiveOnly": "Este servidor no guarda historial sin conexión: las curvas se dibujan a medida que el teléfono lo lee.",
+  "chartCardTrend": "{figure} · 30 min",
+  "detailCharts": "Gráficas"
 }

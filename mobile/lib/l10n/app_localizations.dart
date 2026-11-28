@@ -1055,6 +1055,84 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'seuil : {limit}'**
   String alertLimit(String limit);
+
+  /// No description provided for @rangeMinutes30.
+  ///
+  /// In fr, this message translates to:
+  /// **'30 min'**
+  String get rangeMinutes30;
+
+  /// No description provided for @rangeHours6.
+  ///
+  /// In fr, this message translates to:
+  /// **'6 h'**
+  String get rangeHours6;
+
+  /// No description provided for @rangeHours24.
+  ///
+  /// In fr, this message translates to:
+  /// **'24 h'**
+  String get rangeHours24;
+
+  /// No description provided for @rangeDays7.
+  ///
+  /// In fr, this message translates to:
+  /// **'7 j'**
+  String get rangeDays7;
+
+  /// No description provided for @chartLoadPerCore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Charge par cœur'**
+  String get chartLoadPerCore;
+
+  /// No description provided for @chartFullestDisk.
+  ///
+  /// In fr, this message translates to:
+  /// **'Disque le plus plein'**
+  String get chartFullestDisk;
+
+  /// No description provided for @chartReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'reçu'**
+  String get chartReceived;
+
+  /// No description provided for @chartSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'envoyé'**
+  String get chartSent;
+
+  /// No description provided for @chartThreshold.
+  ///
+  /// In fr, this message translates to:
+  /// **'seuil {value}'**
+  String chartThreshold(String value);
+
+  /// No description provided for @chartNoData.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore de mesure sur cette période'**
+  String get chartNoData;
+
+  /// No description provided for @chartLiveOnly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce serveur ne garde pas d\'historique hors connexion : les courbes se dessinent au fil des mesures du téléphone.'**
+  String get chartLiveOnly;
+
+  /// No description provided for @chartCardTrend.
+  ///
+  /// In fr, this message translates to:
+  /// **'{figure} · 30 min'**
+  String chartCardTrend(String figure);
+
+  /// No description provided for @detailCharts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Courbes'**
+  String get detailCharts;
 }
 
 class _AppLocalizationsDelegate

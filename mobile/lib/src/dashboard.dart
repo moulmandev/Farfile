@@ -14,6 +14,9 @@ import 'engine.dart';
 /// Between two readings while the dashboard shows.
 const readEvery = Duration(seconds: 5);
 
+/// What a card's curve covers.
+const cardRange = 1800;
+
 /// A reading that failed on the phone's side (the Rust side reports the
 /// server's own failures itself).
 ServerReading failedReading(String id, String kind, String message) => ServerReading(
@@ -50,6 +53,13 @@ class DashboardController extends ChangeNotifier {
 
   /// The last reading of each server, by connection id.
   final readings = <String, ServerReading>{};
+
+  /// What each server's charts draw, by connection id: over [rangeOf].
+  final histories = <String, ServerHistory>{};
+
+  /// The range a server's page asks for, by connection id; the cards
+  /// draw [cardRange].
+  final _ranges = <String, int>{};
   final _busy = <String>{};
 
   String? _code;
@@ -91,9 +101,40 @@ class DashboardController extends ChangeNotifier {
   Future<void> forget() async {
     _code = null;
     readings.clear();
+    histories.clear();
+    _ranges.clear();
+    try {
+      await engine.bridge.forgetHistory();
+    } catch (_) {
+      // Nothing kept.
+    }
     _update();
     await _close();
     if (!_disposed) notifyListeners();
+  }
+
+  /// The range of a server's charts, in seconds.
+  int rangeOf(String id) => _ranges[id] ?? cardRange;
+
+  /// A server's page asks for another range (none: back to the cards').
+  /// Called while pages are built and closed: listeners hear of it once
+  /// the new history is there, never at once.
+  Future<void> setRange(String id, int? seconds) async {
+    if (seconds == null) {
+      _ranges.remove(id);
+    } else {
+      _ranges[id] = seconds;
+    }
+    await _history(id);
+  }
+
+  Future<void> _history(String id) async {
+    try {
+      histories[id] = await engine.bridge.serverHistory(id, rangeOf(id));
+    } catch (_) {
+      // The curves stay as they were; the next reading tries again.
+    }
+    _changed();
   }
 
   void _update() {
@@ -130,7 +171,9 @@ class DashboardController extends ChangeNotifier {
     _busy.add(id);
     if (!readings.containsKey(id)) _changed();
     try {
-      readings[id] = await engine.bridge.readServer(code, engine.dataDir.path, id);
+      final reading = await engine.bridge.readServer(code, engine.dataDir.path, id);
+      readings[id] = reading;
+      if (reading.state == 'ok') await _history(id);
     } catch (error) {
       readings[id] = failedReading(id, 'other', describeError(error));
     } finally {

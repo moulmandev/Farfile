@@ -438,5 +438,32 @@
         "type": "String"
       }
     }
-  }
+  },
+  "rangeMinutes30": "30 min",
+  "rangeHours6": "6 h",
+  "rangeHours24": "24 h",
+  "rangeDays7": "7 j",
+  "chartLoadPerCore": "Charge par cœur",
+  "chartFullestDisk": "Disque le plus plein",
+  "chartReceived": "reçu",
+  "chartSent": "envoyé",
+  "chartThreshold": "seuil {value}",
+  "@chartThreshold": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chartNoData": "Pas encore de mesure sur cette période",
+  "chartLiveOnly": "Ce serveur ne garde pas d'historique hors connexion : les courbes se dessinent au fil des mesures du téléphone.",
+  "chartCardTrend": "{figure} · 30 min",
+  "@chartCardTrend": {
+    "placeholders": {
+      "figure": {
+        "type": "String"
+      }
+    }
+  },
+  "detailCharts": "Courbes"
 }

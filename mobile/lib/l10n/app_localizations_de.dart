@@ -591,4 +591,48 @@ class AppLocalizationsDe extends AppLocalizations {
   String alertLimit(String limit) {
     return 'Schwelle: $limit';
   }
+
+  @override
+  String get rangeMinutes30 => '30 Min.';
+
+  @override
+  String get rangeHours6 => '6 Std.';
+
+  @override
+  String get rangeHours24 => '24 Std.';
+
+  @override
+  String get rangeDays7 => '7 T.';
+
+  @override
+  String get chartLoadPerCore => 'Last pro Kern';
+
+  @override
+  String get chartFullestDisk => 'Vollste Festplatte';
+
+  @override
+  String get chartReceived => 'empfangen';
+
+  @override
+  String get chartSent => 'gesendet';
+
+  @override
+  String chartThreshold(String value) {
+    return 'Schwelle $value';
+  }
+
+  @override
+  String get chartNoData => 'Noch keine Messung in diesem Zeitraum';
+
+  @override
+  String get chartLiveOnly =>
+      'Dieser Server führt keinen Offline-Verlauf: Die Kurven entstehen mit den Messungen des Telefons.';
+
+  @override
+  String chartCardTrend(String figure) {
+    return '$figure · 30 Min.';
+  }
+
+  @override
+  String get detailCharts => 'Verläufe';
 }

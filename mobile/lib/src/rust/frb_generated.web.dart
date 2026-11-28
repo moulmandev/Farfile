@@ -74,6 +74,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Figure dco_decode_figure(dynamic raw);
 
   @protected
+  HistoryPoint dco_decode_history_point(dynamic raw);
+
+  @protected
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
@@ -87,6 +90,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DiskFigure> dco_decode_list_disk_figure(dynamic raw);
+
+  @protected
+  List<HistoryPoint> dco_decode_list_history_point(dynamic raw);
 
   @protected
   Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
@@ -123,6 +129,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PushTarget dco_decode_push_target(dynamic raw);
+
+  @protected
+  ServerHistory dco_decode_server_history(dynamic raw);
 
   @protected
   ServerReading dco_decode_server_reading(dynamic raw);
@@ -197,6 +206,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Figure sse_decode_figure(SseDeserializer deserializer);
 
   @protected
+  HistoryPoint sse_decode_history_point(SseDeserializer deserializer);
+
+  @protected
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
@@ -210,6 +222,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DiskFigure> sse_decode_list_disk_figure(SseDeserializer deserializer);
+
+  @protected
+  List<HistoryPoint> sse_decode_list_history_point(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
@@ -250,6 +267,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PushTarget sse_decode_push_target(SseDeserializer deserializer);
+
+  @protected
+  ServerHistory sse_decode_server_history(SseDeserializer deserializer);
 
   @protected
   ServerReading sse_decode_server_reading(SseDeserializer deserializer);
@@ -336,6 +356,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_figure(Figure self, SseSerializer serializer);
 
   @protected
+  void sse_encode_history_point(HistoryPoint self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
@@ -356,6 +379,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_disk_figure(
     List<DiskFigure> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_history_point(
+    List<HistoryPoint> self,
     SseSerializer serializer,
   );
 
@@ -409,6 +438,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_push_target(PushTarget self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_server_history(ServerHistory self, SseSerializer serializer);
 
   @protected
   void sse_encode_server_reading(ServerReading self, SseSerializer serializer);

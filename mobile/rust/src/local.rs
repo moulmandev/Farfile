@@ -23,7 +23,9 @@ pub const USER_AGENT: &str = concat!("Farfile-mobile/", env!("CARGO_PKG_VERSION"
 
 pub fn open(code: &str) -> Result<(Pairing, SyncKey)> {
     let pairing = Pairing::decode(code).map_err(|error| anyhow!("pairing code: {error}"))?;
-    let key = pairing.key().ok_or_else(|| anyhow!("pairing code: no key"))?;
+    let key = pairing
+        .key()
+        .ok_or_else(|| anyhow!("pairing code: no key"))?;
     Ok((pairing, key))
 }
 
@@ -75,7 +77,10 @@ impl Local {
     }
 
     pub fn save_state(&self, saved: &Saved) -> Result<()> {
-        write_atomic(&self.dir.join(STATE_FILE), &serde_json::to_vec_pretty(saved)?)
+        write_atomic(
+            &self.dir.join(STATE_FILE),
+            &serde_json::to_vec_pretty(saved)?,
+        )
     }
 
     /// The items kept, none when the copy is missing, of another key or
@@ -126,7 +131,9 @@ pub fn forget(data_dir: &str) -> Result<()> {
         match fs::remove_file(&path) {
             Ok(()) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error).with_context(|| format!("removing {}", path.display())),
+            Err(error) => {
+                return Err(error).with_context(|| format!("removing {}", path.display()))
+            }
         }
     }
     Ok(())
@@ -170,7 +177,11 @@ mod tests {
         let saved = local.load_state().unwrap();
         local.save_state(&saved).unwrap();
         assert_eq!(local.load_state().unwrap().state.device, saved.state.device);
-        assert_ne!(other.load_state().unwrap().state.device, saved.state.device, "another pairing starts afresh");
+        assert_ne!(
+            other.load_state().unwrap().state.device,
+            saved.state.device,
+            "another pairing starts afresh"
+        );
 
         forget(dir.path().to_str().unwrap()).unwrap();
         assert!(local.load_items().unwrap().is_empty());

@@ -585,4 +585,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String alertLimit(String limit) {
     return 'threshold: $limit';
   }
+
+  @override
+  String get rangeMinutes30 => '30 min';
+
+  @override
+  String get rangeHours6 => '6 h';
+
+  @override
+  String get rangeHours24 => '24 h';
+
+  @override
+  String get rangeDays7 => '7 d';
+
+  @override
+  String get chartLoadPerCore => 'Load per core';
+
+  @override
+  String get chartFullestDisk => 'Fullest disk';
+
+  @override
+  String get chartReceived => 'received';
+
+  @override
+  String get chartSent => 'sent';
+
+  @override
+  String chartThreshold(String value) {
+    return 'threshold $value';
+  }
+
+  @override
+  String get chartNoData => 'No reading over this period yet';
+
+  @override
+  String get chartLiveOnly =>
+      'This server keeps no offline history: the curves draw as the phone reads it.';
+
+  @override
+  String chartCardTrend(String figure) {
+    return '$figure · 30 min';
+  }
+
+  @override
+  String get detailCharts => 'Charts';
 }

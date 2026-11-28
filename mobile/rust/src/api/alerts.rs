@@ -87,7 +87,12 @@ fn view(alert: Alert, ntfy_id: String) -> AlertView {
 /// Sends a test alert to every paired device, this one included: what the
 /// settings' "send a test" does. `title` and `body` come in the phone's
 /// language.
-pub fn send_test_alert(code: String, device_name: String, title: String, body: String) -> Result<()> {
+pub fn send_test_alert(
+    code: String,
+    device_name: String,
+    title: String,
+    body: String,
+) -> Result<()> {
     let (pairing, key) = open(&code)?;
     let Some(target) = pairing.push else {
         anyhow::bail!("alerts are off in this pairing");
@@ -151,11 +156,19 @@ mod tests {
         let text = push::seal(&key, &alert).unwrap();
         let line = serde_json::json!({"id": "n1", "time": 1, "event": "message", "topic": target.topic, "message": text});
         let view = read_stream_line(code.clone(), line.to_string()).unwrap();
-        assert_eq!((view.id.as_str(), view.ntfy_id.as_str(), view.server.as_str()), ("a1", "n1", "LordsHelper"));
+        assert_eq!(
+            (
+                view.id.as_str(),
+                view.ntfy_id.as_str(),
+                view.server.as_str()
+            ),
+            ("a1", "n1", "LordsHelper")
+        );
 
         let keepalive = r#"{"id":"k","time":2,"event":"keepalive","topic":"t"}"#;
         assert!(read_stream_line(code.clone(), keepalive.to_owned()).is_none());
-        let stranger = serde_json::json!({"id": "n2", "time": 3, "event": "message", "message": "hi"});
+        let stranger =
+            serde_json::json!({"id": "n2", "time": 3, "event": "message", "message": "hi"});
         assert!(read_stream_line(code, stranger.to_string()).is_none());
     }
 
@@ -171,7 +184,9 @@ mod tests {
         use farfile_core::store::Store;
 
         let spec = std::env::var("S3V_DEV_MOBILE").expect("S3V_DEV_MOBILE");
-        let [here, phone, access, secret, bucket, ntfy, file] = spec.split(',').collect::<Vec<_>>()[..] else {
+        let [here, phone, access, secret, bucket, ntfy, file] =
+            spec.split(',').collect::<Vec<_>>()[..]
+        else {
             panic!("seven fields expected");
         };
         let store = |endpoint: &str| StoreSpec::S3 {
@@ -199,7 +214,10 @@ mod tests {
                 serde_json::json!({"id": "p0", "name": "Wasabi", "protocol": "s3",
                     "endpoint": "s3.eu-west-2.wasabisys.com", "access_key": "AKEXAMPLE", "path_style": true}),
             ),
-            ("monitor", serde_json::json!({"watched": ["p1"], "rules": {}})),
+            (
+                "monitor",
+                serde_json::json!({"watched": ["p1"], "rules": {}}),
+            ),
         ] {
             doc.items.insert(
                 name.to_owned(),
@@ -266,7 +284,9 @@ mod tests {
         use farfile_core::store::Store;
 
         let spec = std::env::var("S3V_DEV_DASHBOARD").expect("S3V_DEV_DASHBOARD");
-        let [here, phone, port, user, password, key_file, file] = spec.split(',').collect::<Vec<_>>()[..] else {
+        let [here, phone, port, user, password, key_file, file] =
+            spec.split(',').collect::<Vec<_>>()[..]
+        else {
             panic!("seven fields expected");
         };
         let port: u16 = port.parse().unwrap();
@@ -290,14 +310,23 @@ mod tests {
         let key = SyncKey::generate().unwrap();
         let mut doc = Doc::new();
         for (name, value) in [
-            ("profile/pw", server("Mot de passe", serde_json::json!({"id": "pw"}))),
+            (
+                "profile/pw",
+                server("Mot de passe", serde_json::json!({"id": "pw"})),
+            ),
             ("secret/pw", serde_json::json!(password)),
-            ("profile/key", server("Clé", serde_json::json!({"id": "key", "auth": "key"}))),
+            (
+                "profile/key",
+                server("Clé", serde_json::json!({"id": "key", "auth": "key"})),
+            ),
             (
                 "keyfile/key",
                 serde_json::json!({"name": "id_ed25519", "content": std::fs::read_to_string(key_file).unwrap()}),
             ),
-            ("profile/jump", server("Rebond", serde_json::json!({"id": "jump", "jump": "pw"}))),
+            (
+                "profile/jump",
+                server("Rebond", serde_json::json!({"id": "jump", "jump": "pw"})),
+            ),
             (
                 "monitor",
                 serde_json::json!({"watched": ["pw", "key", "jump"],

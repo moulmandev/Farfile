@@ -26,6 +26,8 @@ pub struct DiskFigure {
     pub available: u64,
     pub percent: f32,
     pub level: String,
+    /// Where its warning starts, in percent; 0 when disks are not watched.
+    pub warning: f32,
 }
 
 /// One reading of a server, or why there is none.
@@ -159,7 +161,83 @@ pub fn read_server(code: String, data_dir: String, id: String) -> Result<ServerR
         // First visit: remember the key, so that a change is caught.
         trusted.set(&address, &reading.host_key)?;
     }
+    crate::history::record(&id, live_figures(&reading));
     Ok(figures(&id, &board::rules_for(&items, &id), reading))
+}
+
+/// A reading as the charts keep it.
+fn live_figures(reading: &board::Reading) -> farfile_core::history::Figures {
+    let sample = &reading.sample;
+    let memory = sample.memory.filter(|memory| memory.total > 0);
+    farfile_core::history::Figures {
+        at: crate::history::now(),
+        cpu: reading.cpu,
+        memory: memory.map(|memory| memory.used() as f32 / memory.total as f32),
+        disk: farfile_core::stats::fullest(&sample.disks).map(|disk| disk.fraction()),
+        load: match (sample.load, sample.cores.filter(|cores| *cores > 0)) {
+            (Some([_, five, _]), Some(cores)) => Some((five / f64::from(cores)) as f32),
+            _ => None,
+        },
+        rx: reading.network.map(|(received, _)| received as f32),
+        tx: reading.network.map(|(_, sent)| sent as f32),
+    }
+}
+
+/// One moment of a chart. Shares in percent, the load per core, the
+/// network in bytes a second.
+pub struct HistoryPoint {
+    /// Unix seconds.
+    pub at: i64,
+    pub cpu: Option<f32>,
+    pub memory: Option<f32>,
+    /// The fullest disk.
+    pub disk: Option<f32>,
+    pub load: Option<f32>,
+    pub received: Option<f32>,
+    pub sent: Option<f32>,
+}
+
+/// What a server's charts draw over a range.
+pub struct ServerHistory {
+    pub points: Vec<HistoryPoint>,
+    /// Some came from the server's collector, which kept them while
+    /// nobody watched; otherwise they start with this phone's readings.
+    pub from_collector: bool,
+    /// The width of a point, in seconds: a gap wider than a few of them
+    /// is a time nobody read the server.
+    pub step_seconds: i64,
+}
+
+/// The figures of the server `id` over the last `range_seconds`: what the
+/// phone read, and what the server's collector kept, when it has one (read
+/// over the dashboard's session: call after [`read_server`]).
+pub fn server_history(id: String, range_seconds: i64) -> ServerHistory {
+    let range = range_seconds.clamp(60, 8 * 24 * 3600);
+    let slot = board::slot(&id);
+    {
+        let kept = slot
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        crate::history::fetch(&id, kept.as_ref(), range);
+    }
+    let (points, from_collector, step_seconds) = crate::history::view(&id, range);
+    let percent = |share: Option<f32>| share.map(|share| share * 100.0);
+    ServerHistory {
+        points: points
+            .into_iter()
+            .map(|figures| HistoryPoint {
+                at: figures.at,
+                cpu: percent(figures.cpu),
+                memory: percent(figures.memory),
+                disk: percent(figures.disk),
+                load: figures.load,
+                received: figures.rx,
+                sent: figures.tx,
+            })
+            .collect(),
+        from_collector,
+        step_seconds,
+    }
 }
 
 fn figures(id: &str, rules: &board::Rules, reading: board::Reading) -> ServerReading {
@@ -220,6 +298,11 @@ fn figures(id: &str, rules: &board::Rules, reading: board::Reading) -> ServerRea
                     available: disk.available,
                     percent,
                     level: rules.disk.level(percent).to_owned(),
+                    warning: if rules.disk.enabled {
+                        rules.disk.warning
+                    } else {
+                        0.0
+                    },
                 }
             })
             .collect(),
@@ -251,9 +334,15 @@ pub fn trust_host_key(
     Ok(())
 }
 
-/// Closes every session: the dashboard is off screen.
+/// Closes every session: the dashboard is off screen. The figures read
+/// stay for the charts.
 pub fn close_dashboard() {
     board::close_idle(true);
+}
+
+/// Forgets the figures read: the phone was unpaired.
+pub fn forget_history() {
+    crate::history::clear();
 }
 
 #[cfg(test)]

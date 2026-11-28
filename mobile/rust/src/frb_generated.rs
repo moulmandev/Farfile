@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1711953202;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 196419022;
 
 // Section: executor
 
@@ -148,6 +148,40 @@ fn wire__crate__api__sync__forget_impl(
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
+            }
+        },
+    )
+}
+fn wire__crate__api__dashboard__forget_history_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "forget_history",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>({
+                        crate::api::dashboard::forget_history();
+                    })?;
+                    std::result::Result::Ok(output_ok)
+                })())
             }
         },
     )
@@ -399,6 +433,43 @@ fn wire__crate__api__alerts__send_test_alert_impl(
         },
     )
 }
+fn wire__crate__api__dashboard__server_history_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "server_history",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            let api_range_seconds = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::dashboard::server_history(
+                        api_id,
+                        api_range_seconds,
+                    ))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__sync__sync_now_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -643,6 +714,7 @@ impl SseDecode for crate::api::dashboard::DiskFigure {
         let mut var_available = <u64>::sse_decode(deserializer);
         let mut var_percent = <f32>::sse_decode(deserializer);
         let mut var_level = <String>::sse_decode(deserializer);
+        let mut var_warning = <f32>::sse_decode(deserializer);
         return crate::api::dashboard::DiskFigure {
             mount: var_mount,
             device: var_device,
@@ -651,6 +723,7 @@ impl SseDecode for crate::api::dashboard::DiskFigure {
             available: var_available,
             percent: var_percent,
             level: var_level,
+            warning: var_warning,
         };
     }
 }
@@ -681,6 +754,28 @@ impl SseDecode for crate::api::dashboard::Figure {
             level: var_level,
             warning: var_warning,
             critical: var_critical,
+        };
+    }
+}
+
+impl SseDecode for crate::api::dashboard::HistoryPoint {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_at = <i64>::sse_decode(deserializer);
+        let mut var_cpu = <Option<f32>>::sse_decode(deserializer);
+        let mut var_memory = <Option<f32>>::sse_decode(deserializer);
+        let mut var_disk = <Option<f32>>::sse_decode(deserializer);
+        let mut var_load = <Option<f32>>::sse_decode(deserializer);
+        let mut var_received = <Option<f32>>::sse_decode(deserializer);
+        let mut var_sent = <Option<f32>>::sse_decode(deserializer);
+        return crate::api::dashboard::HistoryPoint {
+            at: var_at,
+            cpu: var_cpu,
+            memory: var_memory,
+            disk: var_disk,
+            load: var_load,
+            received: var_received,
+            sent: var_sent,
         };
     }
 }
@@ -735,6 +830,20 @@ impl SseDecode for Vec<crate::api::dashboard::DiskFigure> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::dashboard::DiskFigure>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::dashboard::HistoryPoint> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::dashboard::HistoryPoint>::sse_decode(
                 deserializer,
             ));
         }
@@ -886,6 +995,20 @@ impl SseDecode for crate::api::alerts::PushTarget {
     }
 }
 
+impl SseDecode for crate::api::dashboard::ServerHistory {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_points = <Vec<crate::api::dashboard::HistoryPoint>>::sse_decode(deserializer);
+        let mut var_fromCollector = <bool>::sse_decode(deserializer);
+        let mut var_stepSeconds = <i64>::sse_decode(deserializer);
+        return crate::api::dashboard::ServerHistory {
+            points: var_points,
+            from_collector: var_fromCollector,
+            step_seconds: var_stepSeconds,
+        };
+    }
+}
+
 impl SseDecode for crate::api::dashboard::ServerReading {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1010,13 +1133,15 @@ fn pde_ffi_dispatcher_primary_impl(
         1 => wire__crate__api__dashboard__close_dashboard_impl(port, ptr, rust_vec_len, data_len),
         2 => wire__crate__api__sync__connections_impl(port, ptr, rust_vec_len, data_len),
         3 => wire__crate__api__sync__forget_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__sync__known_devices_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__dashboard__read_server_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__alerts__send_test_alert_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__sync__sync_now_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__dashboard__trust_host_key_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__sync__watched_servers_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__dashboard__forget_history_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__sync__known_devices_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__dashboard__read_server_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__alerts__send_test_alert_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__dashboard__server_history_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__sync__sync_now_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__dashboard__trust_host_key_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__sync__watched_servers_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1029,9 +1154,9 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        6 => wire__crate__api__alerts__push_target_impl(ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__sync__read_pairing_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__alerts__read_stream_line_impl(ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__alerts__push_target_impl(ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__sync__read_pairing_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__alerts__read_stream_line_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1128,6 +1253,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::dashboard::DiskFigure {
             self.available.into_into_dart().into_dart(),
             self.percent.into_into_dart().into_dart(),
             self.level.into_into_dart().into_dart(),
+            self.warning.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -1160,6 +1286,32 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::dashboard::Figure>
     for crate::api::dashboard::Figure
 {
     fn into_into_dart(self) -> crate::api::dashboard::Figure {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::dashboard::HistoryPoint {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.at.into_into_dart().into_dart(),
+            self.cpu.into_into_dart().into_dart(),
+            self.memory.into_into_dart().into_dart(),
+            self.disk.into_into_dart().into_dart(),
+            self.load.into_into_dart().into_dart(),
+            self.received.into_into_dart().into_dart(),
+            self.sent.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::dashboard::HistoryPoint
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::dashboard::HistoryPoint>
+    for crate::api::dashboard::HistoryPoint
+{
+    fn into_into_dart(self) -> crate::api::dashboard::HistoryPoint {
         self
     }
 }
@@ -1203,6 +1355,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::alerts::PushTarget>
     for crate::api::alerts::PushTarget
 {
     fn into_into_dart(self) -> crate::api::alerts::PushTarget {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::dashboard::ServerHistory {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.points.into_into_dart().into_dart(),
+            self.from_collector.into_into_dart().into_dart(),
+            self.step_seconds.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::dashboard::ServerHistory
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::dashboard::ServerHistory>
+    for crate::api::dashboard::ServerHistory
+{
+    fn into_into_dart(self) -> crate::api::dashboard::ServerHistory {
         self
     }
 }
@@ -1350,6 +1524,7 @@ impl SseEncode for crate::api::dashboard::DiskFigure {
         <u64>::sse_encode(self.available, serializer);
         <f32>::sse_encode(self.percent, serializer);
         <String>::sse_encode(self.level, serializer);
+        <f32>::sse_encode(self.warning, serializer);
     }
 }
 
@@ -1374,6 +1549,19 @@ impl SseEncode for crate::api::dashboard::Figure {
         <String>::sse_encode(self.level, serializer);
         <f32>::sse_encode(self.warning, serializer);
         <f32>::sse_encode(self.critical, serializer);
+    }
+}
+
+impl SseEncode for crate::api::dashboard::HistoryPoint {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.at, serializer);
+        <Option<f32>>::sse_encode(self.cpu, serializer);
+        <Option<f32>>::sse_encode(self.memory, serializer);
+        <Option<f32>>::sse_encode(self.disk, serializer);
+        <Option<f32>>::sse_encode(self.load, serializer);
+        <Option<f32>>::sse_encode(self.received, serializer);
+        <Option<f32>>::sse_encode(self.sent, serializer);
     }
 }
 
@@ -1420,6 +1608,16 @@ impl SseEncode for Vec<crate::api::dashboard::DiskFigure> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::dashboard::DiskFigure>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::dashboard::HistoryPoint> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::dashboard::HistoryPoint>::sse_encode(item, serializer);
         }
     }
 }
@@ -1541,6 +1739,15 @@ impl SseEncode for crate::api::alerts::PushTarget {
         <String>::sse_encode(self.topic, serializer);
         <String>::sse_encode(self.stream_url, serializer);
         <String>::sse_encode(self.poll_url, serializer);
+    }
+}
+
+impl SseEncode for crate::api::dashboard::ServerHistory {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::dashboard::HistoryPoint>>::sse_encode(self.points, serializer);
+        <bool>::sse_encode(self.from_collector, serializer);
+        <i64>::sse_encode(self.step_seconds, serializer);
     }
 }
 

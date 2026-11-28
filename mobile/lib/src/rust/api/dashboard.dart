@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `empty`, `failed`, `figures`
+// These functions are ignored because they are not marked as `pub`: `empty`, `failed`, `figures`, `live_figures`
 
 /// Reads the watched server `id`. Its session stays open for the next
 /// reading (a minute at most without one): call every few seconds while
@@ -23,6 +23,17 @@ Future<ServerReading> readServer({
   id: id,
 );
 
+/// The figures of the server `id` over the last `range_seconds`: what the
+/// phone read, and what the server's collector kept, when it has one (read
+/// over the dashboard's session: call after [`read_server`]).
+Future<ServerHistory> serverHistory({
+  required String id,
+  required PlatformInt64 rangeSeconds,
+}) => RustLib.instance.api.crateApiDashboardServerHistory(
+  id: id,
+  rangeSeconds: rangeSeconds,
+);
+
 /// Trusts the key a server now shows, after the user saw both: the next
 /// reading expects it.
 Future<void> trustHostKey({
@@ -37,9 +48,14 @@ Future<void> trustHostKey({
   fingerprint: fingerprint,
 );
 
-/// Closes every session: the dashboard is off screen.
+/// Closes every session: the dashboard is off screen. The figures read
+/// stay for the charts.
 Future<void> closeDashboard() =>
     RustLib.instance.api.crateApiDashboardCloseDashboard();
+
+/// Forgets the figures read: the phone was unpaired.
+Future<void> forgetHistory() =>
+    RustLib.instance.api.crateApiDashboardForgetHistory();
 
 class DiskFigure {
   final String mount;
@@ -52,6 +68,9 @@ class DiskFigure {
   final double percent;
   final String level;
 
+  /// Where its warning starts, in percent; 0 when disks are not watched.
+  final double warning;
+
   const DiskFigure({
     required this.mount,
     required this.device,
@@ -60,6 +79,7 @@ class DiskFigure {
     required this.available,
     required this.percent,
     required this.level,
+    required this.warning,
   });
 
   @override
@@ -70,7 +90,8 @@ class DiskFigure {
       used.hashCode ^
       available.hashCode ^
       percent.hashCode ^
-      level.hashCode;
+      level.hashCode ^
+      warning.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -83,7 +104,8 @@ class DiskFigure {
           used == other.used &&
           available == other.available &&
           percent == other.percent &&
-          level == other.level;
+          level == other.level &&
+          warning == other.warning;
 }
 
 /// A figure that thresholds apply to: a share in percent, or the load per
@@ -116,6 +138,86 @@ class Figure {
           level == other.level &&
           warning == other.warning &&
           critical == other.critical;
+}
+
+/// One moment of a chart. Shares in percent, the load per core, the
+/// network in bytes a second.
+class HistoryPoint {
+  /// Unix seconds.
+  final PlatformInt64 at;
+  final double? cpu;
+  final double? memory;
+
+  /// The fullest disk.
+  final double? disk;
+  final double? load;
+  final double? received;
+  final double? sent;
+
+  const HistoryPoint({
+    required this.at,
+    this.cpu,
+    this.memory,
+    this.disk,
+    this.load,
+    this.received,
+    this.sent,
+  });
+
+  @override
+  int get hashCode =>
+      at.hashCode ^
+      cpu.hashCode ^
+      memory.hashCode ^
+      disk.hashCode ^
+      load.hashCode ^
+      received.hashCode ^
+      sent.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HistoryPoint &&
+          runtimeType == other.runtimeType &&
+          at == other.at &&
+          cpu == other.cpu &&
+          memory == other.memory &&
+          disk == other.disk &&
+          load == other.load &&
+          received == other.received &&
+          sent == other.sent;
+}
+
+/// What a server's charts draw over a range.
+class ServerHistory {
+  final List<HistoryPoint> points;
+
+  /// Some came from the server's collector, which kept them while
+  /// nobody watched; otherwise they start with this phone's readings.
+  final bool fromCollector;
+
+  /// The width of a point, in seconds: a gap wider than a few of them
+  /// is a time nobody read the server.
+  final PlatformInt64 stepSeconds;
+
+  const ServerHistory({
+    required this.points,
+    required this.fromCollector,
+    required this.stepSeconds,
+  });
+
+  @override
+  int get hashCode =>
+      points.hashCode ^ fromCollector.hashCode ^ stepSeconds.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ServerHistory &&
+          runtimeType == other.runtimeType &&
+          points == other.points &&
+          fromCollector == other.fromCollector &&
+          stepSeconds == other.stepSeconds;
 }
 
 /// One reading of a server, or why there is none.

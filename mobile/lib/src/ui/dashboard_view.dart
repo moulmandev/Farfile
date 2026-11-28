@@ -11,8 +11,10 @@ import '../alert_text.dart';
 import '../alerts_store.dart';
 import '../app_controller.dart';
 import '../bridge.dart';
+import '../dashboard.dart';
 import '../notifier.dart';
 import 'alerts_view.dart';
+import 'charts.dart';
 import 'format.dart';
 
 class DashboardTab extends StatefulWidget {
@@ -404,8 +406,11 @@ class ServerCard extends StatelessWidget {
                   ),
               ],
               if (reading != null && !failed) ...[
-                const SizedBox(height: 8),
-                ...summaryRows(reading, text),
+                const SizedBox(height: 14),
+                FigureRings(reading: reading),
+                const SizedBox(height: 12),
+                LoadAndUptime(reading: reading),
+                ..._trend(context, controller.dashboard.histories[server.id], text),
               ],
             ],
           ),
@@ -414,6 +419,109 @@ class ServerCard extends StatelessWidget {
     );
   }
 }
+
+/// The processor's last half hour, under a card.
+List<Widget> _trend(BuildContext context, ServerHistory? history, AppLocalizations text) {
+  if (history == null) return const [];
+  final points = [for (final point in history.points) (point.at, point.cpu)];
+  if (points.where((point) => point.$2 != null).length < 2) return const [];
+  final theme = Theme.of(context);
+  return [
+    const SizedBox(height: 12),
+    Text(
+      text.chartCardTrend(text.figureCpu),
+      style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+    ),
+    const SizedBox(height: 4),
+    Sparkline(points: points, color: seriesColor(0, theme.brightness)),
+  ];
+}
+
+/// Processor, memory and the fullest disk, as rings.
+class FigureRings extends StatelessWidget {
+  const FigureRings({super.key, required this.reading});
+
+  final ServerReading reading;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = AppLocalizations.of(context);
+    final cpu = reading.cpu;
+    final memory = reading.memory;
+    final disk = fullestDisk(reading);
+    String percent(double value) => text.valuePercent(decimal(value, text, digits: 0));
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: RingGauge(
+            label: text.figureCpu,
+            percent: cpu?.value,
+            valueText: cpu == null ? '–' : percent(cpu.value),
+            level: cpu == null ? null : figureLevel(cpu.level),
+          ),
+        ),
+        Expanded(
+          child: RingGauge(
+            label: text.figureMemory,
+            percent: memory?.value,
+            valueText: memory == null ? '–' : percent(memory.value),
+            level: memory == null ? null : figureLevel(memory.level),
+          ),
+        ),
+        Expanded(
+          child: RingGauge(
+            label: text.figureDisk(disk?.mount ?? ''),
+            percent: disk?.percent,
+            valueText: disk == null ? '–' : percent(disk.percent),
+            level: disk == null ? null : figureLevel(disk.level),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The load per core, with its level when in alert, and the uptime.
+class LoadAndUptime extends StatelessWidget {
+  const LoadAndUptime({super.key, required this.reading});
+
+  final ServerReading reading;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final load = reading.load;
+    final uptime = reading.uptimeSeconds;
+    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final level = load == null ? null : figureLevel(load.level);
+    return Row(
+      children: [
+        if (load != null) ...[
+          Text('${text.figureLoad} ', style: muted),
+          Text(text.valueLoadPerCore(decimal(load.value, text, digits: 2)), style: theme.textTheme.bodySmall),
+          if (level == Level.warning || level == Level.critical) ...[
+            const SizedBox(width: 6),
+            LevelBadge(level: level),
+          ],
+        ],
+        const Spacer(),
+        if (uptime != null) Text('${text.figureUptime} ${uptimeText(uptime, text)}', style: muted),
+      ],
+    );
+  }
+}
+
+/// The ranges a server's charts offer, in seconds.
+const chartRanges = [1800, 6 * 3600, 24 * 3600, 7 * 24 * 3600];
+
+String rangeName(int seconds, AppLocalizations text) => switch (seconds) {
+  1800 => text.rangeMinutes30,
+  21600 => text.rangeHours6,
+  86400 => text.rangeHours24,
+  _ => text.rangeDays7,
+};
 
 /// A server in full: its figures, every disk, the network, and its last
 /// alerts.
@@ -427,6 +535,31 @@ class ServerDetailScreen extends StatefulWidget {
 }
 
 class _ServerDetailScreenState extends State<ServerDetailScreen> with _ShowsDashboard {
+  int _range = chartRanges.first;
+  DashboardController? _dashboard;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final dashboard = AppScope.of(context).dashboard;
+    if (!identical(dashboard, _dashboard)) {
+      _dashboard = dashboard;
+      dashboard.setRange(widget.server.id, _range);
+    }
+  }
+
+  @override
+  void dispose() {
+    // The card goes back to its half hour.
+    _dashboard?.setRange(widget.server.id, null);
+    super.dispose();
+  }
+
+  void _choose(int range) {
+    setState(() => _range = range);
+    _dashboard?.setRange(widget.server.id, range);
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
@@ -474,7 +607,36 @@ class _ServerDetailScreenState extends State<ServerDetailScreen> with _ShowsDash
           } else {
             final swap = reading.swap;
             final load = reading.load;
+            final history = controller.dashboard.histories[server.id];
             rows.addAll([
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
+                child: FigureRings(reading: reading),
+              ),
+              heading(text.detailCharts),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: SegmentedButton<int>(
+                  key: const Key('chart-range'),
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final range in chartRanges)
+                      ButtonSegment(value: range, label: Text(rangeName(range, text))),
+                  ],
+                  selected: {_range},
+                  onSelectionChanged: (chosen) => _choose(chosen.first),
+                ),
+              ),
+              if (history != null && !history.fromCollector && _range > 1800)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: Text(
+                    text.chartLiveOnly,
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ),
+              ..._charts(context, reading, history, _range, text),
+              heading(text.figureSystem),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
@@ -485,7 +647,12 @@ class _ServerDetailScreenState extends State<ServerDetailScreen> with _ShowsDash
                       FigureRow(label: text.figureSystem, value: reading.system, hasLevel: false),
                     if (reading.cores != null)
                       FigureRow(label: text.figureCores, value: '${reading.cores}', hasLevel: false),
-                    ...summaryRows(reading, text, withDisk: false, full: true),
+                    if (reading.uptimeSeconds != null)
+                      FigureRow(
+                        label: text.figureUptime,
+                        value: uptimeText(reading.uptimeSeconds!, text),
+                        hasLevel: false,
+                      ),
                     if (swap != null)
                       FigureRow(
                         label: text.figureSwap,
@@ -501,15 +668,6 @@ class _ServerDetailScreenState extends State<ServerDetailScreen> with _ShowsDash
                           decimal(reading.loadAverage[0], text, digits: 2),
                           decimal(reading.loadAverage[1], text, digits: 2),
                           decimal(reading.loadAverage[2], text, digits: 2),
-                        ),
-                        hasLevel: false,
-                      ),
-                    if (reading.receivedPerSecond != null && reading.sentPerSecond != null)
-                      FigureRow(
-                        label: text.figureNetwork,
-                        value: text.valueRates(
-                          bytesText(reading.receivedPerSecond!, text),
-                          bytesText(reading.sentPerSecond!, text),
                         ),
                         hasLevel: false,
                       ),
@@ -531,11 +689,11 @@ class _ServerDetailScreenState extends State<ServerDetailScreen> with _ShowsDash
                             '${text.valueOf(bytesText(disk.used.toDouble(), text), bytesText((disk.used + disk.available).toDouble(), text))}',
                         level: figureLevel(disk.level),
                       ),
-                      LinearProgressIndicator(
-                        value: (disk.percent / 100).clamp(0.0, 1.0),
-                        color: figureLevel(disk.level) == null
-                            ? null
-                            : LevelLook.of(figureLevel(disk.level)!, theme.colorScheme).color,
+                      const SizedBox(height: 4),
+                      GaugeBar(
+                        percent: disk.percent,
+                        level: figureLevel(disk.level),
+                        warning: disk.warning > 0 ? disk.warning : null,
                       ),
                     ],
                   ),
@@ -556,4 +714,117 @@ class _ServerDetailScreenState extends State<ServerDetailScreen> with _ShowsDash
       ),
     );
   }
+}
+
+/// The charts of a server's page: processor, memory, load per core,
+/// network, fullest disk, each on its own axis.
+List<Widget> _charts(
+  BuildContext context,
+  ServerReading reading,
+  ServerHistory? history,
+  int range,
+  AppLocalizations text,
+) {
+  final theme = Theme.of(context);
+  final points = history?.points ?? const <HistoryPoint>[];
+  final step = history?.stepSeconds ?? 5;
+  final blue = seriesColor(0, theme.brightness);
+  String percent(double value) => text.valuePercent(decimal(value, text, digits: 0));
+  double? limit(Figure? figure) => figure != null && figureLevel(figure.level) != null ? figure.warning : null;
+
+  Widget chart({
+    required String title,
+    required List<ChartSeries> series,
+    required ChartScale scale,
+    required String Function(double) format,
+    String? value,
+    double? threshold,
+  }) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+    child: TimeChart(
+      key: Key('chart-$title'),
+      title: title,
+      valueText: value,
+      series: series,
+      scale: scale,
+      rangeSeconds: range,
+      stepSeconds: step,
+      format: format,
+      threshold: threshold,
+      thresholdText: threshold == null ? null : text.chartThreshold(format(threshold)),
+    ),
+  );
+
+  List<ChartPoint> of(double? Function(HistoryPoint) pick) => [for (final point in points) (point.at, pick(point))];
+
+  final cpu = reading.cpu;
+  final memory = reading.memory;
+  final load = reading.load;
+  final disk = fullestDisk(reading);
+  final loadLimit = limit(load);
+  var loadTop = 0.5;
+  for (final value in [...points.map((point) => point.load).whereType<double>(), ?loadLimit]) {
+    if (value > loadTop) loadTop = value;
+  }
+  var rateTop = 1000.0;
+  for (final point in points) {
+    for (final value in [point.received, point.sent]) {
+      if (value != null && value > rateTop) rateTop = value;
+    }
+  }
+  String rate(double value) => '${bytesText(value, text)}/s';
+
+  return [
+    chart(
+      title: text.figureCpu,
+      value: cpu == null ? null : percent(cpu.value),
+      series: [ChartSeries(label: text.figureCpu, color: blue, points: of((point) => point.cpu))],
+      scale: const ChartScale.linear(100),
+      format: percent,
+      threshold: limit(cpu),
+    ),
+    chart(
+      title: text.figureMemory,
+      value: memory == null
+          ? null
+          : '${percent(memory.value)} · '
+                '${text.valueOf(_bytes(reading.memoryUsed, text), _bytes(reading.memoryTotal, text))}',
+      series: [ChartSeries(label: text.figureMemory, color: blue, points: of((point) => point.memory))],
+      scale: const ChartScale.linear(100),
+      format: percent,
+      threshold: limit(memory),
+    ),
+    chart(
+      title: text.chartLoadPerCore,
+      value: load == null ? null : decimal(load.value, text, digits: 2),
+      series: [ChartSeries(label: text.chartLoadPerCore, color: blue, points: of((point) => point.load))],
+      scale: ChartScale.linear(niceMax(loadTop * 1.1)),
+      format: (value) => decimal(value, text, digits: value < 10 ? 1 : 0),
+      threshold: loadLimit,
+    ),
+    chart(
+      title: text.figureNetwork,
+      value: reading.receivedPerSecond == null || reading.sentPerSecond == null
+          ? null
+          : text.valueRates(bytesText(reading.receivedPerSecond!, text), bytesText(reading.sentPerSecond!, text)),
+      series: [
+        ChartSeries(label: text.chartReceived, color: blue, points: of((point) => point.received)),
+        ChartSeries(
+          label: text.chartSent,
+          color: seriesColor(1, theme.brightness),
+          points: of((point) => point.sent),
+        ),
+      ],
+      scale: ChartScale.logarithmic(rateTop),
+      format: rate,
+    ),
+    chart(
+      title: text.chartFullestDisk,
+      value: disk == null ? null : '${disk.mount} · ${percent(disk.percent)}',
+      series: [ChartSeries(label: text.chartFullestDisk, color: blue, points: of((point) => point.disk))],
+      scale: const ChartScale.linear(100),
+      format: percent,
+      threshold: disk != null && disk.warning > 0 ? disk.warning : null,
+    ),
+  ];
 }

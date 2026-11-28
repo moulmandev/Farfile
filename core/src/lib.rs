@@ -19,6 +19,7 @@
 
 pub mod crypto;
 pub mod doc;
+pub mod history;
 pub mod http;
 pub mod items;
 pub mod pairing;
