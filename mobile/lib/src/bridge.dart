@@ -8,6 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge.dart'
 
 import 'rust/api/alerts.dart' as alerts;
 import 'rust/api/dashboard.dart' as dashboard;
+import 'rust/api/database.dart' as database;
 import 'rust/api/files.dart' as files;
 import 'rust/api/sync.dart' as sync;
 import 'rust/api/terminal.dart' as terminal;
@@ -15,6 +16,31 @@ import 'rust/frb_generated.dart';
 
 export 'rust/api/alerts.dart' show AlertView, PushTarget;
 export 'rust/api/dashboard.dart' show DiskFigure, Figure, HistoryPoint, ServerHistory, ServerReading;
+export 'rust/api/database.dart'
+    show
+        DbAdmin,
+        DbAlterOp,
+        DbCell,
+        DbColumn,
+        DbColumnDef,
+        DbDatabase,
+        DbDocumentChange,
+        DbFailure,
+        DbForeignKey,
+        DbForeignKeyDef,
+        DbGrantTarget,
+        DbGrid,
+        DbGridColumn,
+        DbIndex,
+        DbIndexDef,
+        DbOutcome,
+        DbRowChange,
+        DbServer,
+        DbStatement,
+        DbTable,
+        DbTableRef,
+        DbUser,
+        DbUserRef;
 export 'rust/api/files.dart' show FileEntry, FilesFailure, TransferProgress;
 export 'rust/api/sync.dart'
     show Connection, DeviceInfo, PairingInfo, SyncReport;
@@ -149,6 +175,9 @@ abstract class Bridge {
   /// Closes the browsing connection of a server (all when null).
   Future<void> filesClose(String? id);
 
+  /// The database client (MySQL/MariaDB, PostgreSQL, MongoDB).
+  DbBridge get database;
+
   // SSH terminals.
 
   /// Starts a shell of `cols` × `rows` named `terminalId`: its output
@@ -173,6 +202,9 @@ abstract class Bridge {
 /// The real thing. [ensureRust] must have run in the isolate first.
 class RustBridge implements Bridge {
   const RustBridge();
+
+  @override
+  DbBridge get database => const RustDbBridge();
 
   @override
   sync.PairingInfo readPairing(String code) => sync.readPairing(code: code);
@@ -387,6 +419,282 @@ class RustBridge implements Bridge {
   @override
   void terminalClose(String terminalId) =>
       terminal.terminalClose(terminalId: terminalId);
+}
+
+/// The database client's calls. Each takes the pairing code, the data
+/// folder and the connection; failures throw [database.DbFailure]. A session
+/// stays open per connection between calls.
+abstract class DbBridge {
+  Future<database.DbServer> open(String code, String dataDir, String id);
+
+  /// Closes the session of `id` (or all of them).
+  Future<void> close(String? id);
+
+  /// Trusts the key the tunnel's SSH server now shows.
+  Future<void> trustHostKey(String code, String dataDir, String id, String fingerprint);
+
+  Future<List<database.DbDatabase>> databases(String code, String dataDir, String id);
+
+  Future<List<String>> schemas(String code, String dataDir, String id, String databaseName);
+
+  Future<List<database.DbTable>> tables(
+    String code,
+    String dataDir,
+    String id,
+    String databaseName,
+    String? schema,
+  );
+
+  Future<List<database.DbColumn>> columns(String code, String dataDir, String id, database.DbTableRef table);
+
+  Future<List<database.DbIndex>> indexes(String code, String dataDir, String id, database.DbTableRef table);
+
+  Future<List<database.DbForeignKey>> foreignKeys(
+    String code,
+    String dataDir,
+    String id,
+    database.DbTableRef table,
+  );
+
+  Future<String> definition(String code, String dataDir, String id, database.DbTableRef table);
+
+  /// A page of rows; `filter` is a WHERE condition.
+  Future<database.DbGrid> browse(
+    String code,
+    String dataDir,
+    String id,
+    database.DbTableRef table, {
+    required String filter,
+    String? orderBy,
+    required bool descending,
+    required int limit,
+    required int offset,
+  });
+
+  /// MongoDB: documents as Extended JSON.
+  Future<List<String>> find(
+    String code,
+    String dataDir,
+    String id,
+    database.DbTableRef table, {
+    required String filter,
+    required String sort,
+    required int limit,
+    required int skip,
+  });
+
+  Future<List<database.DbOutcome>> query(
+    String code,
+    String dataDir,
+    String id,
+    String databaseName,
+    String text,
+    int limit,
+  );
+
+  Future<void> cancel(String id);
+
+  Future<List<database.DbStatement>> plan(
+    String code,
+    String dataDir,
+    String id,
+    database.DbTableRef table,
+    List<database.DbRowChange> changes,
+  );
+
+  Future<List<database.DbStatement>> planDocuments(
+    String code,
+    String dataDir,
+    String id,
+    database.DbTableRef table,
+    List<database.DbDocumentChange> changes,
+  );
+
+  Future<List<database.DbStatement>> planAdmin(String code, String dataDir, String id, database.DbAdmin request);
+
+  Future<List<database.DbOutcome>> execute(
+    String code,
+    String dataDir,
+    String id,
+    List<database.DbStatement> statements,
+  );
+
+  Future<List<database.DbUser>> users(String code, String dataDir, String id);
+
+  Future<List<String>> privileges(String code, String dataDir, String id, database.DbUserRef user);
+
+  Future<String> runCommand(String code, String dataDir, String id, String databaseName, String command);
+
+  /// Writes rows to `path` as `csv` or `json`.
+  Future<void> export(database.DbGrid grid, String format, String path);
+
+  /// MongoDB: a document's `_id`, as the shell writes it (`ObjectId("…")`).
+  String documentId(String document);
+}
+
+class RustDbBridge implements DbBridge {
+  const RustDbBridge();
+
+  @override
+  Future<database.DbServer> open(String code, String dataDir, String id) =>
+      database.dbOpen(code: code, dataDir: dataDir, id: id);
+
+  @override
+  Future<void> close(String? id) => database.dbClose(id: id);
+
+  @override
+  Future<void> trustHostKey(String code, String dataDir, String id, String fingerprint) =>
+      database.dbTrustHostKey(code: code, dataDir: dataDir, id: id, fingerprint: fingerprint);
+
+  @override
+  Future<List<database.DbDatabase>> databases(String code, String dataDir, String id) =>
+      database.dbDatabases(code: code, dataDir: dataDir, id: id);
+
+  @override
+  Future<List<String>> schemas(String code, String dataDir, String id, String databaseName) =>
+      database.dbSchemas(code: code, dataDir: dataDir, id: id, database: databaseName);
+
+  @override
+  Future<List<database.DbTable>> tables(
+    String code,
+    String dataDir,
+    String id,
+    String databaseName,
+    String? schema,
+  ) => database.dbTables(code: code, dataDir: dataDir, id: id, database: databaseName, schema: schema);
+
+  @override
+  Future<List<database.DbColumn>> columns(String code, String dataDir, String id, database.DbTableRef table) =>
+      database.dbColumns(code: code, dataDir: dataDir, id: id, table: table);
+
+  @override
+  Future<List<database.DbIndex>> indexes(String code, String dataDir, String id, database.DbTableRef table) =>
+      database.dbIndexes(code: code, dataDir: dataDir, id: id, table: table);
+
+  @override
+  Future<List<database.DbForeignKey>> foreignKeys(
+    String code,
+    String dataDir,
+    String id,
+    database.DbTableRef table,
+  ) => database.dbForeignKeys(code: code, dataDir: dataDir, id: id, table: table);
+
+  @override
+  Future<String> definition(String code, String dataDir, String id, database.DbTableRef table) =>
+      database.dbDefinition(code: code, dataDir: dataDir, id: id, table: table);
+
+  @override
+  Future<database.DbGrid> browse(
+    String code,
+    String dataDir,
+    String id,
+    database.DbTableRef table, {
+    required String filter,
+    String? orderBy,
+    required bool descending,
+    required int limit,
+    required int offset,
+  }) => database.dbBrowse(
+    code: code,
+    dataDir: dataDir,
+    id: id,
+    table: table,
+    filter: filter,
+    orderBy: orderBy,
+    descending: descending,
+    limit: BigInt.from(limit),
+    offset: BigInt.from(offset),
+  );
+
+  @override
+  Future<List<String>> find(
+    String code,
+    String dataDir,
+    String id,
+    database.DbTableRef table, {
+    required String filter,
+    required String sort,
+    required int limit,
+    required int skip,
+  }) => database.dbFind(
+    code: code,
+    dataDir: dataDir,
+    id: id,
+    table: table,
+    filter: filter,
+    sort: sort,
+    limit: BigInt.from(limit),
+    skip: BigInt.from(skip),
+  );
+
+  @override
+  Future<List<database.DbOutcome>> query(
+    String code,
+    String dataDir,
+    String id,
+    String databaseName,
+    String text,
+    int limit,
+  ) => database.dbQuery(
+    code: code,
+    dataDir: dataDir,
+    id: id,
+    database: databaseName,
+    text: text,
+    limit: BigInt.from(limit),
+  );
+
+  @override
+  Future<void> cancel(String id) => database.dbCancel(id: id);
+
+  @override
+  Future<List<database.DbStatement>> plan(
+    String code,
+    String dataDir,
+    String id,
+    database.DbTableRef table,
+    List<database.DbRowChange> changes,
+  ) => database.dbPlan(code: code, dataDir: dataDir, id: id, table: table, changes: changes);
+
+  @override
+  Future<List<database.DbStatement>> planDocuments(
+    String code,
+    String dataDir,
+    String id,
+    database.DbTableRef table,
+    List<database.DbDocumentChange> changes,
+  ) => database.dbPlanDocuments(code: code, dataDir: dataDir, id: id, table: table, changes: changes);
+
+  @override
+  Future<List<database.DbStatement>> planAdmin(String code, String dataDir, String id, database.DbAdmin request) =>
+      database.dbPlanAdmin(code: code, dataDir: dataDir, id: id, request: request);
+
+  @override
+  Future<List<database.DbOutcome>> execute(
+    String code,
+    String dataDir,
+    String id,
+    List<database.DbStatement> statements,
+  ) => database.dbExecute(code: code, dataDir: dataDir, id: id, statements: statements);
+
+  @override
+  Future<List<database.DbUser>> users(String code, String dataDir, String id) =>
+      database.dbUsers(code: code, dataDir: dataDir, id: id);
+
+  @override
+  Future<List<String>> privileges(String code, String dataDir, String id, database.DbUserRef user) =>
+      database.dbPrivileges(code: code, dataDir: dataDir, id: id, user: user);
+
+  @override
+  Future<String> runCommand(String code, String dataDir, String id, String databaseName, String command) =>
+      database.dbRunCommand(code: code, dataDir: dataDir, id: id, database: databaseName, command: command);
+
+  @override
+  Future<void> export(database.DbGrid grid, String format, String path) =>
+      database.dbExport(grid: grid, format: format, path: path);
+
+  @override
+  String documentId(String document) => database.dbDocumentId(document: document);
 }
 
 /// Loads the Rust library in this isolate, once. The app, its Android

@@ -5,6 +5,7 @@
 
 import 'api/alerts.dart';
 import 'api/dashboard.dart';
+import 'api/database.dart';
 import 'api/files.dart';
 import 'api/sync.dart';
 import 'api/terminal.dart';
@@ -70,7 +71,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 904326442;
+  int get rustContentHash => -442870728;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -93,6 +94,189 @@ abstract class RustLibApi extends BaseApi {
   Future<List<Connection>> crateApiSyncConnections({
     required String code,
     required String dataDir,
+  });
+
+  Future<DbAdmin> crateApiDatabaseDbAdminDefault();
+
+  Future<DbAlterOp> crateApiDatabaseDbAlterOpDefault();
+
+  Future<DbGrid> crateApiDatabaseDbBrowse({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+    required String filter,
+    String? orderBy,
+    required bool descending,
+    required BigInt limit,
+    required BigInt offset,
+  });
+
+  Future<void> crateApiDatabaseDbCancel({required String id});
+
+  Future<DbCell> crateApiDatabaseDbCellDefault();
+
+  Future<void> crateApiDatabaseDbClose({String? id});
+
+  Future<DbColumnDef> crateApiDatabaseDbColumnDefDefault();
+
+  Future<List<DbColumn>> crateApiDatabaseDbColumns({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+  });
+
+  Future<List<DbDatabase>> crateApiDatabaseDbDatabases({
+    required String code,
+    required String dataDir,
+    required String id,
+  });
+
+  Future<String> crateApiDatabaseDbDefinition({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+  });
+
+  Future<DbDocumentChange> crateApiDatabaseDbDocumentChangeDefault();
+
+  String crateApiDatabaseDbDocumentId({required String document});
+
+  Future<List<DbOutcome>> crateApiDatabaseDbExecute({
+    required String code,
+    required String dataDir,
+    required String id,
+    required List<DbStatement> statements,
+  });
+
+  Future<void> crateApiDatabaseDbExport({
+    required DbGrid grid,
+    required String format,
+    required String path,
+  });
+
+  Future<DbFailure> crateApiDatabaseDbFailureDefault();
+
+  Future<List<String>> crateApiDatabaseDbFind({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+    required String filter,
+    required String sort,
+    required BigInt limit,
+    required BigInt skip,
+  });
+
+  Future<DbForeignKeyDef> crateApiDatabaseDbForeignKeyDefDefault();
+
+  Future<List<DbForeignKey>> crateApiDatabaseDbForeignKeys({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+  });
+
+  Future<DbGrantTarget> crateApiDatabaseDbGrantTargetDefault();
+
+  Future<DbIndexDef> crateApiDatabaseDbIndexDefDefault();
+
+  Future<List<DbIndex>> crateApiDatabaseDbIndexes({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+  });
+
+  Future<DbServer> crateApiDatabaseDbOpen({
+    required String code,
+    required String dataDir,
+    required String id,
+  });
+
+  Future<List<DbStatement>> crateApiDatabaseDbPlan({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+    required List<DbRowChange> changes,
+  });
+
+  Future<List<DbStatement>> crateApiDatabaseDbPlanAdmin({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbAdmin request,
+  });
+
+  Future<List<DbStatement>> crateApiDatabaseDbPlanDocuments({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+    required List<DbDocumentChange> changes,
+  });
+
+  Future<List<String>> crateApiDatabaseDbPrivileges({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbUserRef user,
+  });
+
+  Future<List<DbOutcome>> crateApiDatabaseDbQuery({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String database,
+    required String text,
+    required BigInt limit,
+  });
+
+  Future<DbRowChange> crateApiDatabaseDbRowChangeDefault();
+
+  Future<String> crateApiDatabaseDbRunCommand({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String database,
+    required String command,
+  });
+
+  Future<List<String>> crateApiDatabaseDbSchemas({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String database,
+  });
+
+  Future<DbStatement> crateApiDatabaseDbStatementDefault();
+
+  Future<DbTableRef> crateApiDatabaseDbTableRefDefault();
+
+  Future<List<DbTable>> crateApiDatabaseDbTables({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String database,
+    String? schema,
+  });
+
+  Future<void> crateApiDatabaseDbTrustHostKey({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String fingerprint,
+  });
+
+  Future<DbUserRef> crateApiDatabaseDbUserRefDefault();
+
+  Future<List<DbUser>> crateApiDatabaseDbUsers({
+    required String code,
+    required String dataDir,
+    required String id,
   });
 
   void crateApiFilesFilesCancel({required String transferId});
@@ -357,13 +541,1268 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<DbAdmin> crateApiDatabaseDbAdminDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 4,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_admin,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbAdminDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbAdminDefaultConstMeta =>
+      const TaskConstMeta(debugName: "db_admin_default", argNames: []);
+
+  @override
+  Future<DbAlterOp> crateApiDatabaseDbAlterOpDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 5,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_alter_op,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbAlterOpDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbAlterOpDefaultConstMeta =>
+      const TaskConstMeta(debugName: "db_alter_op_default", argNames: []);
+
+  @override
+  Future<DbGrid> crateApiDatabaseDbBrowse({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+    required String filter,
+    String? orderBy,
+    required bool descending,
+    required BigInt limit,
+    required BigInt offset,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_box_autoadd_db_table_ref(table, serializer);
+          sse_encode_String(filter, serializer);
+          sse_encode_opt_String(orderBy, serializer);
+          sse_encode_bool(descending, serializer);
+          sse_encode_u_64(limit, serializer);
+          sse_encode_u_64(offset, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 6,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_grid,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbBrowseConstMeta,
+        argValues: [
+          code,
+          dataDir,
+          id,
+          table,
+          filter,
+          orderBy,
+          descending,
+          limit,
+          offset,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbBrowseConstMeta => const TaskConstMeta(
+    debugName: "db_browse",
+    argNames: [
+      "code",
+      "dataDir",
+      "id",
+      "table",
+      "filter",
+      "orderBy",
+      "descending",
+      "limit",
+      "offset",
+    ],
+  );
+
+  @override
+  Future<void> crateApiDatabaseDbCancel({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbCancelConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbCancelConstMeta =>
+      const TaskConstMeta(debugName: "db_cancel", argNames: ["id"]);
+
+  @override
+  Future<DbCell> crateApiDatabaseDbCellDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_cell,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbCellDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbCellDefaultConstMeta =>
+      const TaskConstMeta(debugName: "db_cell_default", argNames: []);
+
+  @override
+  Future<void> crateApiDatabaseDbClose({String? id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbCloseConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbCloseConstMeta =>
+      const TaskConstMeta(debugName: "db_close", argNames: ["id"]);
+
+  @override
+  Future<DbColumnDef> crateApiDatabaseDbColumnDefDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_column_def,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbColumnDefDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbColumnDefDefaultConstMeta =>
+      const TaskConstMeta(debugName: "db_column_def_default", argNames: []);
+
+  @override
+  Future<List<DbColumn>> crateApiDatabaseDbColumns({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_box_autoadd_db_table_ref(table, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_db_column,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbColumnsConstMeta,
+        argValues: [code, dataDir, id, table],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbColumnsConstMeta => const TaskConstMeta(
+    debugName: "db_columns",
+    argNames: ["code", "dataDir", "id", "table"],
+  );
+
+  @override
+  Future<List<DbDatabase>> crateApiDatabaseDbDatabases({
+    required String code,
+    required String dataDir,
+    required String id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_db_database,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbDatabasesConstMeta,
+        argValues: [code, dataDir, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDatabasesConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_databases",
+        argNames: ["code", "dataDir", "id"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbDefinition({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_box_autoadd_db_table_ref(table, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbDefinitionConstMeta,
+        argValues: [code, dataDir, id, table],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDefinitionConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_definition",
+        argNames: ["code", "dataDir", "id", "table"],
+      );
+
+  @override
+  Future<DbDocumentChange> crateApiDatabaseDbDocumentChangeDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 14,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_document_change,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbDocumentChangeDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDocumentChangeDefaultConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_document_change_default",
+        argNames: [],
+      );
+
+  @override
+  String crateApiDatabaseDbDocumentId({required String document}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(document, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbDocumentIdConstMeta,
+        argValues: [document],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDocumentIdConstMeta =>
+      const TaskConstMeta(debugName: "db_document_id", argNames: ["document"]);
+
+  @override
+  Future<List<DbOutcome>> crateApiDatabaseDbExecute({
+    required String code,
+    required String dataDir,
+    required String id,
+    required List<DbStatement> statements,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_list_db_statement(statements, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_db_outcome,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbExecuteConstMeta,
+        argValues: [code, dataDir, id, statements],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbExecuteConstMeta => const TaskConstMeta(
+    debugName: "db_execute",
+    argNames: ["code", "dataDir", "id", "statements"],
+  );
+
+  @override
+  Future<void> crateApiDatabaseDbExport({
+    required DbGrid grid,
+    required String format,
+    required String path,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_db_grid(grid, serializer);
+          sse_encode_String(format, serializer);
+          sse_encode_String(path, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbExportConstMeta,
+        argValues: [grid, format, path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbExportConstMeta => const TaskConstMeta(
+    debugName: "db_export",
+    argNames: ["grid", "format", "path"],
+  );
+
+  @override
+  Future<DbFailure> crateApiDatabaseDbFailureDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_failure,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbFailureDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFailureDefaultConstMeta =>
+      const TaskConstMeta(debugName: "db_failure_default", argNames: []);
+
+  @override
+  Future<List<String>> crateApiDatabaseDbFind({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+    required String filter,
+    required String sort,
+    required BigInt limit,
+    required BigInt skip,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_box_autoadd_db_table_ref(table, serializer);
+          sse_encode_String(filter, serializer);
+          sse_encode_String(sort, serializer);
+          sse_encode_u_64(limit, serializer);
+          sse_encode_u_64(skip, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbFindConstMeta,
+        argValues: [code, dataDir, id, table, filter, sort, limit, skip],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFindConstMeta => const TaskConstMeta(
+    debugName: "db_find",
+    argNames: [
+      "code",
+      "dataDir",
+      "id",
+      "table",
+      "filter",
+      "sort",
+      "limit",
+      "skip",
+    ],
+  );
+
+  @override
+  Future<DbForeignKeyDef> crateApiDatabaseDbForeignKeyDefDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_foreign_key_def,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbForeignKeyDefDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbForeignKeyDefDefaultConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_foreign_key_def_default",
+        argNames: [],
+      );
+
+  @override
+  Future<List<DbForeignKey>> crateApiDatabaseDbForeignKeys({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_box_autoadd_db_table_ref(table, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_db_foreign_key,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbForeignKeysConstMeta,
+        argValues: [code, dataDir, id, table],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbForeignKeysConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_foreign_keys",
+        argNames: ["code", "dataDir", "id", "table"],
+      );
+
+  @override
+  Future<DbGrantTarget> crateApiDatabaseDbGrantTargetDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 22,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_grant_target,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbGrantTargetDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbGrantTargetDefaultConstMeta =>
+      const TaskConstMeta(debugName: "db_grant_target_default", argNames: []);
+
+  @override
+  Future<DbIndexDef> crateApiDatabaseDbIndexDefDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 23,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_index_def,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbIndexDefDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbIndexDefDefaultConstMeta =>
+      const TaskConstMeta(debugName: "db_index_def_default", argNames: []);
+
+  @override
+  Future<List<DbIndex>> crateApiDatabaseDbIndexes({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_box_autoadd_db_table_ref(table, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 24,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_db_index,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbIndexesConstMeta,
+        argValues: [code, dataDir, id, table],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbIndexesConstMeta => const TaskConstMeta(
+    debugName: "db_indexes",
+    argNames: ["code", "dataDir", "id", "table"],
+  );
+
+  @override
+  Future<DbServer> crateApiDatabaseDbOpen({
+    required String code,
+    required String dataDir,
+    required String id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_server,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbOpenConstMeta,
+        argValues: [code, dataDir, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbOpenConstMeta => const TaskConstMeta(
+    debugName: "db_open",
+    argNames: ["code", "dataDir", "id"],
+  );
+
+  @override
+  Future<List<DbStatement>> crateApiDatabaseDbPlan({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+    required List<DbRowChange> changes,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_box_autoadd_db_table_ref(table, serializer);
+          sse_encode_list_db_row_change(changes, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_db_statement,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbPlanConstMeta,
+        argValues: [code, dataDir, id, table, changes],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPlanConstMeta => const TaskConstMeta(
+    debugName: "db_plan",
+    argNames: ["code", "dataDir", "id", "table", "changes"],
+  );
+
+  @override
+  Future<List<DbStatement>> crateApiDatabaseDbPlanAdmin({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbAdmin request,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_box_autoadd_db_admin(request, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 27,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_db_statement,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbPlanAdminConstMeta,
+        argValues: [code, dataDir, id, request],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPlanAdminConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plan_admin",
+        argNames: ["code", "dataDir", "id", "request"],
+      );
+
+  @override
+  Future<List<DbStatement>> crateApiDatabaseDbPlanDocuments({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbTableRef table,
+    required List<DbDocumentChange> changes,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_box_autoadd_db_table_ref(table, serializer);
+          sse_encode_list_db_document_change(changes, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 28,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_db_statement,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbPlanDocumentsConstMeta,
+        argValues: [code, dataDir, id, table, changes],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPlanDocumentsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plan_documents",
+        argNames: ["code", "dataDir", "id", "table", "changes"],
+      );
+
+  @override
+  Future<List<String>> crateApiDatabaseDbPrivileges({
+    required String code,
+    required String dataDir,
+    required String id,
+    required DbUserRef user,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_box_autoadd_db_user_ref(user, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbPrivilegesConstMeta,
+        argValues: [code, dataDir, id, user],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPrivilegesConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_privileges",
+        argNames: ["code", "dataDir", "id", "user"],
+      );
+
+  @override
+  Future<List<DbOutcome>> crateApiDatabaseDbQuery({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String database,
+    required String text,
+    required BigInt limit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_String(database, serializer);
+          sse_encode_String(text, serializer);
+          sse_encode_u_64(limit, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_db_outcome,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbQueryConstMeta,
+        argValues: [code, dataDir, id, database, text, limit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbQueryConstMeta => const TaskConstMeta(
+    debugName: "db_query",
+    argNames: ["code", "dataDir", "id", "database", "text", "limit"],
+  );
+
+  @override
+  Future<DbRowChange> crateApiDatabaseDbRowChangeDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 31,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_row_change,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbRowChangeDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbRowChangeDefaultConstMeta =>
+      const TaskConstMeta(debugName: "db_row_change_default", argNames: []);
+
+  @override
+  Future<String> crateApiDatabaseDbRunCommand({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String database,
+    required String command,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_String(database, serializer);
+          sse_encode_String(command, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 32,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbRunCommandConstMeta,
+        argValues: [code, dataDir, id, database, command],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbRunCommandConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_run_command",
+        argNames: ["code", "dataDir", "id", "database", "command"],
+      );
+
+  @override
+  Future<List<String>> crateApiDatabaseDbSchemas({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String database,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_String(database, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbSchemasConstMeta,
+        argValues: [code, dataDir, id, database],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbSchemasConstMeta => const TaskConstMeta(
+    debugName: "db_schemas",
+    argNames: ["code", "dataDir", "id", "database"],
+  );
+
+  @override
+  Future<DbStatement> crateApiDatabaseDbStatementDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_statement,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbStatementDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbStatementDefaultConstMeta =>
+      const TaskConstMeta(debugName: "db_statement_default", argNames: []);
+
+  @override
+  Future<DbTableRef> crateApiDatabaseDbTableRefDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 35,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_table_ref,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbTableRefDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbTableRefDefaultConstMeta =>
+      const TaskConstMeta(debugName: "db_table_ref_default", argNames: []);
+
+  @override
+  Future<List<DbTable>> crateApiDatabaseDbTables({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String database,
+    String? schema,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_String(database, serializer);
+          sse_encode_opt_String(schema, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 36,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_db_table,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbTablesConstMeta,
+        argValues: [code, dataDir, id, database, schema],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbTablesConstMeta => const TaskConstMeta(
+    debugName: "db_tables",
+    argNames: ["code", "dataDir", "id", "database", "schema"],
+  );
+
+  @override
+  Future<void> crateApiDatabaseDbTrustHostKey({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String fingerprint,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_String(fingerprint, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 37,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbTrustHostKeyConstMeta,
+        argValues: [code, dataDir, id, fingerprint],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbTrustHostKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_trust_host_key",
+        argNames: ["code", "dataDir", "id", "fingerprint"],
+      );
+
+  @override
+  Future<DbUserRef> crateApiDatabaseDbUserRefDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 38,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_db_user_ref,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDatabaseDbUserRefDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbUserRefDefaultConstMeta =>
+      const TaskConstMeta(debugName: "db_user_ref_default", argNames: []);
+
+  @override
+  Future<List<DbUser>> crateApiDatabaseDbUsers({
+    required String code,
+    required String dataDir,
+    required String id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 39,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_db_user,
+          decodeErrorData: sse_decode_db_failure,
+        ),
+        constMeta: kCrateApiDatabaseDbUsersConstMeta,
+        argValues: [code, dataDir, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbUsersConstMeta => const TaskConstMeta(
+    debugName: "db_users",
+    argNames: ["code", "dataDir", "id"],
+  );
+
+  @override
   void crateApiFilesFilesCancel({required String transferId}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(transferId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -389,7 +1828,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 41,
             port: port_,
           );
         },
@@ -425,7 +1864,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 42,
             port: port_,
           );
         },
@@ -466,7 +1905,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 43,
             port: port_,
           );
         },
@@ -511,7 +1950,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 8,
+              funcId: 44,
               port: port_,
             );
           },
@@ -542,7 +1981,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 45,
             port: port_,
           );
         },
@@ -578,7 +2017,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 46,
             port: port_,
           );
         },
@@ -618,7 +2057,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 47,
             port: port_,
           );
         },
@@ -658,7 +2097,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 48,
             port: port_,
           );
         },
@@ -695,7 +2134,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 49,
             port: port_,
           );
         },
@@ -733,7 +2172,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 50,
             port: port_,
           );
         },
@@ -778,7 +2217,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 15,
+              funcId: 51,
               port: port_,
             );
           },
@@ -810,7 +2249,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 52,
             port: port_,
           );
         },
@@ -837,7 +2276,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 53,
             port: port_,
           );
         },
@@ -864,7 +2303,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 54,
             port: port_,
           );
         },
@@ -896,7 +2335,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 55,
             port: port_,
           );
         },
@@ -923,7 +2362,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(code, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 56)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_push_target,
@@ -946,7 +2385,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(code, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 57)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_pairing_info,
@@ -978,7 +2417,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 58,
             port: port_,
           );
         },
@@ -1010,7 +2449,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(code, serializer);
           sse_encode_String(line, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 59)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_alert_view,
@@ -1047,7 +2486,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 60,
             port: port_,
           );
         },
@@ -1082,7 +2521,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 61,
             port: port_,
           );
         },
@@ -1121,7 +2560,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 62,
             port: port_,
           );
         },
@@ -1148,7 +2587,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(terminalId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 63)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1192,7 +2631,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 28,
+              funcId: 64,
               port: port_,
             );
           },
@@ -1236,7 +2675,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(terminalId, serializer);
           sse_encode_u_32(cols, serializer);
           sse_encode_u_32(rows, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 65)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1266,7 +2705,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(terminalId, serializer);
           sse_encode_list_prim_u_8_loose(data, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 66)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1303,7 +2742,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 67,
             port: port_,
           );
         },
@@ -1338,7 +2777,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 68,
             port: port_,
           );
         },
@@ -1421,6 +2860,54 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DbAdmin dco_decode_box_autoadd_db_admin(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_db_admin(raw);
+  }
+
+  @protected
+  DbColumnDef dco_decode_box_autoadd_db_column_def(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_db_column_def(raw);
+  }
+
+  @protected
+  DbForeignKeyDef dco_decode_box_autoadd_db_foreign_key_def(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_db_foreign_key_def(raw);
+  }
+
+  @protected
+  DbGrantTarget dco_decode_box_autoadd_db_grant_target(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_db_grant_target(raw);
+  }
+
+  @protected
+  DbGrid dco_decode_box_autoadd_db_grid(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_db_grid(raw);
+  }
+
+  @protected
+  DbIndexDef dco_decode_box_autoadd_db_index_def(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_db_index_def(raw);
+  }
+
+  @protected
+  DbTableRef dco_decode_box_autoadd_db_table_ref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_db_table_ref(raw);
+  }
+
+  @protected
+  DbUserRef dco_decode_box_autoadd_db_user_ref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_db_user_ref(raw);
+  }
+
+  @protected
   double dco_decode_box_autoadd_f_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
@@ -1483,6 +2970,348 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       tags: dco_decode_list_String(arr[11]),
       hasSecret: dco_decode_bool(arr[12]),
       watched: dco_decode_bool(arr[13]),
+    );
+  }
+
+  @protected
+  DbAdmin dco_decode_db_admin(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    return DbAdmin(
+      action: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      table: dco_decode_opt_box_autoadd_db_table_ref(arr[2]),
+      to: dco_decode_String(arr[3]),
+      columns: dco_decode_list_db_column_def(arr[4]),
+      primaryKey: dco_decode_list_String(arr[5]),
+      operations: dco_decode_list_db_alter_op(arr[6]),
+      index: dco_decode_opt_box_autoadd_db_index_def(arr[7]),
+      foreignKey: dco_decode_opt_box_autoadd_db_foreign_key_def(arr[8]),
+      user: dco_decode_opt_box_autoadd_db_user_ref(arr[9]),
+      password: dco_decode_String(arr[10]),
+      privileges: dco_decode_list_String(arr[11]),
+      on_: dco_decode_opt_box_autoadd_db_grant_target(arr[12]),
+    );
+  }
+
+  @protected
+  DbAlterOp dco_decode_db_alter_op(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return DbAlterOp(
+      kind: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      column: dco_decode_opt_box_autoadd_db_column_def(arr[2]),
+      to: dco_decode_String(arr[3]),
+      columns: dco_decode_list_String(arr[4]),
+    );
+  }
+
+  @protected
+  DbCell dco_decode_db_cell(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return DbCell(
+      column: dco_decode_String(arr[0]),
+      kind: dco_decode_String(arr[1]),
+      text: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  DbColumn dco_decode_db_column(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return DbColumn(
+      name: dco_decode_String(arr[0]),
+      dataType: dco_decode_String(arr[1]),
+      nullable: dco_decode_bool(arr[2]),
+      defaultValue: dco_decode_opt_String(arr[3]),
+      primaryKey: dco_decode_bool(arr[4]),
+      autoIncrement: dco_decode_bool(arr[5]),
+      extra: dco_decode_String(arr[6]),
+      comment: dco_decode_String(arr[7]),
+    );
+  }
+
+  @protected
+  DbColumnDef dco_decode_db_column_def(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return DbColumnDef(
+      name: dco_decode_String(arr[0]),
+      dataType: dco_decode_String(arr[1]),
+      nullable: dco_decode_bool(arr[2]),
+      defaultValue: dco_decode_opt_String(arr[3]),
+      autoIncrement: dco_decode_bool(arr[4]),
+      comment: dco_decode_opt_String(arr[5]),
+    );
+  }
+
+  @protected
+  DbDatabase dco_decode_db_database(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return DbDatabase(
+      name: dco_decode_String(arr[0]),
+      size: dco_decode_opt_box_autoadd_u_64(arr[1]),
+    );
+  }
+
+  @protected
+  DbDocumentChange dco_decode_db_document_change(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return DbDocumentChange(
+      kind: dco_decode_String(arr[0]),
+      id: dco_decode_String(arr[1]),
+      document: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  DbFailure dco_decode_db_failure(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return DbFailure(
+      kind: dco_decode_String(arr[0]),
+      message: dco_decode_String(arr[1]),
+      code: dco_decode_String(arr[2]),
+      position: dco_decode_opt_box_autoadd_u_32(arr[3]),
+      expectedKey: dco_decode_String(arr[4]),
+      seenKey: dco_decode_String(arr[5]),
+    );
+  }
+
+  @protected
+  DbForeignKey dco_decode_db_foreign_key(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return DbForeignKey(
+      name: dco_decode_String(arr[0]),
+      columns: dco_decode_list_String(arr[1]),
+      references: dco_decode_db_table_ref(arr[2]),
+      referencedColumns: dco_decode_list_String(arr[3]),
+      onUpdate: dco_decode_String(arr[4]),
+      onDelete: dco_decode_String(arr[5]),
+    );
+  }
+
+  @protected
+  DbForeignKeyDef dco_decode_db_foreign_key_def(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return DbForeignKeyDef(
+      name: dco_decode_String(arr[0]),
+      columns: dco_decode_list_String(arr[1]),
+      references: dco_decode_db_table_ref(arr[2]),
+      referencedColumns: dco_decode_list_String(arr[3]),
+      onDelete: dco_decode_String(arr[4]),
+      onUpdate: dco_decode_String(arr[5]),
+    );
+  }
+
+  @protected
+  DbGrantTarget dco_decode_db_grant_target(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return DbGrantTarget(
+      kind: dco_decode_String(arr[0]),
+      database: dco_decode_String(arr[1]),
+      schema: dco_decode_String(arr[2]),
+      table: dco_decode_String(arr[3]),
+    );
+  }
+
+  @protected
+  DbGrid dco_decode_db_grid(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return DbGrid(
+      columns: dco_decode_list_db_grid_column(arr[0]),
+      rows: dco_decode_list_list_opt_String(arr[1]),
+      totalEstimate: dco_decode_opt_box_autoadd_i_64(arr[2]),
+      truncated: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
+  DbGridColumn dco_decode_db_grid_column(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return DbGridColumn(
+      name: dco_decode_String(arr[0]),
+      dataType: dco_decode_String(arr[1]),
+      primaryKey: dco_decode_bool(arr[2]),
+    );
+  }
+
+  @protected
+  DbIndex dco_decode_db_index(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return DbIndex(
+      name: dco_decode_String(arr[0]),
+      columns: dco_decode_list_String(arr[1]),
+      unique: dco_decode_bool(arr[2]),
+      primary: dco_decode_bool(arr[3]),
+      definition: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
+  DbIndexDef dco_decode_db_index_def(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return DbIndexDef(
+      name: dco_decode_String(arr[0]),
+      columns: dco_decode_list_String(arr[1]),
+      unique: dco_decode_bool(arr[2]),
+    );
+  }
+
+  @protected
+  DbOutcome dco_decode_db_outcome(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return DbOutcome(
+      statement: dco_decode_String(arr[0]),
+      grid: dco_decode_opt_box_autoadd_db_grid(arr[1]),
+      documents: dco_decode_list_String(arr[2]),
+      affected: dco_decode_opt_box_autoadd_u_64(arr[3]),
+      message: dco_decode_String(arr[4]),
+      durationMs: dco_decode_u_64(arr[5]),
+    );
+  }
+
+  @protected
+  DbRowChange dco_decode_db_row_change(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return DbRowChange(
+      kind: dco_decode_String(arr[0]),
+      key: dco_decode_list_db_cell(arr[1]),
+      values: dco_decode_list_db_cell(arr[2]),
+    );
+  }
+
+  @protected
+  DbServer dco_decode_db_server(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return DbServer(
+      kind: dco_decode_String(arr[0]),
+      version: dco_decode_String(arr[1]),
+      defaultDatabase: dco_decode_String(arr[2]),
+      hasSchemas: dco_decode_bool(arr[3]),
+      privileges: dco_decode_list_String(arr[4]),
+      tunnel: dco_decode_bool(arr[5]),
+    );
+  }
+
+  @protected
+  DbStatement dco_decode_db_statement(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return DbStatement(
+      text: dco_decode_String(arr[0]),
+      database: dco_decode_String(arr[1]),
+      transactional: dco_decode_bool(arr[2]),
+    );
+  }
+
+  @protected
+  DbTable dco_decode_db_table(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return DbTable(
+      name: dco_decode_String(arr[0]),
+      kind: dco_decode_String(arr[1]),
+      rows: dco_decode_opt_box_autoadd_i_64(arr[2]),
+      size: dco_decode_opt_box_autoadd_u_64(arr[3]),
+      comment: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
+  DbTableRef dco_decode_db_table_ref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return DbTableRef(
+      database: dco_decode_String(arr[0]),
+      schema: dco_decode_opt_String(arr[1]),
+      name: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  DbUser dco_decode_db_user(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return DbUser(
+      name: dco_decode_String(arr[0]),
+      host: dco_decode_String(arr[1]),
+      database: dco_decode_String(arr[2]),
+      roles: dco_decode_list_String(arr[3]),
+      canLogin: dco_decode_bool(arr[4]),
+      superuser: dco_decode_bool(arr[5]),
+    );
+  }
+
+  @protected
+  DbUserRef dco_decode_db_user_ref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return DbUserRef(
+      name: dco_decode_String(arr[0]),
+      host: dco_decode_String(arr[1]),
+      database: dco_decode_String(arr[2]),
     );
   }
 
@@ -1611,6 +3440,90 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<DbAlterOp> dco_decode_list_db_alter_op(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_alter_op).toList();
+  }
+
+  @protected
+  List<DbCell> dco_decode_list_db_cell(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_cell).toList();
+  }
+
+  @protected
+  List<DbColumn> dco_decode_list_db_column(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_column).toList();
+  }
+
+  @protected
+  List<DbColumnDef> dco_decode_list_db_column_def(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_column_def).toList();
+  }
+
+  @protected
+  List<DbDatabase> dco_decode_list_db_database(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_database).toList();
+  }
+
+  @protected
+  List<DbDocumentChange> dco_decode_list_db_document_change(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_document_change).toList();
+  }
+
+  @protected
+  List<DbForeignKey> dco_decode_list_db_foreign_key(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_foreign_key).toList();
+  }
+
+  @protected
+  List<DbGridColumn> dco_decode_list_db_grid_column(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_grid_column).toList();
+  }
+
+  @protected
+  List<DbIndex> dco_decode_list_db_index(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_index).toList();
+  }
+
+  @protected
+  List<DbOutcome> dco_decode_list_db_outcome(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_outcome).toList();
+  }
+
+  @protected
+  List<DbRowChange> dco_decode_list_db_row_change(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_row_change).toList();
+  }
+
+  @protected
+  List<DbStatement> dco_decode_list_db_statement(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_statement).toList();
+  }
+
+  @protected
+  List<DbTable> dco_decode_list_db_table(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_table).toList();
+  }
+
+  @protected
+  List<DbUser> dco_decode_list_db_user(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_db_user).toList();
+  }
+
+  @protected
   List<DeviceInfo> dco_decode_list_device_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_device_info).toList();
@@ -1632,6 +3545,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<HistoryPoint> dco_decode_list_history_point(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_history_point).toList();
+  }
+
+  @protected
+  List<List<String?>> dco_decode_list_list_opt_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_list_opt_String).toList();
+  }
+
+  @protected
+  List<String?> dco_decode_list_opt_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_opt_String).toList();
   }
 
   @protected
@@ -1662,6 +3587,48 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AlertView? dco_decode_opt_box_autoadd_alert_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_alert_view(raw);
+  }
+
+  @protected
+  DbColumnDef? dco_decode_opt_box_autoadd_db_column_def(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_db_column_def(raw);
+  }
+
+  @protected
+  DbForeignKeyDef? dco_decode_opt_box_autoadd_db_foreign_key_def(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_db_foreign_key_def(raw);
+  }
+
+  @protected
+  DbGrantTarget? dco_decode_opt_box_autoadd_db_grant_target(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_db_grant_target(raw);
+  }
+
+  @protected
+  DbGrid? dco_decode_opt_box_autoadd_db_grid(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_db_grid(raw);
+  }
+
+  @protected
+  DbIndexDef? dco_decode_opt_box_autoadd_db_index_def(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_db_index_def(raw);
+  }
+
+  @protected
+  DbTableRef? dco_decode_opt_box_autoadd_db_table_ref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_db_table_ref(raw);
+  }
+
+  @protected
+  DbUserRef? dco_decode_opt_box_autoadd_db_user_ref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_db_user_ref(raw);
   }
 
   @protected
@@ -1925,6 +3892,60 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DbAdmin sse_decode_box_autoadd_db_admin(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_db_admin(deserializer));
+  }
+
+  @protected
+  DbColumnDef sse_decode_box_autoadd_db_column_def(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_db_column_def(deserializer));
+  }
+
+  @protected
+  DbForeignKeyDef sse_decode_box_autoadd_db_foreign_key_def(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_db_foreign_key_def(deserializer));
+  }
+
+  @protected
+  DbGrantTarget sse_decode_box_autoadd_db_grant_target(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_db_grant_target(deserializer));
+  }
+
+  @protected
+  DbGrid sse_decode_box_autoadd_db_grid(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_db_grid(deserializer));
+  }
+
+  @protected
+  DbIndexDef sse_decode_box_autoadd_db_index_def(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_db_index_def(deserializer));
+  }
+
+  @protected
+  DbTableRef sse_decode_box_autoadd_db_table_ref(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_db_table_ref(deserializer));
+  }
+
+  @protected
+  DbUserRef sse_decode_box_autoadd_db_user_ref(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_db_user_ref(deserializer));
+  }
+
+  @protected
   double sse_decode_box_autoadd_f_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_f_32(deserializer));
@@ -1999,6 +4020,370 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       hasSecret: var_hasSecret,
       watched: var_watched,
     );
+  }
+
+  @protected
+  DbAdmin sse_decode_db_admin(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_action = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_table = sse_decode_opt_box_autoadd_db_table_ref(deserializer);
+    var var_to = sse_decode_String(deserializer);
+    var var_columns = sse_decode_list_db_column_def(deserializer);
+    var var_primaryKey = sse_decode_list_String(deserializer);
+    var var_operations = sse_decode_list_db_alter_op(deserializer);
+    var var_index = sse_decode_opt_box_autoadd_db_index_def(deserializer);
+    var var_foreignKey = sse_decode_opt_box_autoadd_db_foreign_key_def(
+      deserializer,
+    );
+    var var_user = sse_decode_opt_box_autoadd_db_user_ref(deserializer);
+    var var_password = sse_decode_String(deserializer);
+    var var_privileges = sse_decode_list_String(deserializer);
+    var var_on_ = sse_decode_opt_box_autoadd_db_grant_target(deserializer);
+    return DbAdmin(
+      action: var_action,
+      name: var_name,
+      table: var_table,
+      to: var_to,
+      columns: var_columns,
+      primaryKey: var_primaryKey,
+      operations: var_operations,
+      index: var_index,
+      foreignKey: var_foreignKey,
+      user: var_user,
+      password: var_password,
+      privileges: var_privileges,
+      on_: var_on_,
+    );
+  }
+
+  @protected
+  DbAlterOp sse_decode_db_alter_op(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_column = sse_decode_opt_box_autoadd_db_column_def(deserializer);
+    var var_to = sse_decode_String(deserializer);
+    var var_columns = sse_decode_list_String(deserializer);
+    return DbAlterOp(
+      kind: var_kind,
+      name: var_name,
+      column: var_column,
+      to: var_to,
+      columns: var_columns,
+    );
+  }
+
+  @protected
+  DbCell sse_decode_db_cell(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_column = sse_decode_String(deserializer);
+    var var_kind = sse_decode_String(deserializer);
+    var var_text = sse_decode_String(deserializer);
+    return DbCell(column: var_column, kind: var_kind, text: var_text);
+  }
+
+  @protected
+  DbColumn sse_decode_db_column(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_dataType = sse_decode_String(deserializer);
+    var var_nullable = sse_decode_bool(deserializer);
+    var var_defaultValue = sse_decode_opt_String(deserializer);
+    var var_primaryKey = sse_decode_bool(deserializer);
+    var var_autoIncrement = sse_decode_bool(deserializer);
+    var var_extra = sse_decode_String(deserializer);
+    var var_comment = sse_decode_String(deserializer);
+    return DbColumn(
+      name: var_name,
+      dataType: var_dataType,
+      nullable: var_nullable,
+      defaultValue: var_defaultValue,
+      primaryKey: var_primaryKey,
+      autoIncrement: var_autoIncrement,
+      extra: var_extra,
+      comment: var_comment,
+    );
+  }
+
+  @protected
+  DbColumnDef sse_decode_db_column_def(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_dataType = sse_decode_String(deserializer);
+    var var_nullable = sse_decode_bool(deserializer);
+    var var_defaultValue = sse_decode_opt_String(deserializer);
+    var var_autoIncrement = sse_decode_bool(deserializer);
+    var var_comment = sse_decode_opt_String(deserializer);
+    return DbColumnDef(
+      name: var_name,
+      dataType: var_dataType,
+      nullable: var_nullable,
+      defaultValue: var_defaultValue,
+      autoIncrement: var_autoIncrement,
+      comment: var_comment,
+    );
+  }
+
+  @protected
+  DbDatabase sse_decode_db_database(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_size = sse_decode_opt_box_autoadd_u_64(deserializer);
+    return DbDatabase(name: var_name, size: var_size);
+  }
+
+  @protected
+  DbDocumentChange sse_decode_db_document_change(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_id = sse_decode_String(deserializer);
+    var var_document = sse_decode_String(deserializer);
+    return DbDocumentChange(kind: var_kind, id: var_id, document: var_document);
+  }
+
+  @protected
+  DbFailure sse_decode_db_failure(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_message = sse_decode_String(deserializer);
+    var var_code = sse_decode_String(deserializer);
+    var var_position = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_expectedKey = sse_decode_String(deserializer);
+    var var_seenKey = sse_decode_String(deserializer);
+    return DbFailure(
+      kind: var_kind,
+      message: var_message,
+      code: var_code,
+      position: var_position,
+      expectedKey: var_expectedKey,
+      seenKey: var_seenKey,
+    );
+  }
+
+  @protected
+  DbForeignKey sse_decode_db_foreign_key(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_columns = sse_decode_list_String(deserializer);
+    var var_references = sse_decode_db_table_ref(deserializer);
+    var var_referencedColumns = sse_decode_list_String(deserializer);
+    var var_onUpdate = sse_decode_String(deserializer);
+    var var_onDelete = sse_decode_String(deserializer);
+    return DbForeignKey(
+      name: var_name,
+      columns: var_columns,
+      references: var_references,
+      referencedColumns: var_referencedColumns,
+      onUpdate: var_onUpdate,
+      onDelete: var_onDelete,
+    );
+  }
+
+  @protected
+  DbForeignKeyDef sse_decode_db_foreign_key_def(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_columns = sse_decode_list_String(deserializer);
+    var var_references = sse_decode_db_table_ref(deserializer);
+    var var_referencedColumns = sse_decode_list_String(deserializer);
+    var var_onDelete = sse_decode_String(deserializer);
+    var var_onUpdate = sse_decode_String(deserializer);
+    return DbForeignKeyDef(
+      name: var_name,
+      columns: var_columns,
+      references: var_references,
+      referencedColumns: var_referencedColumns,
+      onDelete: var_onDelete,
+      onUpdate: var_onUpdate,
+    );
+  }
+
+  @protected
+  DbGrantTarget sse_decode_db_grant_target(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_database = sse_decode_String(deserializer);
+    var var_schema = sse_decode_String(deserializer);
+    var var_table = sse_decode_String(deserializer);
+    return DbGrantTarget(
+      kind: var_kind,
+      database: var_database,
+      schema: var_schema,
+      table: var_table,
+    );
+  }
+
+  @protected
+  DbGrid sse_decode_db_grid(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_columns = sse_decode_list_db_grid_column(deserializer);
+    var var_rows = sse_decode_list_list_opt_String(deserializer);
+    var var_totalEstimate = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_truncated = sse_decode_bool(deserializer);
+    return DbGrid(
+      columns: var_columns,
+      rows: var_rows,
+      totalEstimate: var_totalEstimate,
+      truncated: var_truncated,
+    );
+  }
+
+  @protected
+  DbGridColumn sse_decode_db_grid_column(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_dataType = sse_decode_String(deserializer);
+    var var_primaryKey = sse_decode_bool(deserializer);
+    return DbGridColumn(
+      name: var_name,
+      dataType: var_dataType,
+      primaryKey: var_primaryKey,
+    );
+  }
+
+  @protected
+  DbIndex sse_decode_db_index(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_columns = sse_decode_list_String(deserializer);
+    var var_unique = sse_decode_bool(deserializer);
+    var var_primary = sse_decode_bool(deserializer);
+    var var_definition = sse_decode_String(deserializer);
+    return DbIndex(
+      name: var_name,
+      columns: var_columns,
+      unique: var_unique,
+      primary: var_primary,
+      definition: var_definition,
+    );
+  }
+
+  @protected
+  DbIndexDef sse_decode_db_index_def(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_columns = sse_decode_list_String(deserializer);
+    var var_unique = sse_decode_bool(deserializer);
+    return DbIndexDef(name: var_name, columns: var_columns, unique: var_unique);
+  }
+
+  @protected
+  DbOutcome sse_decode_db_outcome(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_statement = sse_decode_String(deserializer);
+    var var_grid = sse_decode_opt_box_autoadd_db_grid(deserializer);
+    var var_documents = sse_decode_list_String(deserializer);
+    var var_affected = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_message = sse_decode_String(deserializer);
+    var var_durationMs = sse_decode_u_64(deserializer);
+    return DbOutcome(
+      statement: var_statement,
+      grid: var_grid,
+      documents: var_documents,
+      affected: var_affected,
+      message: var_message,
+      durationMs: var_durationMs,
+    );
+  }
+
+  @protected
+  DbRowChange sse_decode_db_row_change(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_key = sse_decode_list_db_cell(deserializer);
+    var var_values = sse_decode_list_db_cell(deserializer);
+    return DbRowChange(kind: var_kind, key: var_key, values: var_values);
+  }
+
+  @protected
+  DbServer sse_decode_db_server(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_version = sse_decode_String(deserializer);
+    var var_defaultDatabase = sse_decode_String(deserializer);
+    var var_hasSchemas = sse_decode_bool(deserializer);
+    var var_privileges = sse_decode_list_String(deserializer);
+    var var_tunnel = sse_decode_bool(deserializer);
+    return DbServer(
+      kind: var_kind,
+      version: var_version,
+      defaultDatabase: var_defaultDatabase,
+      hasSchemas: var_hasSchemas,
+      privileges: var_privileges,
+      tunnel: var_tunnel,
+    );
+  }
+
+  @protected
+  DbStatement sse_decode_db_statement(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_text = sse_decode_String(deserializer);
+    var var_database = sse_decode_String(deserializer);
+    var var_transactional = sse_decode_bool(deserializer);
+    return DbStatement(
+      text: var_text,
+      database: var_database,
+      transactional: var_transactional,
+    );
+  }
+
+  @protected
+  DbTable sse_decode_db_table(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_kind = sse_decode_String(deserializer);
+    var var_rows = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_size = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_comment = sse_decode_String(deserializer);
+    return DbTable(
+      name: var_name,
+      kind: var_kind,
+      rows: var_rows,
+      size: var_size,
+      comment: var_comment,
+    );
+  }
+
+  @protected
+  DbTableRef sse_decode_db_table_ref(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_database = sse_decode_String(deserializer);
+    var var_schema = sse_decode_opt_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    return DbTableRef(
+      database: var_database,
+      schema: var_schema,
+      name: var_name,
+    );
+  }
+
+  @protected
+  DbUser sse_decode_db_user(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_host = sse_decode_String(deserializer);
+    var var_database = sse_decode_String(deserializer);
+    var var_roles = sse_decode_list_String(deserializer);
+    var var_canLogin = sse_decode_bool(deserializer);
+    var var_superuser = sse_decode_bool(deserializer);
+    return DbUser(
+      name: var_name,
+      host: var_host,
+      database: var_database,
+      roles: var_roles,
+      canLogin: var_canLogin,
+      superuser: var_superuser,
+    );
+  }
+
+  @protected
+  DbUserRef sse_decode_db_user_ref(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_host = sse_decode_String(deserializer);
+    var var_database = sse_decode_String(deserializer);
+    return DbUserRef(name: var_name, host: var_host, database: var_database);
   }
 
   @protected
@@ -2154,6 +4539,184 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<DbAlterOp> sse_decode_list_db_alter_op(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbAlterOp>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_alter_op(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbCell> sse_decode_list_db_cell(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbCell>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_cell(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbColumn> sse_decode_list_db_column(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbColumn>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_column(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbColumnDef> sse_decode_list_db_column_def(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbColumnDef>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_column_def(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbDatabase> sse_decode_list_db_database(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbDatabase>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_database(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbDocumentChange> sse_decode_list_db_document_change(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbDocumentChange>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_document_change(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbForeignKey> sse_decode_list_db_foreign_key(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbForeignKey>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_foreign_key(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbGridColumn> sse_decode_list_db_grid_column(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbGridColumn>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_grid_column(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbIndex> sse_decode_list_db_index(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbIndex>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_index(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbOutcome> sse_decode_list_db_outcome(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbOutcome>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_outcome(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbRowChange> sse_decode_list_db_row_change(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbRowChange>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_row_change(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbStatement> sse_decode_list_db_statement(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbStatement>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_statement(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbTable> sse_decode_list_db_table(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbTable>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_table(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DbUser> sse_decode_list_db_user(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DbUser>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_db_user(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<DeviceInfo> sse_decode_list_device_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -2204,6 +4767,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<List<String?>> sse_decode_list_list_opt_String(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <List<String?>>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_list_opt_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<String?> sse_decode_list_opt_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String?>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_opt_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
@@ -2243,6 +4832,95 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_alert_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  DbColumnDef? sse_decode_opt_box_autoadd_db_column_def(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_db_column_def(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  DbForeignKeyDef? sse_decode_opt_box_autoadd_db_foreign_key_def(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_db_foreign_key_def(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  DbGrantTarget? sse_decode_opt_box_autoadd_db_grant_target(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_db_grant_target(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  DbGrid? sse_decode_opt_box_autoadd_db_grid(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_db_grid(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  DbIndexDef? sse_decode_opt_box_autoadd_db_index_def(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_db_index_def(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  DbTableRef? sse_decode_opt_box_autoadd_db_table_ref(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_db_table_ref(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  DbUserRef? sse_decode_opt_box_autoadd_db_user_ref(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_db_user_ref(deserializer));
     } else {
       return null;
     }
@@ -2580,6 +5258,72 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_db_admin(DbAdmin self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_db_admin(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_db_column_def(
+    DbColumnDef self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_db_column_def(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_db_foreign_key_def(
+    DbForeignKeyDef self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_db_foreign_key_def(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_db_grant_target(
+    DbGrantTarget self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_db_grant_target(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_db_grid(DbGrid self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_db_grid(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_db_index_def(
+    DbIndexDef self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_db_index_def(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_db_table_ref(
+    DbTableRef self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_db_table_ref(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_db_user_ref(
+    DbUserRef self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_db_user_ref(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_32(self, serializer);
@@ -2644,6 +5388,242 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_String(self.tags, serializer);
     sse_encode_bool(self.hasSecret, serializer);
     sse_encode_bool(self.watched, serializer);
+  }
+
+  @protected
+  void sse_encode_db_admin(DbAdmin self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.action, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_opt_box_autoadd_db_table_ref(self.table, serializer);
+    sse_encode_String(self.to, serializer);
+    sse_encode_list_db_column_def(self.columns, serializer);
+    sse_encode_list_String(self.primaryKey, serializer);
+    sse_encode_list_db_alter_op(self.operations, serializer);
+    sse_encode_opt_box_autoadd_db_index_def(self.index, serializer);
+    sse_encode_opt_box_autoadd_db_foreign_key_def(self.foreignKey, serializer);
+    sse_encode_opt_box_autoadd_db_user_ref(self.user, serializer);
+    sse_encode_String(self.password, serializer);
+    sse_encode_list_String(self.privileges, serializer);
+    sse_encode_opt_box_autoadd_db_grant_target(self.on_, serializer);
+  }
+
+  @protected
+  void sse_encode_db_alter_op(DbAlterOp self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_opt_box_autoadd_db_column_def(self.column, serializer);
+    sse_encode_String(self.to, serializer);
+    sse_encode_list_String(self.columns, serializer);
+  }
+
+  @protected
+  void sse_encode_db_cell(DbCell self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.column, serializer);
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.text, serializer);
+  }
+
+  @protected
+  void sse_encode_db_column(DbColumn self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.dataType, serializer);
+    sse_encode_bool(self.nullable, serializer);
+    sse_encode_opt_String(self.defaultValue, serializer);
+    sse_encode_bool(self.primaryKey, serializer);
+    sse_encode_bool(self.autoIncrement, serializer);
+    sse_encode_String(self.extra, serializer);
+    sse_encode_String(self.comment, serializer);
+  }
+
+  @protected
+  void sse_encode_db_column_def(DbColumnDef self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.dataType, serializer);
+    sse_encode_bool(self.nullable, serializer);
+    sse_encode_opt_String(self.defaultValue, serializer);
+    sse_encode_bool(self.autoIncrement, serializer);
+    sse_encode_opt_String(self.comment, serializer);
+  }
+
+  @protected
+  void sse_encode_db_database(DbDatabase self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.size, serializer);
+  }
+
+  @protected
+  void sse_encode_db_document_change(
+    DbDocumentChange self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.document, serializer);
+  }
+
+  @protected
+  void sse_encode_db_failure(DbFailure self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.message, serializer);
+    sse_encode_String(self.code, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.position, serializer);
+    sse_encode_String(self.expectedKey, serializer);
+    sse_encode_String(self.seenKey, serializer);
+  }
+
+  @protected
+  void sse_encode_db_foreign_key(DbForeignKey self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_list_String(self.columns, serializer);
+    sse_encode_db_table_ref(self.references, serializer);
+    sse_encode_list_String(self.referencedColumns, serializer);
+    sse_encode_String(self.onUpdate, serializer);
+    sse_encode_String(self.onDelete, serializer);
+  }
+
+  @protected
+  void sse_encode_db_foreign_key_def(
+    DbForeignKeyDef self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_list_String(self.columns, serializer);
+    sse_encode_db_table_ref(self.references, serializer);
+    sse_encode_list_String(self.referencedColumns, serializer);
+    sse_encode_String(self.onDelete, serializer);
+    sse_encode_String(self.onUpdate, serializer);
+  }
+
+  @protected
+  void sse_encode_db_grant_target(
+    DbGrantTarget self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.database, serializer);
+    sse_encode_String(self.schema, serializer);
+    sse_encode_String(self.table, serializer);
+  }
+
+  @protected
+  void sse_encode_db_grid(DbGrid self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_db_grid_column(self.columns, serializer);
+    sse_encode_list_list_opt_String(self.rows, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.totalEstimate, serializer);
+    sse_encode_bool(self.truncated, serializer);
+  }
+
+  @protected
+  void sse_encode_db_grid_column(DbGridColumn self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.dataType, serializer);
+    sse_encode_bool(self.primaryKey, serializer);
+  }
+
+  @protected
+  void sse_encode_db_index(DbIndex self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_list_String(self.columns, serializer);
+    sse_encode_bool(self.unique, serializer);
+    sse_encode_bool(self.primary, serializer);
+    sse_encode_String(self.definition, serializer);
+  }
+
+  @protected
+  void sse_encode_db_index_def(DbIndexDef self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_list_String(self.columns, serializer);
+    sse_encode_bool(self.unique, serializer);
+  }
+
+  @protected
+  void sse_encode_db_outcome(DbOutcome self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.statement, serializer);
+    sse_encode_opt_box_autoadd_db_grid(self.grid, serializer);
+    sse_encode_list_String(self.documents, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.affected, serializer);
+    sse_encode_String(self.message, serializer);
+    sse_encode_u_64(self.durationMs, serializer);
+  }
+
+  @protected
+  void sse_encode_db_row_change(DbRowChange self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_list_db_cell(self.key, serializer);
+    sse_encode_list_db_cell(self.values, serializer);
+  }
+
+  @protected
+  void sse_encode_db_server(DbServer self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.version, serializer);
+    sse_encode_String(self.defaultDatabase, serializer);
+    sse_encode_bool(self.hasSchemas, serializer);
+    sse_encode_list_String(self.privileges, serializer);
+    sse_encode_bool(self.tunnel, serializer);
+  }
+
+  @protected
+  void sse_encode_db_statement(DbStatement self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.text, serializer);
+    sse_encode_String(self.database, serializer);
+    sse_encode_bool(self.transactional, serializer);
+  }
+
+  @protected
+  void sse_encode_db_table(DbTable self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.kind, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.rows, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.size, serializer);
+    sse_encode_String(self.comment, serializer);
+  }
+
+  @protected
+  void sse_encode_db_table_ref(DbTableRef self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.database, serializer);
+    sse_encode_opt_String(self.schema, serializer);
+    sse_encode_String(self.name, serializer);
+  }
+
+  @protected
+  void sse_encode_db_user(DbUser self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.host, serializer);
+    sse_encode_String(self.database, serializer);
+    sse_encode_list_String(self.roles, serializer);
+    sse_encode_bool(self.canLogin, serializer);
+    sse_encode_bool(self.superuser, serializer);
+  }
+
+  @protected
+  void sse_encode_db_user_ref(DbUserRef self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.host, serializer);
+    sse_encode_String(self.database, serializer);
   }
 
   @protected
@@ -2750,6 +5730,162 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_db_alter_op(
+    List<DbAlterOp> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_alter_op(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_cell(List<DbCell> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_cell(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_column(
+    List<DbColumn> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_column(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_column_def(
+    List<DbColumnDef> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_column_def(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_database(
+    List<DbDatabase> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_database(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_document_change(
+    List<DbDocumentChange> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_document_change(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_foreign_key(
+    List<DbForeignKey> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_foreign_key(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_grid_column(
+    List<DbGridColumn> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_grid_column(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_index(List<DbIndex> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_index(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_outcome(
+    List<DbOutcome> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_outcome(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_row_change(
+    List<DbRowChange> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_row_change(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_statement(
+    List<DbStatement> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_statement(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_table(List<DbTable> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_table(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_db_user(List<DbUser> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_db_user(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_device_info(
     List<DeviceInfo> self,
     SseSerializer serializer,
@@ -2794,6 +5930,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_history_point(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_list_opt_String(
+    List<List<String?>> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_list_opt_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_opt_String(
+    List<String?> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_opt_String(item, serializer);
     }
   }
 
@@ -2849,6 +6009,97 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_alert_view(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_column_def(
+    DbColumnDef? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_db_column_def(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_foreign_key_def(
+    DbForeignKeyDef? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_db_foreign_key_def(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_grant_target(
+    DbGrantTarget? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_db_grant_target(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_grid(
+    DbGrid? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_db_grid(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_index_def(
+    DbIndexDef? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_db_index_def(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_table_ref(
+    DbTableRef? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_db_table_ref(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_user_ref(
+    DbUserRef? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_db_user_ref(self, serializer);
     }
   }
 

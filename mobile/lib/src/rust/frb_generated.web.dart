@@ -8,6 +8,7 @@
 
 import 'api/alerts.dart';
 import 'api/dashboard.dart';
+import 'api/database.dart';
 import 'api/files.dart';
 import 'api/sync.dart';
 import 'api/terminal.dart';
@@ -50,6 +51,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlertView dco_decode_box_autoadd_alert_view(dynamic raw);
 
   @protected
+  DbAdmin dco_decode_box_autoadd_db_admin(dynamic raw);
+
+  @protected
+  DbColumnDef dco_decode_box_autoadd_db_column_def(dynamic raw);
+
+  @protected
+  DbForeignKeyDef dco_decode_box_autoadd_db_foreign_key_def(dynamic raw);
+
+  @protected
+  DbGrantTarget dco_decode_box_autoadd_db_grant_target(dynamic raw);
+
+  @protected
+  DbGrid dco_decode_box_autoadd_db_grid(dynamic raw);
+
+  @protected
+  DbIndexDef dco_decode_box_autoadd_db_index_def(dynamic raw);
+
+  @protected
+  DbTableRef dco_decode_box_autoadd_db_table_ref(dynamic raw);
+
+  @protected
+  DbUserRef dco_decode_box_autoadd_db_user_ref(dynamic raw);
+
+  @protected
   double dco_decode_box_autoadd_f_32(dynamic raw);
 
   @protected
@@ -72,6 +97,75 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Connection dco_decode_connection(dynamic raw);
+
+  @protected
+  DbAdmin dco_decode_db_admin(dynamic raw);
+
+  @protected
+  DbAlterOp dco_decode_db_alter_op(dynamic raw);
+
+  @protected
+  DbCell dco_decode_db_cell(dynamic raw);
+
+  @protected
+  DbColumn dco_decode_db_column(dynamic raw);
+
+  @protected
+  DbColumnDef dco_decode_db_column_def(dynamic raw);
+
+  @protected
+  DbDatabase dco_decode_db_database(dynamic raw);
+
+  @protected
+  DbDocumentChange dco_decode_db_document_change(dynamic raw);
+
+  @protected
+  DbFailure dco_decode_db_failure(dynamic raw);
+
+  @protected
+  DbForeignKey dco_decode_db_foreign_key(dynamic raw);
+
+  @protected
+  DbForeignKeyDef dco_decode_db_foreign_key_def(dynamic raw);
+
+  @protected
+  DbGrantTarget dco_decode_db_grant_target(dynamic raw);
+
+  @protected
+  DbGrid dco_decode_db_grid(dynamic raw);
+
+  @protected
+  DbGridColumn dco_decode_db_grid_column(dynamic raw);
+
+  @protected
+  DbIndex dco_decode_db_index(dynamic raw);
+
+  @protected
+  DbIndexDef dco_decode_db_index_def(dynamic raw);
+
+  @protected
+  DbOutcome dco_decode_db_outcome(dynamic raw);
+
+  @protected
+  DbRowChange dco_decode_db_row_change(dynamic raw);
+
+  @protected
+  DbServer dco_decode_db_server(dynamic raw);
+
+  @protected
+  DbStatement dco_decode_db_statement(dynamic raw);
+
+  @protected
+  DbTable dco_decode_db_table(dynamic raw);
+
+  @protected
+  DbTableRef dco_decode_db_table_ref(dynamic raw);
+
+  @protected
+  DbUser dco_decode_db_user(dynamic raw);
+
+  @protected
+  DbUserRef dco_decode_db_user_ref(dynamic raw);
 
   @protected
   DeviceInfo dco_decode_device_info(dynamic raw);
@@ -107,6 +201,48 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Connection> dco_decode_list_connection(dynamic raw);
 
   @protected
+  List<DbAlterOp> dco_decode_list_db_alter_op(dynamic raw);
+
+  @protected
+  List<DbCell> dco_decode_list_db_cell(dynamic raw);
+
+  @protected
+  List<DbColumn> dco_decode_list_db_column(dynamic raw);
+
+  @protected
+  List<DbColumnDef> dco_decode_list_db_column_def(dynamic raw);
+
+  @protected
+  List<DbDatabase> dco_decode_list_db_database(dynamic raw);
+
+  @protected
+  List<DbDocumentChange> dco_decode_list_db_document_change(dynamic raw);
+
+  @protected
+  List<DbForeignKey> dco_decode_list_db_foreign_key(dynamic raw);
+
+  @protected
+  List<DbGridColumn> dco_decode_list_db_grid_column(dynamic raw);
+
+  @protected
+  List<DbIndex> dco_decode_list_db_index(dynamic raw);
+
+  @protected
+  List<DbOutcome> dco_decode_list_db_outcome(dynamic raw);
+
+  @protected
+  List<DbRowChange> dco_decode_list_db_row_change(dynamic raw);
+
+  @protected
+  List<DbStatement> dco_decode_list_db_statement(dynamic raw);
+
+  @protected
+  List<DbTable> dco_decode_list_db_table(dynamic raw);
+
+  @protected
+  List<DbUser> dco_decode_list_db_user(dynamic raw);
+
+  @protected
   List<DeviceInfo> dco_decode_list_device_info(dynamic raw);
 
   @protected
@@ -117,6 +253,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HistoryPoint> dco_decode_list_history_point(dynamic raw);
+
+  @protected
+  List<List<String?>> dco_decode_list_list_opt_String(dynamic raw);
+
+  @protected
+  List<String?> dco_decode_list_opt_String(dynamic raw);
 
   @protected
   Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
@@ -132,6 +274,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlertView? dco_decode_opt_box_autoadd_alert_view(dynamic raw);
+
+  @protected
+  DbColumnDef? dco_decode_opt_box_autoadd_db_column_def(dynamic raw);
+
+  @protected
+  DbForeignKeyDef? dco_decode_opt_box_autoadd_db_foreign_key_def(dynamic raw);
+
+  @protected
+  DbGrantTarget? dco_decode_opt_box_autoadd_db_grant_target(dynamic raw);
+
+  @protected
+  DbGrid? dco_decode_opt_box_autoadd_db_grid(dynamic raw);
+
+  @protected
+  DbIndexDef? dco_decode_opt_box_autoadd_db_index_def(dynamic raw);
+
+  @protected
+  DbTableRef? dco_decode_opt_box_autoadd_db_table_ref(dynamic raw);
+
+  @protected
+  DbUserRef? dco_decode_opt_box_autoadd_db_user_ref(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
@@ -216,6 +379,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlertView sse_decode_box_autoadd_alert_view(SseDeserializer deserializer);
 
   @protected
+  DbAdmin sse_decode_box_autoadd_db_admin(SseDeserializer deserializer);
+
+  @protected
+  DbColumnDef sse_decode_box_autoadd_db_column_def(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DbForeignKeyDef sse_decode_box_autoadd_db_foreign_key_def(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DbGrantTarget sse_decode_box_autoadd_db_grant_target(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DbGrid sse_decode_box_autoadd_db_grid(SseDeserializer deserializer);
+
+  @protected
+  DbIndexDef sse_decode_box_autoadd_db_index_def(SseDeserializer deserializer);
+
+  @protected
+  DbTableRef sse_decode_box_autoadd_db_table_ref(SseDeserializer deserializer);
+
+  @protected
+  DbUserRef sse_decode_box_autoadd_db_user_ref(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
@@ -238,6 +431,75 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Connection sse_decode_connection(SseDeserializer deserializer);
+
+  @protected
+  DbAdmin sse_decode_db_admin(SseDeserializer deserializer);
+
+  @protected
+  DbAlterOp sse_decode_db_alter_op(SseDeserializer deserializer);
+
+  @protected
+  DbCell sse_decode_db_cell(SseDeserializer deserializer);
+
+  @protected
+  DbColumn sse_decode_db_column(SseDeserializer deserializer);
+
+  @protected
+  DbColumnDef sse_decode_db_column_def(SseDeserializer deserializer);
+
+  @protected
+  DbDatabase sse_decode_db_database(SseDeserializer deserializer);
+
+  @protected
+  DbDocumentChange sse_decode_db_document_change(SseDeserializer deserializer);
+
+  @protected
+  DbFailure sse_decode_db_failure(SseDeserializer deserializer);
+
+  @protected
+  DbForeignKey sse_decode_db_foreign_key(SseDeserializer deserializer);
+
+  @protected
+  DbForeignKeyDef sse_decode_db_foreign_key_def(SseDeserializer deserializer);
+
+  @protected
+  DbGrantTarget sse_decode_db_grant_target(SseDeserializer deserializer);
+
+  @protected
+  DbGrid sse_decode_db_grid(SseDeserializer deserializer);
+
+  @protected
+  DbGridColumn sse_decode_db_grid_column(SseDeserializer deserializer);
+
+  @protected
+  DbIndex sse_decode_db_index(SseDeserializer deserializer);
+
+  @protected
+  DbIndexDef sse_decode_db_index_def(SseDeserializer deserializer);
+
+  @protected
+  DbOutcome sse_decode_db_outcome(SseDeserializer deserializer);
+
+  @protected
+  DbRowChange sse_decode_db_row_change(SseDeserializer deserializer);
+
+  @protected
+  DbServer sse_decode_db_server(SseDeserializer deserializer);
+
+  @protected
+  DbStatement sse_decode_db_statement(SseDeserializer deserializer);
+
+  @protected
+  DbTable sse_decode_db_table(SseDeserializer deserializer);
+
+  @protected
+  DbTableRef sse_decode_db_table_ref(SseDeserializer deserializer);
+
+  @protected
+  DbUser sse_decode_db_user(SseDeserializer deserializer);
+
+  @protected
+  DbUserRef sse_decode_db_user_ref(SseDeserializer deserializer);
 
   @protected
   DeviceInfo sse_decode_device_info(SseDeserializer deserializer);
@@ -273,6 +535,54 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Connection> sse_decode_list_connection(SseDeserializer deserializer);
 
   @protected
+  List<DbAlterOp> sse_decode_list_db_alter_op(SseDeserializer deserializer);
+
+  @protected
+  List<DbCell> sse_decode_list_db_cell(SseDeserializer deserializer);
+
+  @protected
+  List<DbColumn> sse_decode_list_db_column(SseDeserializer deserializer);
+
+  @protected
+  List<DbColumnDef> sse_decode_list_db_column_def(SseDeserializer deserializer);
+
+  @protected
+  List<DbDatabase> sse_decode_list_db_database(SseDeserializer deserializer);
+
+  @protected
+  List<DbDocumentChange> sse_decode_list_db_document_change(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<DbForeignKey> sse_decode_list_db_foreign_key(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<DbGridColumn> sse_decode_list_db_grid_column(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<DbIndex> sse_decode_list_db_index(SseDeserializer deserializer);
+
+  @protected
+  List<DbOutcome> sse_decode_list_db_outcome(SseDeserializer deserializer);
+
+  @protected
+  List<DbRowChange> sse_decode_list_db_row_change(SseDeserializer deserializer);
+
+  @protected
+  List<DbStatement> sse_decode_list_db_statement(SseDeserializer deserializer);
+
+  @protected
+  List<DbTable> sse_decode_list_db_table(SseDeserializer deserializer);
+
+  @protected
+  List<DbUser> sse_decode_list_db_user(SseDeserializer deserializer);
+
+  @protected
   List<DeviceInfo> sse_decode_list_device_info(SseDeserializer deserializer);
 
   @protected
@@ -285,6 +595,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<HistoryPoint> sse_decode_list_history_point(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<List<String?>> sse_decode_list_list_opt_String(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<String?> sse_decode_list_opt_String(SseDeserializer deserializer);
 
   @protected
   Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
@@ -300,6 +618,39 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlertView? sse_decode_opt_box_autoadd_alert_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DbColumnDef? sse_decode_opt_box_autoadd_db_column_def(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DbForeignKeyDef? sse_decode_opt_box_autoadd_db_foreign_key_def(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DbGrantTarget? sse_decode_opt_box_autoadd_db_grant_target(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DbGrid? sse_decode_opt_box_autoadd_db_grid(SseDeserializer deserializer);
+
+  @protected
+  DbIndexDef? sse_decode_opt_box_autoadd_db_index_def(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DbTableRef? sse_decode_opt_box_autoadd_db_table_ref(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DbUserRef? sse_decode_opt_box_autoadd_db_user_ref(
     SseDeserializer deserializer,
   );
 
@@ -399,6 +750,48 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_db_admin(DbAdmin self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_db_column_def(
+    DbColumnDef self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_db_foreign_key_def(
+    DbForeignKeyDef self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_db_grant_target(
+    DbGrantTarget self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_db_grid(DbGrid self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_db_index_def(
+    DbIndexDef self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_db_table_ref(
+    DbTableRef self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_db_user_ref(
+    DbUserRef self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
 
   @protected
@@ -427,6 +820,81 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_connection(Connection self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_admin(DbAdmin self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_alter_op(DbAlterOp self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_cell(DbCell self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_column(DbColumn self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_column_def(DbColumnDef self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_database(DbDatabase self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_document_change(
+    DbDocumentChange self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_db_failure(DbFailure self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_foreign_key(DbForeignKey self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_foreign_key_def(
+    DbForeignKeyDef self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_db_grant_target(DbGrantTarget self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_grid(DbGrid self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_grid_column(DbGridColumn self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_index(DbIndex self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_index_def(DbIndexDef self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_outcome(DbOutcome self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_row_change(DbRowChange self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_server(DbServer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_statement(DbStatement self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_table(DbTable self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_table_ref(DbTableRef self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_user(DbUser self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_db_user_ref(DbUserRef self, SseSerializer serializer);
 
   @protected
   void sse_encode_device_info(DeviceInfo self, SseSerializer serializer);
@@ -465,6 +933,75 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_db_alter_op(
+    List<DbAlterOp> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_db_cell(List<DbCell> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_db_column(List<DbColumn> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_db_column_def(
+    List<DbColumnDef> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_db_database(
+    List<DbDatabase> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_db_document_change(
+    List<DbDocumentChange> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_db_foreign_key(
+    List<DbForeignKey> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_db_grid_column(
+    List<DbGridColumn> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_db_index(List<DbIndex> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_db_outcome(
+    List<DbOutcome> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_db_row_change(
+    List<DbRowChange> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_db_statement(
+    List<DbStatement> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_db_table(List<DbTable> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_db_user(List<DbUser> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_device_info(
     List<DeviceInfo> self,
     SseSerializer serializer,
@@ -489,6 +1026,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_list_opt_String(
+    List<List<String?>> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_opt_String(List<String?> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_f_64_strict(
     Float64List self,
     SseSerializer serializer,
@@ -509,6 +1055,48 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_alert_view(
     AlertView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_column_def(
+    DbColumnDef? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_foreign_key_def(
+    DbForeignKeyDef? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_grant_target(
+    DbGrantTarget? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_grid(
+    DbGrid? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_index_def(
+    DbIndexDef? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_table_ref(
+    DbTableRef? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_db_user_ref(
+    DbUserRef? self,
     SseSerializer serializer,
   );
 
