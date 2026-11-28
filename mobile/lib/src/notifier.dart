@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../l10n/app_localizations.dart';
+import 'alert_text.dart';
 import 'alerts_store.dart';
 
 abstract class Notifier {
@@ -122,10 +123,8 @@ class LocalNotifier implements Notifier {
       _ => (info, text.channelInfo, Importance.low, Priority.low),
     };
     final word = levelWord(level, text);
-    final title = alert.title.isNotEmpty
-        ? alert.title
-        : [alert.server, word].where((part) => part.isNotEmpty).join(' · ');
-    final body = [word, alert.body].where((part) => part.isNotEmpty).join(' · ');
+    final title = alertTitle(alert).isNotEmpty ? alertTitle(alert) : word;
+    final body = [word, alertBody(alert, text)].where((part) => part.isNotEmpty).join(' · ');
     await _plugin.show(
       id: alert.id.hashCode & 0x7fffffff,
       title: title,

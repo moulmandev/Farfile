@@ -7,10 +7,12 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge.dart'
     show AnyhowException;
 
 import 'rust/api/alerts.dart' as alerts;
+import 'rust/api/dashboard.dart' as dashboard;
 import 'rust/api/sync.dart' as sync;
 import 'rust/frb_generated.dart';
 
 export 'rust/api/alerts.dart' show AlertView, PushTarget;
+export 'rust/api/dashboard.dart' show DiskFigure, Figure, ServerReading;
 export 'rust/api/sync.dart'
     show Connection, DeviceInfo, PairingInfo, SyncReport;
 
@@ -48,6 +50,21 @@ abstract class Bridge {
     required String title,
     required String body,
   });
+
+  /// Reads a watched server over SSH. Failures to reach it come back in
+  /// the reading ([ServerReading.state] `error`).
+  Future<dashboard.ServerReading> readServer(String code, String dataDir, String id);
+
+  /// Trusts the key a server now shows, after the user saw both.
+  Future<void> trustHostKey({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String fingerprint,
+  });
+
+  /// Closes the SSH sessions of the dashboard.
+  Future<void> closeDashboard();
 }
 
 /// The real thing. [ensureRust] must have run in the isolate first.
@@ -104,6 +121,26 @@ class RustBridge implements Bridge {
     title: title,
     body: body,
   );
+
+  @override
+  Future<dashboard.ServerReading> readServer(String code, String dataDir, String id) =>
+      dashboard.readServer(code: code, dataDir: dataDir, id: id);
+
+  @override
+  Future<void> trustHostKey({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String fingerprint,
+  }) => dashboard.trustHostKey(
+    code: code,
+    dataDir: dataDir,
+    id: id,
+    fingerprint: fingerprint,
+  );
+
+  @override
+  Future<void> closeDashboard() => dashboard.closeDashboard();
 }
 
 /// Loads the Rust library in this isolate, once. The app, its Android

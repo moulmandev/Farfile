@@ -11,7 +11,8 @@ crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
 anyhow = "1.0.104"
-farfile-core = { path = "../../core" }
+# SSH too (the dashboard, SFTP stores), with ring as for TLS.
+farfile-core = { path = "../../core", features = ["ssh-ring"] }
 flutter_rust_bridge = "=2.13.0"
 # ring on phones: it cross-compiles with nothing but the NDK's compiler.
 rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }

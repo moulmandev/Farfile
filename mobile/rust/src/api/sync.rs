@@ -207,4 +207,50 @@ mod tests {
         let again = sync_now(code, data_dir, "Test phone".to_owned(), "android".to_owned()).unwrap();
         assert_eq!((again.changed, again.uploaded), (0, false));
     }
+
+    /// The settings kept in a folder of an SFTP server rather than a
+    /// bucket: `S3V_TEST_MOBILE_SSH=user:password@host:port` (a throwaway
+    /// linuxserver/openssh-server container).
+    #[test]
+    #[ignore]
+    fn an_sftp_store_synchronises() {
+        use farfile_core::crypto::SyncKey;
+        use farfile_core::doc::{Doc, Entry};
+        use farfile_core::store::StoreSpec;
+
+        let spec = std::env::var("S3V_TEST_MOBILE_SSH").expect("S3V_TEST_MOBILE_SSH=user:password@host:port");
+        let (credentials, address) = spec.rsplit_once('@').unwrap();
+        let (user, password) = credentials.split_once(':').unwrap();
+        let (host, port) = address.rsplit_once(':').unwrap();
+        let store = StoreSpec::Sftp {
+            host: host.to_owned(),
+            port: port.parse().unwrap(),
+            user: user.to_owned(),
+            password: password.to_owned(),
+            private_key: String::new(),
+            host_key: String::new(),
+            path: format!("farfile-mobile-{}", doc::new_device_id()),
+        };
+        let key = SyncKey::generate().unwrap();
+        let mut seeded = Doc::new();
+        seeded.items.insert(
+            "profile/p1".to_owned(),
+            Entry {
+                at: 1,
+                by: "pc".to_owned(),
+                value: Some(serde_json::json!({"name": "Lords", "protocol": "sftp", "endpoint": "lords.example.com"})),
+            },
+        );
+        Store::open(store.clone(), provider(), "test").unwrap().write_doc(&key, &seeded).unwrap();
+
+        let code = Pairing::new("PC".to_owned(), store.clone(), &key, None).encode();
+        let dir = tempfile::tempdir().unwrap();
+        let data_dir = dir.path().to_str().unwrap().to_owned();
+        let report = sync_now(code.clone(), data_dir.clone(), "Test phone".to_owned(), "android".to_owned()).unwrap();
+        assert_eq!((report.changed, report.connections, report.uploaded), (1, 1, true));
+        assert_eq!(connections(code, data_dir).unwrap()[0].title, "Lords");
+        // The phone wrote itself into the document on the server.
+        let written = Store::open(store, provider(), "test").unwrap().read_doc(&key).unwrap().unwrap();
+        assert!(written.devices.values().any(|device| device.platform == "android"));
+    }
 }

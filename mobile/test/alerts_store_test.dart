@@ -42,9 +42,15 @@ void main() {
   });
 
   test('keeps each alert once, newest first, and the last message id', () async {
-    final fresh = await store.add([alert('a', at: 1), alert('b', at: 3)], lastNtfyId: 'n1');
+    final fresh = await store.add(
+      [alert('a', at: 1), alert('b', at: 3, metric: 'cpu')],
+      lastNtfyId: 'n1',
+    );
     expect(fresh.map((a) => a.id), ['a', 'b']);
-    final again = await store.add([alert('b', at: 3), alert('c', at: 2)], lastNtfyId: 'n2');
+    final again = await store.add(
+      [alert('b', at: 3, metric: 'cpu'), alert('c', at: 2, metric: 'memory')],
+      lastNtfyId: 'n2',
+    );
     expect(again.map((a) => a.id), ['c'], reason: 'b was kept already');
 
     final data = await store.load();
@@ -61,7 +67,7 @@ void main() {
   });
 
   test('keeps only the newest when full', () async {
-    await store.add([for (var i = 0; i < 8; i++) alert('$i', at: i)]);
+    await store.add([for (var i = 0; i < 8; i++) alert('$i', at: i, metric: 'disk:/$i')]);
     final data = await store.load();
     expect(data.alerts.map((a) => a.id), ['7', '6', '5', '4', '3']);
   });
@@ -74,6 +80,26 @@ void main() {
     await store.clear();
     expect(await store.file.exists(), isFalse);
     await store.clear();
+  });
+
+  test('the same news from the computer and the server is kept once', () async {
+    const minute = 60 * 1000;
+    final fromServer = alert('s1', at: 10 * minute, level: 'critical');
+    final fromPc = alert('p1', at: 10 * minute + 20 * 1000, level: 'critical');
+    expect((await store.add([fromServer])).map((a) => a.id), ['s1']);
+    expect(await store.add([fromPc]), isEmpty, reason: 'the same level of the same disk, 20 s apart');
+
+    // A change of level is news, and so is the same level again after it.
+    final back = alert('s2', at: 15 * minute, level: 'ok');
+    final again = alert('s3', at: 16 * minute, level: 'critical');
+    expect((await store.add([back, again])).map((a) => a.id), ['s2', 's3']);
+    // The same level long after is news too.
+    expect((await store.add([alert('s4', at: 40 * minute, level: 'critical')])).length, 1);
+    // Another server, another figure, or a test are never repeats.
+    expect((await store.add([alert('o1', at: 40 * minute, serverId: 'p2')])).length, 1);
+    expect((await store.add([alert('o2', at: 40 * minute, metric: 'cpu')])).length, 1);
+    expect((await store.add([alert('t1', at: 40 * minute, metric: 'test', level: 'info')])).length, 1);
+    expect((await store.add([alert('t2', at: 40 * minute, metric: 'test', level: 'info')])).length, 1);
   });
 
   test('a server is as bad as the latest level of its worst measure', () {

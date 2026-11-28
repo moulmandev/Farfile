@@ -6,18 +6,31 @@ phone's own notifications. Android and iOS, from one Flutter app.
 
 What it does today:
 
-- **Pairing**: the computer shows a QR code (Farfile, *Sync and phone*);
-  the phone scans it, or opens it as a `farfile://pair#…` link from the
-  camera app, or takes it pasted. The code carries where the settings are
-  kept (a bucket or folder of the user's own), the key they are encrypted
-  with, and the ntfy server alerts come through. It is kept in the system's
-  secure storage (Keychain, Android Keystore).
+- **Pairing**: the computer shows a QR code (Farfile, *Synchronisation et
+  téléphone*); the phone scans it, or opens it as a `farfile://pair#…` link
+  from the camera app, or takes it pasted. The code carries where the
+  settings are kept (an S3 bucket, or a folder of an SFTP server, of the
+  user's own), the key they are encrypted with, and the ntfy server alerts
+  come through. It is kept in the system's secure storage (Keychain,
+  Android Keystore).
 - **Alerts**: newest first, each with its level in words and an icon
-  (critical, warning, recovered, info), its server, when, and who saw it;
-  pull down to ask for what was missed.
-- **Servers**: the servers watched on the desktop's dashboard, each with its
-  state from the last alerts about it (the worst of the latest level of
-  each measure), and their alerts.
+  (critical, warning, recovered, info), its server, when, and who saw it
+  (a computer, or the server itself); pull down to ask for what was missed.
+  A server's collector sends figures without words: the phone writes them
+  in its language ("disque / à 96 % · seuil : 95 %"). The same news from a
+  computer and from the server (same server, figure and level within ten
+  minutes) is kept once.
+- **Servers**: the dashboard. Each server watched on the desktop is read
+  live over SSH every five seconds while the tab shows and the app is in
+  front: processor, memory, fullest disk, load and uptime, each with its
+  level against the desktop's thresholds, in words; a tap shows it in full
+  (every disk, swap, load averages, network, system, its last alerts). It
+  logs in with what the computer synchronised: the password, the key file
+  and its passphrase, or the keychain identity. A server behind a jump
+  host, or reached only through the computer's SSH agent, says so instead.
+  The server's key is checked against the one the computer trusts, else
+  learnt on first use; a key that changed is refused, both fingerprints
+  shown, until the user trusts the new one.
 - **Connections**: the synchronised connections by folder, with a search,
   read-only (protocol, host, user, path, tags, whether the secret came
   along), each value with a copy button.
@@ -35,12 +48,15 @@ mobile/
   lib/                Flutter (Dart): screens, the ntfy stream, notifications,
                       the Android service and the iOS background refresh
   rust/               the Rust side, called through flutter_rust_bridge:
-                      pairing, synchronisation, opening alerts
+                      pairing, synchronisation, opening alerts, reading
+                      servers for the dashboard (SSH sessions kept between
+                      readings, closed after a minute unused)
   rust_builder/       cargokit: builds rust/ for each phone ABI from Gradle
                       and Xcode
 ../core/              farfile-core, shared with the desktop: the encrypted
-                      document, the merge between devices, the S3 store,
-                      the pairing code, the alerts' envelope
+                      document, the merge between devices, the S3 and SFTP
+                      stores, the pairing code, the alerts' envelopes, SSH
+                      and the script that reads a server (feature ssh-ring)
 ```
 
 `lib/src/bridge.dart` puts the Rust functions behind an interface, so that
@@ -58,6 +74,7 @@ What the phone keeps, in its application support folder:
 | `sync-state.json` | the device id and what it last agreed on with the store: hashes and dates only |
 | `alerts.json` | the last 500 alerts and the id of the last ntfy message seen |
 | `app-prefs.json` | background alerts on or off, how the last synchronisation went |
+| `host-keys.json` | the servers' keys trusted on this phone, by `host:port` (fingerprints) |
 
 ## Alerts in the background
 
@@ -126,7 +143,7 @@ that icon.
 
 ## Trying it without the desktop
 
-Two ignored tests of `rust/src/api/alerts.rs` stand in for the computer,
+Ignored tests of `rust/src/api/alerts.rs` stand in for the computer,
 against throwaway containers (an emulator reaches this computer at
 `10.0.2.2`):
 
@@ -145,4 +162,25 @@ adb shell "am start -a android.intent.action.VIEW -d '$(cat code.txt)' io.github
 # An alert about the watched server (critical, warning, ok or info).
 S3V_DEV_ALERT="code.txt,http://127.0.0.1:19411,critical" \
   CARGO_TARGET_DIR=target-host cargo test dev_publish_alert -- --ignored
+```
+
+For the dashboard, an SSH server is both the store (an SFTP folder) and the
+watched server, reached by password, by key file and through a jump host
+(which the phone cannot do, and says so). The emulator image is x86_64:
+build with `--target-platform android-x64` for it.
+
+```sh
+ssh-keygen -t ed25519 -N "" -f id_test
+docker run -d --name ff-ssh -p 127.0.0.1:19520:2222 -e PUID=1000 -e PGID=1000 \
+  -e PASSWORD_ACCESS=true -e USER_NAME=dev -e USER_PASSWORD=devpass123 \
+  -e "PUBLIC_KEY=$(cat id_test.pub)" linuxserver/openssh-server
+S3V_DEV_DASHBOARD="127.0.0.1,10.0.2.2,19520,dev,devpass123,id_test,code.txt" \
+  CARGO_TARGET_DIR=target-host cargo test dev_seed_dashboard -- --ignored
+```
+
+The same container runs the live tests of the dashboard and of SFTP stores:
+
+```sh
+S3V_TEST_MOBILE_SSH="dev:devpass123@127.0.0.1:19520" S3V_TEST_MOBILE_KEY=id_test \
+  CARGO_TARGET_DIR=target-host cargo test -- --ignored a_live_server an_sftp_store
 ```

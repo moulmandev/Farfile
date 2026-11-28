@@ -377,4 +377,216 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get figureCpu => 'Procesador';
+
+  @override
+  String get figureMemory => 'Memoria';
+
+  @override
+  String get figureSwap => 'Swap';
+
+  @override
+  String figureDisk(String mount) {
+    return 'Disco $mount';
+  }
+
+  @override
+  String get figureLoad => 'Carga';
+
+  @override
+  String get figureLoadAverages => 'Carga 1, 5, 15 min';
+
+  @override
+  String get figureUptime => 'Encendido desde hace';
+
+  @override
+  String get figureNetwork => 'Red';
+
+  @override
+  String get figureSystem => 'Sistema';
+
+  @override
+  String get figureHost => 'Nombre del equipo';
+
+  @override
+  String get figureCores => 'Núcleos';
+
+  @override
+  String valuePercent(String value) {
+    return '$value %';
+  }
+
+  @override
+  String valueOf(String used, String total) {
+    return '$used de $total';
+  }
+
+  @override
+  String valueLoadPerCore(String value) {
+    return '$value por núcleo';
+  }
+
+  @override
+  String valueLoadAverages(String one, String five, String fifteen) {
+    return '$one · $five · $fifteen';
+  }
+
+  @override
+  String valueRates(String received, String sent) {
+    return '↓ $received/s · ↑ $sent/s';
+  }
+
+  @override
+  String uptimeDays(String days, String hours) {
+    return '$days d $hours h';
+  }
+
+  @override
+  String uptimeHours(String hours, String minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String uptimeMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String unitB(String value) {
+    return '$value B';
+  }
+
+  @override
+  String unitKB(String value) {
+    return '$value KB';
+  }
+
+  @override
+  String unitMB(String value) {
+    return '$value MB';
+  }
+
+  @override
+  String unitGB(String value) {
+    return '$value GB';
+  }
+
+  @override
+  String unitTB(String value) {
+    return '$value TB';
+  }
+
+  @override
+  String get figureNotWatched => 'sin umbral';
+
+  @override
+  String get readingConnecting => 'Conectando…';
+
+  @override
+  String get readUnreachable => 'Servidor inalcanzable';
+
+  @override
+  String get readLogin =>
+      'Inicio de sesión rechazado: contraseña o clave incorrectas';
+
+  @override
+  String get readHostKey => 'La clave del servidor ha cambiado';
+
+  @override
+  String get readHostKeyAction => 'Comprobar…';
+
+  @override
+  String get readJump =>
+      'Pasa por un servidor de salto: aún no es posible desde el teléfono';
+
+  @override
+  String get readAgent =>
+      'Inicia sesión con el agente SSH del ordenador: imposible desde el teléfono';
+
+  @override
+  String get readNoCredentials =>
+      'No se ha sincronizado ni contraseña ni clave para este servidor';
+
+  @override
+  String get readNotSsh => 'No es una conexión SSH';
+
+  @override
+  String get readMissing => 'Conexión no encontrada: sincronice este teléfono';
+
+  @override
+  String readOther(String error) {
+    return 'Lectura imposible: $error';
+  }
+
+  @override
+  String readUnsupported(String system) {
+    return 'Sistema no compatible: el panel lee servidores Linux ($system)';
+  }
+
+  @override
+  String get hostKeyTitle => 'La clave del servidor ha cambiado';
+
+  @override
+  String get hostKeyBody =>
+      'El servidor presenta otra clave distinta de la conocida. Es normal si se ha reinstalado; si no, alguien podría hacerse pasar por él. Compárela con la clave del servidor antes de confiar en ella.';
+
+  @override
+  String get hostKeyKnown => 'Clave conocida';
+
+  @override
+  String get hostKeySeen => 'Clave presentada';
+
+  @override
+  String get hostKeyTrust => 'Confiar en la nueva clave';
+
+  @override
+  String get detailDisks => 'Discos';
+
+  @override
+  String get detailLastAlerts => 'Últimas alertas';
+
+  @override
+  String get detailNoReading => 'Aún no hay lectura';
+
+  @override
+  String metricDisk(String mount) {
+    return 'disco $mount';
+  }
+
+  @override
+  String get metricMemory => 'memoria';
+
+  @override
+  String get metricCpu => 'procesador';
+
+  @override
+  String get metricSwap => 'swap';
+
+  @override
+  String get metricLoad => 'carga';
+
+  @override
+  String alertAtPercent(String what, String value) {
+    return '$what al $value %';
+  }
+
+  @override
+  String alertLoadPerCore(String value) {
+    return 'carga de $value por núcleo';
+  }
+
+  @override
+  String get alertOffline => 'ya no responde';
+
+  @override
+  String alertBack(String what) {
+    return '$what: vuelta a la normalidad';
+  }
+
+  @override
+  String alertLimit(String limit) {
+    return 'umbral: $limit';
+  }
 }

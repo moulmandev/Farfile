@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../alert_text.dart';
 import '../alerts_store.dart';
 import '../app_controller.dart';
 import '../notifier.dart';
@@ -80,7 +81,8 @@ class AlertTile extends StatelessWidget {
     final level = alert.levelKind;
     final look = LevelLook.of(level, theme.colorScheme);
     final word = levelWord(level, text);
-    final heading = alert.title.isNotEmpty ? alert.title : alert.server;
+    final heading = alertTitle(alert);
+    final body = alertBody(alert, text);
     final from = alert.from == 'server'
         ? text.alertFromServer
         : alert.from.isEmpty
@@ -106,7 +108,7 @@ class AlertTile extends StatelessWidget {
               ],
             ),
           ),
-          if (alert.body.isNotEmpty) Text(alert.body),
+          if (body.isNotEmpty) Text(body),
           if (from != null)
             Text(
               from,

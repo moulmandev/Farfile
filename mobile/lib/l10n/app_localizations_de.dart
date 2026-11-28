@@ -378,4 +378,217 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get figureCpu => 'Prozessor';
+
+  @override
+  String get figureMemory => 'Arbeitsspeicher';
+
+  @override
+  String get figureSwap => 'Swap';
+
+  @override
+  String figureDisk(String mount) {
+    return 'Datenträger $mount';
+  }
+
+  @override
+  String get figureLoad => 'Last';
+
+  @override
+  String get figureLoadAverages => 'Last 1, 5, 15 Min.';
+
+  @override
+  String get figureUptime => 'Läuft seit';
+
+  @override
+  String get figureNetwork => 'Netzwerk';
+
+  @override
+  String get figureSystem => 'System';
+
+  @override
+  String get figureHost => 'Rechnername';
+
+  @override
+  String get figureCores => 'Kerne';
+
+  @override
+  String valuePercent(String value) {
+    return '$value %';
+  }
+
+  @override
+  String valueOf(String used, String total) {
+    return '$used von $total';
+  }
+
+  @override
+  String valueLoadPerCore(String value) {
+    return '$value pro Kern';
+  }
+
+  @override
+  String valueLoadAverages(String one, String five, String fifteen) {
+    return '$one · $five · $fifteen';
+  }
+
+  @override
+  String valueRates(String received, String sent) {
+    return '↓ $received/s · ↑ $sent/s';
+  }
+
+  @override
+  String uptimeDays(String days, String hours) {
+    return '$days T. $hours Std.';
+  }
+
+  @override
+  String uptimeHours(String hours, String minutes) {
+    return '$hours Std. $minutes Min.';
+  }
+
+  @override
+  String uptimeMinutes(String minutes) {
+    return '$minutes Min.';
+  }
+
+  @override
+  String unitB(String value) {
+    return '$value B';
+  }
+
+  @override
+  String unitKB(String value) {
+    return '$value KB';
+  }
+
+  @override
+  String unitMB(String value) {
+    return '$value MB';
+  }
+
+  @override
+  String unitGB(String value) {
+    return '$value GB';
+  }
+
+  @override
+  String unitTB(String value) {
+    return '$value TB';
+  }
+
+  @override
+  String get figureNotWatched => 'ohne Schwelle';
+
+  @override
+  String get readingConnecting => 'Verbindung…';
+
+  @override
+  String get readUnreachable => 'Server nicht erreichbar';
+
+  @override
+  String get readLogin =>
+      'Anmeldung abgelehnt: falsches Passwort oder falscher Schlüssel';
+
+  @override
+  String get readHostKey => 'Der Schlüssel des Servers hat sich geändert';
+
+  @override
+  String get readHostKeyAction => 'Prüfen…';
+
+  @override
+  String get readJump =>
+      'Läuft über einen Sprungserver: vom Telefon aus noch nicht möglich';
+
+  @override
+  String get readAgent =>
+      'Meldet sich mit dem SSH-Agenten des Computers an: vom Telefon aus nicht möglich';
+
+  @override
+  String get readNoCredentials =>
+      'Für diesen Server wurde weder ein Passwort noch ein Schlüssel synchronisiert';
+
+  @override
+  String get readNotSsh => 'Keine SSH-Verbindung';
+
+  @override
+  String get readMissing =>
+      'Verbindung nicht gefunden: Synchronisieren Sie dieses Telefon';
+
+  @override
+  String readOther(String error) {
+    return 'Lesen nicht möglich: $error';
+  }
+
+  @override
+  String readUnsupported(String system) {
+    return 'System nicht unterstützt: Das Dashboard liest Linux-Server ($system)';
+  }
+
+  @override
+  String get hostKeyTitle => 'Der Schlüssel des Servers hat sich geändert';
+
+  @override
+  String get hostKeyBody =>
+      'Der Server zeigt einen anderen Schlüssel als den bekannten. Das ist normal, wenn er neu installiert wurde; andernfalls könnte sich jemand für ihn ausgeben. Vergleichen Sie mit dem Schlüssel des Servers, bevor Sie ihm vertrauen.';
+
+  @override
+  String get hostKeyKnown => 'Bekannter Schlüssel';
+
+  @override
+  String get hostKeySeen => 'Gezeigter Schlüssel';
+
+  @override
+  String get hostKeyTrust => 'Dem neuen Schlüssel vertrauen';
+
+  @override
+  String get detailDisks => 'Datenträger';
+
+  @override
+  String get detailLastAlerts => 'Letzte Alarme';
+
+  @override
+  String get detailNoReading => 'Noch keine Messung';
+
+  @override
+  String metricDisk(String mount) {
+    return 'Datenträger $mount';
+  }
+
+  @override
+  String get metricMemory => 'Arbeitsspeicher';
+
+  @override
+  String get metricCpu => 'Prozessor';
+
+  @override
+  String get metricSwap => 'Swap';
+
+  @override
+  String get metricLoad => 'Last';
+
+  @override
+  String alertAtPercent(String what, String value) {
+    return '$what bei $value %';
+  }
+
+  @override
+  String alertLoadPerCore(String value) {
+    return 'Last von $value pro Kern';
+  }
+
+  @override
+  String get alertOffline => 'antwortet nicht mehr';
+
+  @override
+  String alertBack(String what) {
+    return '$what: wieder normal';
+  }
+
+  @override
+  String alertLimit(String limit) {
+    return 'Schwelle: $limit';
+  }
 }

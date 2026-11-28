@@ -374,4 +374,215 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get figureCpu => 'Processor';
+
+  @override
+  String get figureMemory => 'Memory';
+
+  @override
+  String get figureSwap => 'Swap';
+
+  @override
+  String figureDisk(String mount) {
+    return 'Disk $mount';
+  }
+
+  @override
+  String get figureLoad => 'Load';
+
+  @override
+  String get figureLoadAverages => 'Load 1, 5, 15 min';
+
+  @override
+  String get figureUptime => 'Up for';
+
+  @override
+  String get figureNetwork => 'Network';
+
+  @override
+  String get figureSystem => 'System';
+
+  @override
+  String get figureHost => 'Host name';
+
+  @override
+  String get figureCores => 'Cores';
+
+  @override
+  String valuePercent(String value) {
+    return '$value%';
+  }
+
+  @override
+  String valueOf(String used, String total) {
+    return '$used of $total';
+  }
+
+  @override
+  String valueLoadPerCore(String value) {
+    return '$value per core';
+  }
+
+  @override
+  String valueLoadAverages(String one, String five, String fifteen) {
+    return '$one · $five · $fifteen';
+  }
+
+  @override
+  String valueRates(String received, String sent) {
+    return '↓ $received/s · ↑ $sent/s';
+  }
+
+  @override
+  String uptimeDays(String days, String hours) {
+    return '$days d $hours h';
+  }
+
+  @override
+  String uptimeHours(String hours, String minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String uptimeMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String unitB(String value) {
+    return '$value B';
+  }
+
+  @override
+  String unitKB(String value) {
+    return '$value KB';
+  }
+
+  @override
+  String unitMB(String value) {
+    return '$value MB';
+  }
+
+  @override
+  String unitGB(String value) {
+    return '$value GB';
+  }
+
+  @override
+  String unitTB(String value) {
+    return '$value TB';
+  }
+
+  @override
+  String get figureNotWatched => 'no threshold';
+
+  @override
+  String get readingConnecting => 'Connecting…';
+
+  @override
+  String get readUnreachable => 'Server out of reach';
+
+  @override
+  String get readLogin => 'Login refused: wrong password or key';
+
+  @override
+  String get readHostKey => 'The server\'s key changed';
+
+  @override
+  String get readHostKeyAction => 'Check…';
+
+  @override
+  String get readJump =>
+      'Goes through a jump host: not yet possible from the phone';
+
+  @override
+  String get readAgent =>
+      'Logs in with the computer\'s SSH agent: not possible from the phone';
+
+  @override
+  String get readNoCredentials =>
+      'Neither a password nor a key was synchronised for this server';
+
+  @override
+  String get readNotSsh => 'Not an SSH connection';
+
+  @override
+  String get readMissing => 'Connection not found: synchronise this phone';
+
+  @override
+  String readOther(String error) {
+    return 'Cannot read it: $error';
+  }
+
+  @override
+  String readUnsupported(String system) {
+    return 'System not supported: the dashboard reads Linux servers ($system)';
+  }
+
+  @override
+  String get hostKeyTitle => 'The server\'s key changed';
+
+  @override
+  String get hostKeyBody =>
+      'The server shows another key than the one known. That is normal if it was reinstalled; otherwise someone could be passing for it. Compare with the server\'s key before trusting it.';
+
+  @override
+  String get hostKeyKnown => 'Known key';
+
+  @override
+  String get hostKeySeen => 'Key shown';
+
+  @override
+  String get hostKeyTrust => 'Trust the new key';
+
+  @override
+  String get detailDisks => 'Disks';
+
+  @override
+  String get detailLastAlerts => 'Latest alerts';
+
+  @override
+  String get detailNoReading => 'No reading yet';
+
+  @override
+  String metricDisk(String mount) {
+    return 'disk $mount';
+  }
+
+  @override
+  String get metricMemory => 'memory';
+
+  @override
+  String get metricCpu => 'processor';
+
+  @override
+  String get metricSwap => 'swap';
+
+  @override
+  String get metricLoad => 'load';
+
+  @override
+  String alertAtPercent(String what, String value) {
+    return '$what at $value%';
+  }
+
+  @override
+  String alertLoadPerCore(String value) {
+    return 'load of $value per core';
+  }
+
+  @override
+  String get alertOffline => 'no longer answers';
+
+  @override
+  String alertBack(String what) {
+    return '$what: back to normal';
+  }
+
+  @override
+  String alertLimit(String limit) {
+    return 'threshold: $limit';
+  }
 }

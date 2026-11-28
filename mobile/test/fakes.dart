@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:farfile/src/app_controller.dart';
 import 'package:farfile/src/background.dart';
@@ -187,7 +188,80 @@ class FakeBridge implements Bridge {
     required String title,
     required String body,
   }) async => sentTests.add(title);
+
+  /// What each server reads as; a server not here reads as [okReading].
+  final readingsById = <String, ServerReading>{};
+  final reads = <String>[];
+  final trusted = <String, String>{};
+  int closes = 0;
+
+  @override
+  Future<ServerReading> readServer(String code, String dataDir, String id) async {
+    reads.add(id);
+    if (trusted.containsKey(id)) return okReading(id);
+    return readingsById[id] ?? okReading(id);
+  }
+
+  @override
+  Future<void> trustHostKey({
+    required String code,
+    required String dataDir,
+    required String id,
+    required String fingerprint,
+  }) async => trusted[id] = fingerprint;
+
+  @override
+  Future<void> closeDashboard() async => closes++;
 }
+
+Figure figure(double value, String level) =>
+    Figure(value: value, level: level, warning: 85, critical: 95);
+
+/// A Linux server read in full: the root disk nearly full, the rest fine.
+ServerReading okReading(String id) => ServerReading(
+  id: id,
+  state: 'ok',
+  errorKind: '',
+  error: '',
+  expectedKey: '',
+  seenKey: '',
+  host: 'lords',
+  system: 'Debian GNU/Linux 13 (trixie)',
+  uptimeSeconds: 3 * 86400 + 4 * 3600 + 60,
+  cpu: figure(23, 'ok'),
+  memory: figure(52, 'ok'),
+  memoryUsed: BigInt.from(4) * BigInt.from(1 << 30),
+  memoryTotal: BigInt.from(8) * BigInt.from(1 << 30),
+  swap: null,
+  swapUsed: BigInt.zero,
+  swapTotal: BigInt.zero,
+  load: Figure(value: 0.42, level: 'ok', warning: 2, critical: 4),
+  loadAverage: Float64List.fromList([0.5, 0.84, 0.9]),
+  cores: 2,
+  disks: [
+    DiskFigure(
+      mount: '/',
+      device: '/dev/sda1',
+      size: BigInt.from(100) * BigInt.from(1 << 30),
+      used: BigInt.from(96) * BigInt.from(1 << 30),
+      available: BigInt.from(4) * BigInt.from(1 << 30),
+      percent: 96,
+      level: 'critical',
+    ),
+    DiskFigure(
+      mount: '/data',
+      device: '/dev/sdb1',
+      size: BigInt.from(500) * BigInt.from(1 << 30),
+      used: BigInt.from(100) * BigInt.from(1 << 30),
+      available: BigInt.from(400) * BigInt.from(1 << 30),
+      percent: 20,
+      level: 'ok',
+    ),
+  ],
+  receivedPerSecond: 2048,
+  sentPerSecond: 512,
+  at: 0,
+);
 
 /// Answers each `open` with the next of `script`: a list of lines (the
 /// stream then ends), an error to throw, or a [StreamController] to feed

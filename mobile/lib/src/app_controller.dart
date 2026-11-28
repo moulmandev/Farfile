@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import 'alerts_store.dart';
 import 'background.dart';
 import 'bridge.dart';
+import 'dashboard.dart';
 import 'engine.dart';
 import 'notifier.dart';
 import 'ntfy.dart';
@@ -19,6 +20,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   final Engine engine;
   final BackgroundAlerts background;
+
+  /// The live figures of the watched servers.
+  late final dashboard = DashboardController(engine: engine);
 
   bool loaded = false;
   String? code;
@@ -81,6 +85,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     unawaited(close());
     pendingCode.dispose();
+    dashboard.dispose();
     super.dispose();
   }
 
@@ -113,6 +118,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     final foreground = state == AppLifecycleState.resumed;
     if (foreground == _foreground) return;
     _foreground = foreground;
+    dashboard.foreground = foreground;
     if (foreground) {
       unawaited(_reload());
       unawaited(_startListening());
@@ -273,6 +279,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _unpairQuietly() async {
     await _stopListening();
+    await dashboard.forget();
     await background.disable();
     await engine.unpair();
     code = null;

@@ -1,7 +1,6 @@
 {
   "@@locale": "fr",
   "appTitle": "Farfile",
-
   "pairTitle": "Associer à un ordinateur",
   "pairIntro": "Sur l'ordinateur, ouvrez Farfile puis « Synchronisation et téléphone… » dans le menu ⓘ en bas de la liste : un QR code s'affiche. Scannez-le pour retrouver ici vos connexions et recevoir les alertes de vos serveurs.",
   "pairScan": "Scanner le QR code",
@@ -9,13 +8,25 @@
   "pairCodeLabel": "Code d'association",
   "pairRead": "Lire le code",
   "pairInvalid": "Ce code n'est pas valable : {error}",
-  "@pairInvalid": {"placeholders": {"error": {"type": "String"}}},
+  "@pairInvalid": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "pairConfirmTitle": "Associer ce téléphone ?",
   "pairFrom": "Ordinateur",
   "pairStore": "Réglages gardés dans",
   "pairAlerts": "Alertes",
   "pairAlertsOn": "Oui, par {server}",
-  "@pairAlertsOn": {"placeholders": {"server": {"type": "String"}}},
+  "@pairAlertsOn": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
   "pairAlertsOff": "Désactivées sur l'ordinateur",
   "pairKey": "Clé",
   "pairConfirm": "Associer",
@@ -23,19 +34,28 @@
   "pairSecretWarning": "Ce code donne accès à vos réglages et à vos mots de passe : ne le montrez à personne.",
   "pairWorking": "Association et première synchronisation…",
   "pairSyncFailed": "Téléphone associé, mais la première synchronisation a échoué : {error}",
-  "@pairSyncFailed": {"placeholders": {"error": {"type": "String"}}},
-
+  "@pairSyncFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "scanTitle": "Scanner le QR code",
   "scanHint": "Visez le QR code affiché par Farfile sur l'ordinateur.",
   "scanNotACode": "Ce QR code n'est pas un code d'association de Farfile.",
   "scanNoCamera": "Caméra indisponible : {error}",
-  "@scanNoCamera": {"placeholders": {"error": {"type": "String"}}},
-
+  "@scanNoCamera": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "tabAlerts": "Alertes",
   "tabServers": "Serveurs",
   "tabConnections": "Connexions",
   "settings": "Réglages",
-
   "alertsEmpty": "Aucune alerte reçue",
   "alertsEmptyHint": "Les alertes de vos serveurs surveillés arriveront ici. Tirez vers le bas pour vérifier.",
   "alertsOff": "Les alertes sont désactivées dans cette association : activez-les sur l'ordinateur, puis associez de nouveau ce téléphone.",
@@ -44,19 +64,35 @@
   "levelOk": "Rétabli",
   "levelInfo": "Info",
   "alertFrom": "Vu par {from}",
-  "@alertFrom": {"placeholders": {"from": {"type": "String"}}},
+  "@alertFrom": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
   "alertFromServer": "Vu par le serveur lui-même",
   "refreshFailed": "Vérification impossible : {error}",
-  "@refreshFailed": {"placeholders": {"error": {"type": "String"}}},
-
+  "@refreshFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "serversEmpty": "Aucun serveur surveillé",
   "serversEmptyHint": "Ajoutez des serveurs au tableau de bord de Farfile sur l'ordinateur : ils apparaîtront ici après la synchronisation.",
   "stateOk": "OK",
   "stateUnknown": "Aucune alerte reçue",
   "serverAlertsTitle": "Alertes de {server}",
-  "@serverAlertsTitle": {"placeholders": {"server": {"type": "String"}}},
+  "@serverAlertsTitle": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
   "serverNoAlerts": "Aucune alerte reçue pour ce serveur.",
-
   "connectionsEmpty": "Aucune connexion synchronisée",
   "connectionsEmptyHint": "Les connexions enregistrées sur l'ordinateur apparaîtront ici après la synchronisation.",
   "connectionsSearch": "Rechercher",
@@ -82,22 +118,45 @@
   "copy": "Copier",
   "copied": "Copié",
   "defaultPort": "par défaut",
-
   "settingsPairing": "Association",
   "settingsSync": "Synchronisation",
   "syncNever": "Jamais synchronisé",
   "syncLast": "Dernière synchronisation {when}",
-  "@syncLast": {"placeholders": {"when": {"type": "String"}}},
+  "@syncLast": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "syncChanged": "{count, plural, =0{Rien de nouveau} =1{1 changement reçu} other{{count} changements reçus}}",
-  "@syncChanged": {"placeholders": {"count": {"type": "int"}}},
+  "@syncChanged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "syncFailed": "Échec : {error}",
-  "@syncFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@syncFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "syncNow": "Synchroniser maintenant",
   "syncing": "Synchronisation…",
   "settingsDevices": "Appareils associés",
   "thisDevice": "Ce téléphone",
   "deviceSeen": "Vu {when}",
-  "@deviceSeen": {"placeholders": {"when": {"type": "String"}}},
+  "@deviceSeen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "settingsAlerts": "Alertes",
   "backgroundAlerts": "Recevoir les alertes en arrière-plan",
   "backgroundAlertsAndroid": "Garde une connexion au serveur d'alertes, signalée par une notification permanente.",
@@ -106,27 +165,278 @@
   "sendTest": "Envoyer une alerte de test",
   "testTitle": "Alerte de test",
   "testBody": "Si vous lisez ceci, les alertes arrivent sur {device}.",
-  "@testBody": {"placeholders": {"device": {"type": "String"}}},
+  "@testBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "testSent": "Alerte de test envoyée",
   "testFailed": "Envoi impossible : {error}",
-  "@testFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@testFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "notificationsDenied": "Les notifications de Farfile sont désactivées : autorisez-les dans les réglages du système pour recevoir les alertes.",
   "unpair": "Dissocier ce téléphone",
   "unpairConfirmTitle": "Dissocier ce téléphone ?",
   "unpairConfirmBody": "Les connexions, mots de passe et alertes gardés sur ce téléphone seront effacés. Rien ne change sur l'ordinateur ni dans le stockage synchronisé.",
   "unpairConfirm": "Dissocier",
-
   "serviceTitle": "Farfile surveille vos serveurs",
   "serviceText": "Connecté au serveur d'alertes",
   "channelCritical": "Alertes critiques",
   "channelWarning": "Alertes",
   "channelInfo": "Retours à la normale et informations",
-
   "timeJustNow": "à l'instant",
   "timeMinutes": "il y a {count} min",
-  "@timeMinutes": {"placeholders": {"count": {"type": "int"}}},
+  "@timeMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "timeHours": "il y a {count} h",
-  "@timeHours": {"placeholders": {"count": {"type": "int"}}},
+  "@timeHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "timeDays": "{count, plural, =1{hier} other{il y a {count} jours}}",
-  "@timeDays": {"placeholders": {"count": {"type": "int"}}}
+  "@timeDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "figureCpu": "Processeur",
+  "figureMemory": "Mémoire",
+  "figureSwap": "Swap",
+  "figureDisk": "Disque {mount}",
+  "@figureDisk": {
+    "placeholders": {
+      "mount": {
+        "type": "String"
+      }
+    }
+  },
+  "figureLoad": "Charge",
+  "figureLoadAverages": "Charge 1, 5, 15 min",
+  "figureUptime": "Allumé depuis",
+  "figureNetwork": "Réseau",
+  "figureSystem": "Système",
+  "figureHost": "Nom de la machine",
+  "figureCores": "Cœurs",
+  "valuePercent": "{value} %",
+  "@valuePercent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "valueOf": "{used} sur {total}",
+  "@valueOf": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "valueLoadPerCore": "{value} par cœur",
+  "@valueLoadPerCore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "valueLoadAverages": "{one} · {five} · {fifteen}",
+  "@valueLoadAverages": {
+    "placeholders": {
+      "one": {
+        "type": "String"
+      },
+      "five": {
+        "type": "String"
+      },
+      "fifteen": {
+        "type": "String"
+      }
+    }
+  },
+  "valueRates": "↓ {received}/s · ↑ {sent}/s",
+  "@valueRates": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "sent": {
+        "type": "String"
+      }
+    }
+  },
+  "uptimeDays": "{days} j {hours} h",
+  "@uptimeDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "uptimeHours": "{hours} h {minutes} min",
+  "@uptimeHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "uptimeMinutes": "{minutes} min",
+  "@uptimeMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "unitB": "{value} o",
+  "@unitB": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "unitKB": "{value} Ko",
+  "@unitKB": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "unitMB": "{value} Mo",
+  "@unitMB": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "unitGB": "{value} Go",
+  "@unitGB": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "unitTB": "{value} To",
+  "@unitTB": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "figureNotWatched": "sans seuil",
+  "readingConnecting": "Connexion…",
+  "readUnreachable": "Serveur injoignable",
+  "readLogin": "Connexion refusée : mot de passe ou clé incorrects",
+  "readHostKey": "La clé du serveur a changé",
+  "readHostKeyAction": "Vérifier…",
+  "readJump": "Passe par un serveur de rebond : pas encore possible depuis le téléphone",
+  "readAgent": "Se connecte avec l'agent SSH de l'ordinateur : impossible depuis le téléphone",
+  "readNoCredentials": "Ni mot de passe ni clé synchronisés pour ce serveur",
+  "readNotSsh": "Ce n'est pas une connexion SSH",
+  "readMissing": "Connexion introuvable : synchronisez ce téléphone",
+  "readOther": "Lecture impossible : {error}",
+  "@readOther": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "readUnsupported": "Système non pris en charge : le tableau de bord lit les serveurs Linux ({system})",
+  "@readUnsupported": {
+    "placeholders": {
+      "system": {
+        "type": "String"
+      }
+    }
+  },
+  "hostKeyTitle": "La clé du serveur a changé",
+  "hostKeyBody": "Le serveur présente une autre clé que celle connue. C'est normal s'il a été réinstallé ; sinon, quelqu'un pourrait se faire passer pour lui. Comparez avec la clé du serveur avant de lui faire confiance.",
+  "hostKeyKnown": "Clé connue",
+  "hostKeySeen": "Clé présentée",
+  "hostKeyTrust": "Faire confiance à la nouvelle clé",
+  "detailDisks": "Disques",
+  "detailLastAlerts": "Dernières alertes",
+  "detailNoReading": "Pas encore de lecture",
+  "metricDisk": "disque {mount}",
+  "@metricDisk": {
+    "placeholders": {
+      "mount": {
+        "type": "String"
+      }
+    }
+  },
+  "metricMemory": "mémoire",
+  "metricCpu": "processeur",
+  "metricSwap": "swap",
+  "metricLoad": "charge",
+  "alertAtPercent": "{what} à {value} %",
+  "@alertAtPercent": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "alertLoadPerCore": "charge de {value} par cœur",
+  "@alertLoadPerCore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "alertOffline": "ne répond plus",
+  "alertBack": "{what} : retour à la normale",
+  "@alertBack": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "alertLimit": "seuil : {limit}",
+  "@alertLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  }
 }

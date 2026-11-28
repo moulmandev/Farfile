@@ -170,16 +170,21 @@ class AlertsStore {
   }
 
   /// Adds the alerts not kept yet, and notes the last ntfy message seen.
-  /// Returns those that were new.
+  /// Returns those that were new: neither kept already, nor the same news
+  /// as one kept ([isRepeat]).
   Future<List<StoredAlert>> add(
     List<StoredAlert> incoming, {
     String? lastNtfyId,
   }) async {
     final data = await load();
     final known = {for (final alert in data.alerts) alert.id};
+    final kept = [...data.alerts];
     final fresh = <StoredAlert>[];
     for (final alert in incoming) {
-      if (alert.id.isEmpty || known.add(alert.id)) fresh.add(alert);
+      if (alert.id.isNotEmpty && !known.add(alert.id)) continue;
+      if (isRepeat(alert, kept)) continue;
+      fresh.add(alert);
+      kept.add(alert);
     }
     final last = lastNtfyId ?? data.lastNtfyId;
     if (fresh.isEmpty && last == data.lastNtfyId) return fresh;
@@ -210,6 +215,32 @@ class AlertsStore {
     );
     await temporary.rename(file.path);
   }
+}
+
+/// Two senders can tell of the same thing: the computer watching a server,
+/// and the server's own collector when the computer stopped watching just
+/// then. Within this, the same level of the same figure of the same server
+/// is the same news.
+const repeatWithin = Duration(minutes: 10);
+
+/// Whether `alert` only repeats the latest one of `kept` about the same
+/// figure of the same server: same level, within [repeatWithin]. A change
+/// of level in between (critical, back to normal, critical again) makes it
+/// news again.
+bool isRepeat(StoredAlert alert, List<StoredAlert> kept) {
+  if (alert.serverId.isEmpty || alert.metric.isEmpty || alert.metric == 'test') {
+    return false;
+  }
+  StoredAlert? latest;
+  for (final other in kept) {
+    if (other.serverId != alert.serverId || other.metric != alert.metric) continue;
+    // The latest before (or about when) this one happened.
+    if (other.at > alert.at + repeatWithin.inMilliseconds) continue;
+    if (latest == null || other.at > latest.at) latest = other;
+  }
+  return latest != null &&
+      latest.level == alert.level &&
+      (alert.at - latest.at).abs() <= repeatWithin.inMilliseconds;
 }
 
 /// How a watched server is doing, from the alerts received about it.

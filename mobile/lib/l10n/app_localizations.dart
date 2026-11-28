@@ -725,6 +725,336 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, =1{hier} other{il y a {count} jours}}'**
   String timeDays(int count);
+
+  /// No description provided for @figureCpu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Processeur'**
+  String get figureCpu;
+
+  /// No description provided for @figureMemory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mémoire'**
+  String get figureMemory;
+
+  /// No description provided for @figureSwap.
+  ///
+  /// In fr, this message translates to:
+  /// **'Swap'**
+  String get figureSwap;
+
+  /// No description provided for @figureDisk.
+  ///
+  /// In fr, this message translates to:
+  /// **'Disque {mount}'**
+  String figureDisk(String mount);
+
+  /// No description provided for @figureLoad.
+  ///
+  /// In fr, this message translates to:
+  /// **'Charge'**
+  String get figureLoad;
+
+  /// No description provided for @figureLoadAverages.
+  ///
+  /// In fr, this message translates to:
+  /// **'Charge 1, 5, 15 min'**
+  String get figureLoadAverages;
+
+  /// No description provided for @figureUptime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Allumé depuis'**
+  String get figureUptime;
+
+  /// No description provided for @figureNetwork.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réseau'**
+  String get figureNetwork;
+
+  /// No description provided for @figureSystem.
+  ///
+  /// In fr, this message translates to:
+  /// **'Système'**
+  String get figureSystem;
+
+  /// No description provided for @figureHost.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de la machine'**
+  String get figureHost;
+
+  /// No description provided for @figureCores.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cœurs'**
+  String get figureCores;
+
+  /// No description provided for @valuePercent.
+  ///
+  /// In fr, this message translates to:
+  /// **'{value} %'**
+  String valuePercent(String value);
+
+  /// No description provided for @valueOf.
+  ///
+  /// In fr, this message translates to:
+  /// **'{used} sur {total}'**
+  String valueOf(String used, String total);
+
+  /// No description provided for @valueLoadPerCore.
+  ///
+  /// In fr, this message translates to:
+  /// **'{value} par cœur'**
+  String valueLoadPerCore(String value);
+
+  /// No description provided for @valueLoadAverages.
+  ///
+  /// In fr, this message translates to:
+  /// **'{one} · {five} · {fifteen}'**
+  String valueLoadAverages(String one, String five, String fifteen);
+
+  /// No description provided for @valueRates.
+  ///
+  /// In fr, this message translates to:
+  /// **'↓ {received}/s · ↑ {sent}/s'**
+  String valueRates(String received, String sent);
+
+  /// No description provided for @uptimeDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days} j {hours} h'**
+  String uptimeDays(String days, String hours);
+
+  /// No description provided for @uptimeHours.
+  ///
+  /// In fr, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String uptimeHours(String hours, String minutes);
+
+  /// No description provided for @uptimeMinutes.
+  ///
+  /// In fr, this message translates to:
+  /// **'{minutes} min'**
+  String uptimeMinutes(String minutes);
+
+  /// No description provided for @unitB.
+  ///
+  /// In fr, this message translates to:
+  /// **'{value} o'**
+  String unitB(String value);
+
+  /// No description provided for @unitKB.
+  ///
+  /// In fr, this message translates to:
+  /// **'{value} Ko'**
+  String unitKB(String value);
+
+  /// No description provided for @unitMB.
+  ///
+  /// In fr, this message translates to:
+  /// **'{value} Mo'**
+  String unitMB(String value);
+
+  /// No description provided for @unitGB.
+  ///
+  /// In fr, this message translates to:
+  /// **'{value} Go'**
+  String unitGB(String value);
+
+  /// No description provided for @unitTB.
+  ///
+  /// In fr, this message translates to:
+  /// **'{value} To'**
+  String unitTB(String value);
+
+  /// No description provided for @figureNotWatched.
+  ///
+  /// In fr, this message translates to:
+  /// **'sans seuil'**
+  String get figureNotWatched;
+
+  /// No description provided for @readingConnecting.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion…'**
+  String get readingConnecting;
+
+  /// No description provided for @readUnreachable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Serveur injoignable'**
+  String get readUnreachable;
+
+  /// No description provided for @readLogin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion refusée : mot de passe ou clé incorrects'**
+  String get readLogin;
+
+  /// No description provided for @readHostKey.
+  ///
+  /// In fr, this message translates to:
+  /// **'La clé du serveur a changé'**
+  String get readHostKey;
+
+  /// No description provided for @readHostKeyAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier…'**
+  String get readHostKeyAction;
+
+  /// No description provided for @readJump.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passe par un serveur de rebond : pas encore possible depuis le téléphone'**
+  String get readJump;
+
+  /// No description provided for @readAgent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecte avec l\'agent SSH de l\'ordinateur : impossible depuis le téléphone'**
+  String get readAgent;
+
+  /// No description provided for @readNoCredentials.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ni mot de passe ni clé synchronisés pour ce serveur'**
+  String get readNoCredentials;
+
+  /// No description provided for @readNotSsh.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce n\'est pas une connexion SSH'**
+  String get readNotSsh;
+
+  /// No description provided for @readMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion introuvable : synchronisez ce téléphone'**
+  String get readMissing;
+
+  /// No description provided for @readOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture impossible : {error}'**
+  String readOther(String error);
+
+  /// No description provided for @readUnsupported.
+  ///
+  /// In fr, this message translates to:
+  /// **'Système non pris en charge : le tableau de bord lit les serveurs Linux ({system})'**
+  String readUnsupported(String system);
+
+  /// No description provided for @hostKeyTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'La clé du serveur a changé'**
+  String get hostKeyTitle;
+
+  /// No description provided for @hostKeyBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le serveur présente une autre clé que celle connue. C\'est normal s\'il a été réinstallé ; sinon, quelqu\'un pourrait se faire passer pour lui. Comparez avec la clé du serveur avant de lui faire confiance.'**
+  String get hostKeyBody;
+
+  /// No description provided for @hostKeyKnown.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clé connue'**
+  String get hostKeyKnown;
+
+  /// No description provided for @hostKeySeen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clé présentée'**
+  String get hostKeySeen;
+
+  /// No description provided for @hostKeyTrust.
+  ///
+  /// In fr, this message translates to:
+  /// **'Faire confiance à la nouvelle clé'**
+  String get hostKeyTrust;
+
+  /// No description provided for @detailDisks.
+  ///
+  /// In fr, this message translates to:
+  /// **'Disques'**
+  String get detailDisks;
+
+  /// No description provided for @detailLastAlerts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernières alertes'**
+  String get detailLastAlerts;
+
+  /// No description provided for @detailNoReading.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore de lecture'**
+  String get detailNoReading;
+
+  /// No description provided for @metricDisk.
+  ///
+  /// In fr, this message translates to:
+  /// **'disque {mount}'**
+  String metricDisk(String mount);
+
+  /// No description provided for @metricMemory.
+  ///
+  /// In fr, this message translates to:
+  /// **'mémoire'**
+  String get metricMemory;
+
+  /// No description provided for @metricCpu.
+  ///
+  /// In fr, this message translates to:
+  /// **'processeur'**
+  String get metricCpu;
+
+  /// No description provided for @metricSwap.
+  ///
+  /// In fr, this message translates to:
+  /// **'swap'**
+  String get metricSwap;
+
+  /// No description provided for @metricLoad.
+  ///
+  /// In fr, this message translates to:
+  /// **'charge'**
+  String get metricLoad;
+
+  /// No description provided for @alertAtPercent.
+  ///
+  /// In fr, this message translates to:
+  /// **'{what} à {value} %'**
+  String alertAtPercent(String what, String value);
+
+  /// No description provided for @alertLoadPerCore.
+  ///
+  /// In fr, this message translates to:
+  /// **'charge de {value} par cœur'**
+  String alertLoadPerCore(String value);
+
+  /// No description provided for @alertOffline.
+  ///
+  /// In fr, this message translates to:
+  /// **'ne répond plus'**
+  String get alertOffline;
+
+  /// No description provided for @alertBack.
+  ///
+  /// In fr, this message translates to:
+  /// **'{what} : retour à la normale'**
+  String alertBack(String what);
+
+  /// No description provided for @alertLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'seuil : {limit}'**
+  String alertLimit(String limit);
 }
 
 class _AppLocalizationsDelegate

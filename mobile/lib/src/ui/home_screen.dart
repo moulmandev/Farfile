@@ -7,7 +7,7 @@ import '../app_controller.dart';
 import 'alerts_view.dart';
 import 'connections_view.dart';
 import 'pairing_screen.dart';
-import 'servers_view.dart';
+import 'dashboard_view.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -71,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: switch (_tab) {
         0 => const AlertsTab(),
-        1 => const ServersTab(),
+        1 => const DashboardTab(),
         _ => const ConnectionsTab(),
       },
       bottomNavigationBar: NavigationBar(

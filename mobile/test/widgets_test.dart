@@ -1,7 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:farfile/l10n/app_localizations.dart';
 import 'package:farfile/src/alerts_store.dart';
+import 'package:farfile/src/bridge.dart';
+import 'package:farfile/src/dashboard.dart';
 import 'package:farfile/src/ui/alerts_view.dart';
 import 'package:farfile/src/ui/app.dart';
+import 'package:farfile/src/ui/dashboard_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,7 +126,7 @@ void main() {
     expect(tiles.map((t) => t.alert.id), ['a', 'b']);
   });
 
-  testWidgets('the servers show their state from the alerts', (tester) async {
+  testWidgets('the dashboard reads each server live, its levels in words', (tester) async {
     final h = await start(tester, code: goodCode);
     await tester.runAsync(() async {
       await h.engine.sync(goodCode);
@@ -130,14 +135,113 @@ void main() {
     await tester.runAsync(() => h.controller.sync());
     await settle(tester);
     expect(find.text('Threshold 95 %'), findsOneWidget, reason: 'on the alerts tab');
+    expect(h.controller.dashboard.running, isFalse, reason: 'nothing is read off screen');
 
     await tester.tap(find.text('Servers').last);
     await settle(tester);
-    expect(find.text('LordsHelper'), findsOneWidget);
-    expect(find.textContaining('Warning'), findsOneWidget);
-    await tester.tap(find.text('LordsHelper'));
+    expect(h.bridge.reads, contains('p1'));
+    expect(h.controller.dashboard.running, isTrue);
+    final card = find.byKey(const Key('server-p1'));
+    expect(find.descendant(of: card, matching: find.text('LordsHelper')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('Processor')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('23%')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('52%')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('Disk /')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('0.42 per core')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('3 d 4 h')), findsOneWidget);
+    // The full disk is critical, and so is the server; the rest is fine.
+    expect(find.descendant(of: card, matching: find.text('Critical')), findsNWidgets(2));
+    expect(find.descendant(of: card, matching: find.text('OK')), findsNWidgets(3));
+
+    // Read again every few seconds while shown.
+    final before = h.bridge.reads.length;
+    await tester.pump(const Duration(seconds: 6));
+    await settle(tester);
+    expect(h.bridge.reads.length, greaterThan(before));
+
+    await tester.tap(card);
+    await settle(tester);
+    expect(find.text('Disks'), findsOneWidget);
+    expect(find.byKey(const Key('disk-/data')), findsOneWidget);
+    expect(find.text('↓ 2 KB/s · ↑ 512 B/s'), findsOneWidget);
+    expect(find.text('Debian GNU/Linux 13 (trixie)'), findsOneWidget);
+    expect(find.text('52% · 4 GB of 8 GB'), findsOneWidget, reason: 'in full on its page');
+    await tester.scrollUntilVisible(
+      find.text('Latest alerts'),
+      200,
+      scrollable: find.descendant(of: find.byType(ServerDetailScreen), matching: find.byType(Scrollable)).first,
+    );
+    expect(find.text('Latest alerts'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+
+    // Leaving the tab stops the readings.
+    await tester.tap(find.text('Alerts').last);
+    await settle(tester);
+    expect(h.controller.dashboard.running, isFalse);
+  });
+
+  testWidgets('a server that cannot be read says why; a new key is trusted after a look', (tester) async {
+    final h = await start(tester, code: goodCode);
+    h.bridge.connectionList = [
+      ...h.bridge.connectionList,
+      const Connection(
+        id: 'p2',
+        title: 'Bastion behind',
+        protocol: 'sftp',
+        host: 'inner.example.com',
+        port: 22,
+        user: 'theo',
+        region: '',
+        initialPath: '',
+        folder: '',
+        favorite: false,
+        color: '',
+        tags: [],
+        hasSecret: true,
+        watched: true,
+      ),
+    ];
+    h.bridge.readingsById['p1'] = ServerReading(
+      id: 'p1',
+      state: 'error',
+      errorKind: 'host_key',
+      error: '',
+      expectedKey: 'SHA256:old',
+      seenKey: 'SHA256:new',
+      host: '',
+      system: '',
+      uptimeSeconds: null,
+      cpu: null,
+      memory: null,
+      memoryUsed: null,
+      memoryTotal: null,
+      swap: null,
+      swapUsed: null,
+      swapTotal: null,
+      load: null,
+      loadAverage: Float64List(0),
+      cores: null,
+      disks: const [],
+      receivedPerSecond: null,
+      sentPerSecond: null,
+      at: 0,
+    );
+    h.bridge.readingsById['p2'] = failedReading('p2', 'jump', '');
+    await tester.runAsync(() => h.controller.sync());
+    await tester.tap(find.text('Servers').last);
+    await settle(tester);
+
+    expect(find.text('Goes through a jump host: not yet possible from the phone'), findsOneWidget);
+    expect(find.text("The server's key changed"), findsOneWidget);
+    await tester.tap(find.text('Check…'));
     await tester.pumpAndSettle();
-    expect(find.text('Alerts of LordsHelper'), findsOneWidget);
+    expect(find.text('SHA256:old'), findsOneWidget);
+    expect(find.text('SHA256:new'), findsOneWidget);
+    await tester.tap(find.text('Trust the new key'));
+    await settle(tester);
+    expect(h.bridge.trusted, {'p1': 'SHA256:new'});
+    expect(find.descendant(of: find.byKey(const Key('server-p1')), matching: find.text('Processor')), findsOneWidget);
   });
 
   testWidgets('the settings synchronise, test, and unpair after asking', (tester) async {

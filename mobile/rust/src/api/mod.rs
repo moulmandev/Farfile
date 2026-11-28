@@ -4,6 +4,7 @@
 //! the app and its background service, each in its own isolate.
 
 pub mod alerts;
+pub mod dashboard;
 pub mod sync;
 
 #[flutter_rust_bridge::frb(init)]

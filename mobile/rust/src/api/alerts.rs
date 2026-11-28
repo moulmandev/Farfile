@@ -253,4 +253,71 @@ mod tests {
         let agent = farfile_core::http::agent(crate::local::provider(), "test");
         push::publish(&agent, ntfy, &key, &alert).unwrap();
     }
+
+    /// For trying the dashboard on an emulator: settings kept on an SSH
+    /// server (an SFTP store), which is also the watched server, logged in
+    /// to by password ("Mot de passe"), by key file ("Clé") and through a
+    /// jump host ("Rebond", which the phone cannot do). `S3V_DEV_DASHBOARD` =
+    /// `host from here,host from the phone,port,user,password,private key file,code file`.
+    #[test]
+    #[ignore]
+    fn dev_seed_dashboard() {
+        use farfile_core::doc::{Doc, Entry};
+        use farfile_core::store::Store;
+
+        let spec = std::env::var("S3V_DEV_DASHBOARD").expect("S3V_DEV_DASHBOARD");
+        let [here, phone, port, user, password, key_file, file] = spec.split(',').collect::<Vec<_>>()[..] else {
+            panic!("seven fields expected");
+        };
+        let port: u16 = port.parse().unwrap();
+        let store = |host: &str| StoreSpec::Sftp {
+            host: host.to_owned(),
+            port,
+            user: user.to_owned(),
+            password: password.to_owned(),
+            private_key: String::new(),
+            host_key: String::new(),
+            path: "farfile-dashboard".to_owned(),
+        };
+        let server = |name: &str, extra: serde_json::Value| {
+            let mut profile = serde_json::json!({"name": name, "protocol": "sftp", "endpoint": phone,
+                "port": port, "access_key": user, "folder": "Test"});
+            for (field, value) in extra.as_object().unwrap() {
+                profile[field] = value.clone();
+            }
+            profile
+        };
+        let key = SyncKey::generate().unwrap();
+        let mut doc = Doc::new();
+        for (name, value) in [
+            ("profile/pw", server("Mot de passe", serde_json::json!({"id": "pw"}))),
+            ("secret/pw", serde_json::json!(password)),
+            ("profile/key", server("Clé", serde_json::json!({"id": "key", "auth": "key"}))),
+            (
+                "keyfile/key",
+                serde_json::json!({"name": "id_ed25519", "content": std::fs::read_to_string(key_file).unwrap()}),
+            ),
+            ("profile/jump", server("Rebond", serde_json::json!({"id": "jump", "jump": "pw"}))),
+            (
+                "monitor",
+                serde_json::json!({"watched": ["pw", "key", "jump"],
+                    "rules": {"disk": {"enabled": true, "warning": 50.0, "critical": 99.0}}}),
+            ),
+        ] {
+            doc.items.insert(
+                name.to_owned(),
+                Entry {
+                    at: farfile_core::now_ms(),
+                    by: "dev".to_owned(),
+                    value: Some(value),
+                },
+            );
+        }
+        Store::open(store(here), crate::local::provider(), "test")
+            .unwrap()
+            .write_doc(&key, &doc)
+            .unwrap();
+        let code = Pairing::new("DEV-PC".to_owned(), store(phone), &key, None).encode();
+        std::fs::write(file, &code).unwrap();
+    }
 }
