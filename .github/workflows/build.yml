@@ -12,6 +12,10 @@
 #   farfile-portable-linux-x64         Linux binary (asks to update)
 #   farfile-linux-x64.tar.gz           the same, with the README
 #   farfile-macos-universal.zip        macOS app
+#   farfile-android.apk                the phone app for Android, signed with
+#                                      the key in the repository's secrets
+#   farfile-ios-unsigned.ipa           the phone app for iOS, unsigned: for
+#                                      sideloading (AltStore, Sideloadly)
 #
 # The crate is still named s3viewer (its first working title), so cargo
 # builds target/release/s3viewer; every download is named farfile.
@@ -98,7 +102,7 @@ jobs:
       # builds.
       - name: Test the shared core
         shell: bash
-        run: cargo test --locked --manifest-path core/Cargo.toml
+        run: cargo test --locked --manifest-path core/Cargo.toml --features ssh-ring
 
       # Official builds look for updates; builds made from source do not.
       - name: Build (Windows, Linux)
@@ -206,10 +210,125 @@ jobs:
           path: upload/*
           if-no-files-found: error
 
+  # The phone app (mobile/): Flutter, with its Rust side built by cargokit.
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+
+      # Gradle wants Java 17 or later; the runner has it installed.
+      - name: Java
+        run: echo "JAVA_HOME=${JAVA_HOME_17_X64:-$JAVA_HOME_21_X64}" >> "$GITHUB_ENV"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.4"
+          channel: stable
+          cache: true
+
+      - name: Test
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+          cargo test --locked --manifest-path rust/Cargo.toml
+
+      # The key every published APK is signed with, so that each installs
+      # over the one before. A release is never signed with a throwaway key.
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            if [ "${GITHUB_REF#refs/tags/v}" != "$GITHUB_REF" ]; then
+              echo "::error title=No signing key::A release needs the ANDROID_* secrets"
+              exit 1
+            fi
+            echo "No signing key in this run: the APK is signed with a debug key."
+            exit 0
+          fi
+          echo "$KEYSTORE" | base64 -d > mobile/android/app/farfile-release.jks
+          {
+            echo "storeFile=farfile-release.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > mobile/android/key.properties
+
+      # The phone app carries the version of Farfile; its build number
+      # (what Android compares) follows: 0.5.0 is 500, 1.2.3 is 10203.
+      - name: Build
+        working-directory: mobile
+        run: |
+          version=$(grep -m1 '^version' ../Cargo.toml | cut -d'"' -f2)
+          IFS=. read -r major minor patch <<< "$version"
+          code=$(( major * 10000 + minor * 100 + patch ))
+          flutter build apk --release --build-name "$version" --build-number "$code"
+          mkdir -p ../upload
+          cp build/app/outputs/flutter-apk/app-release.apk ../upload/farfile-android.apk
+          rm -f android/key.properties android/app/farfile-release.jks
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: farfile-Android
+          path: upload/*
+          if-no-files-found: error
+
+  ios:
+    name: iOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.4"
+          channel: stable
+          cache: true
+
+      # Without an Apple developer account nothing can be signed: the .ipa
+      # is for sideloading tools, which sign it with the user's own Apple ID.
+      - name: Build
+        working-directory: mobile
+        run: |
+          version=$(grep -m1 '^version' ../Cargo.toml | cut -d'"' -f2)
+          IFS=. read -r major minor patch <<< "$version"
+          code=$(( major * 10000 + minor * 100 + patch ))
+          flutter pub get
+          flutter build ios --release --no-codesign --build-name "$version" --build-number "$code"
+          mkdir -p ../upload Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr ../upload/farfile-ios-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: farfile-iOS
+          path: upload/*
+          if-no-files-found: error
+
   release:
     name: Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    # The iOS build is not required: a release goes out without it rather
+    # than not at all.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success' && needs.android.result == 'success' }}
+    needs: [build, android, ios]
     runs-on: ubuntu-latest
     permissions:
       contents: write
