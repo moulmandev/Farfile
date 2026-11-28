@@ -780,4 +780,513 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get terminalSessions => 'Terminales abiertos';
+
+  @override
+  String get close => 'Cerrar';
+
+  @override
+  String get ok => 'Aceptar';
+
+  @override
+  String get dbSearch => 'Buscar';
+
+  @override
+  String get dbThroughSsh => 'Por SSH';
+
+  @override
+  String get dbNothing => 'Nada aquí';
+
+  @override
+  String get dbConsole => 'Consola';
+
+  @override
+  String get dbUsers => 'Usuarios';
+
+  @override
+  String get dbCreateDatabase => 'Nueva base';
+
+  @override
+  String get dbName => 'Nombre';
+
+  @override
+  String get dbFirstCollection => 'Primera colección';
+
+  @override
+  String get dbDrop => 'Eliminar';
+
+  @override
+  String dbDropDatabaseConfirm(String name) {
+    return '¿Eliminar la base «$name» y todo lo que contiene? No se puede deshacer.';
+  }
+
+  @override
+  String get dbCreateCollection => 'Nueva colección';
+
+  @override
+  String get dbCreateTable => 'Nueva tabla';
+
+  @override
+  String get dbRenameTable => 'Renombrar';
+
+  @override
+  String get dbTruncateTable => 'Vaciar';
+
+  @override
+  String get dbDropTable => 'Eliminar la tabla';
+
+  @override
+  String get dbNewName => 'Nombre nuevo';
+
+  @override
+  String dbTruncateConfirm(String name) {
+    return '¿Vaciar «$name»? Se eliminan todas las filas; la tabla queda.';
+  }
+
+  @override
+  String dbDropTableConfirm(String name) {
+    return '¿Eliminar «$name» y todos sus datos? No se puede deshacer.';
+  }
+
+  @override
+  String get dbView => 'vista';
+
+  @override
+  String get dbData => 'Datos';
+
+  @override
+  String get dbStructure => 'Estructura';
+
+  @override
+  String get dbDocuments => 'Documentos';
+
+  @override
+  String get dbIndexes => 'Índices';
+
+  @override
+  String get dbNoPrimaryKey =>
+      'Esta tabla no tiene clave primaria: sus filas no se pueden editar desde aquí.';
+
+  @override
+  String get dbAddRow => 'Añadir una fila';
+
+  @override
+  String get dbReview => 'Revisar';
+
+  @override
+  String get dbOrderByKey => 'Por clave primaria';
+
+  @override
+  String get dbSort => 'Orden';
+
+  @override
+  String get dbRefresh => 'Actualizar';
+
+  @override
+  String get dbNoRows => 'Ninguna fila';
+
+  @override
+  String get dbPrevious => 'Anteriores';
+
+  @override
+  String get dbNext => 'Siguientes';
+
+  @override
+  String get dbNewRow => 'Fila nueva';
+
+  @override
+  String get dbEditRow => 'Editar la fila';
+
+  @override
+  String get dbDeleteRow => 'Eliminar la fila';
+
+  @override
+  String get dbKeep => 'Guardar';
+
+  @override
+  String get dbValue => 'Valor';
+
+  @override
+  String get dbDefault => 'Por defecto';
+
+  @override
+  String get dbAddDocument => 'Añadir un documento';
+
+  @override
+  String get dbFilter => 'Filtro';
+
+  @override
+  String get dbNoDocuments => 'Ningún documento';
+
+  @override
+  String get dbNewDocument => 'Documento nuevo';
+
+  @override
+  String get dbEditDocument => 'Editar el documento';
+
+  @override
+  String get dbDeleteDocument => 'Eliminar el documento';
+
+  @override
+  String get dbEditColumnAction => 'Editar';
+
+  @override
+  String get dbRenameColumn => 'Renombrar la columna';
+
+  @override
+  String get dbDropColumn => 'Eliminar la columna';
+
+  @override
+  String dbDropColumnConfirm(String name) {
+    return '¿Eliminar la columna «$name» y sus valores?';
+  }
+
+  @override
+  String get dbPrimaryKey => 'Clave primaria';
+
+  @override
+  String get dbPrimaryKeyAction => 'Clave primaria…';
+
+  @override
+  String get dbColumns => 'Columnas';
+
+  @override
+  String get dbAddColumn => 'Añadir una columna';
+
+  @override
+  String get dbAutoIncrement => 'autoincremento';
+
+  @override
+  String get dbFields => 'Campos (muestra)';
+
+  @override
+  String get dbAddIndex => 'Añadir un índice';
+
+  @override
+  String get dbUnique => 'único';
+
+  @override
+  String dbDropIndexConfirm(String name) {
+    return '¿Eliminar el índice «$name»?';
+  }
+
+  @override
+  String get dbForeignKeys => 'Claves foráneas';
+
+  @override
+  String get dbAddForeignKey => 'Añadir una clave foránea';
+
+  @override
+  String dbDropForeignKeyConfirm(String name) {
+    return '¿Eliminar la clave foránea «$name»?';
+  }
+
+  @override
+  String get dbOptions => 'Opciones';
+
+  @override
+  String get dbDefinition => 'Definición';
+
+  @override
+  String get dbColumnName => 'Nombre de la columna';
+
+  @override
+  String get dbColumnType => 'Tipo';
+
+  @override
+  String get dbColumnTypes => 'Tipos habituales';
+
+  @override
+  String get dbColumnDefault => 'Valor por defecto (SQL)';
+
+  @override
+  String get dbNullable => 'Puede ser NULL';
+
+  @override
+  String get dbRemove => 'Quitar';
+
+  @override
+  String get dbTableNeedsColumns =>
+      'Dé un nombre a la tabla y al menos una columna.';
+
+  @override
+  String get dbTableName => 'Nombre de la tabla';
+
+  @override
+  String dbEditColumn(String name) {
+    return 'Editar «$name»';
+  }
+
+  @override
+  String get dbIndexName => 'Nombre del índice';
+
+  @override
+  String get dbIndexFields => 'Campos (-campo para descendente)';
+
+  @override
+  String get dbIndexColumns => 'Columnas';
+
+  @override
+  String get dbForeignKeyName => 'Nombre de la clave';
+
+  @override
+  String get dbReferencedTable => 'Tabla referenciada';
+
+  @override
+  String get dbReferencedColumns => 'Columnas referenciadas';
+
+  @override
+  String get dbOnDelete => 'Al eliminar';
+
+  @override
+  String get dbServerDefault => 'Por defecto del servidor';
+
+  @override
+  String get dbChooseDatabase => 'Elegir una base';
+
+  @override
+  String get dbHistory => 'Historial';
+
+  @override
+  String get dbNoHistory => 'Aún no hay consultas';
+
+  @override
+  String get dbCancelQuery => 'Detener la consulta';
+
+  @override
+  String get dbRun => 'Ejecutar';
+
+  @override
+  String get dbShare => 'Compartir';
+
+  @override
+  String get dbMoreRows => 'más filas sin leer';
+
+  @override
+  String get dbCreateUser => 'Usuario nuevo';
+
+  @override
+  String get dbUserName => 'Nombre de usuario';
+
+  @override
+  String get dbUserHost => 'Host';
+
+  @override
+  String get dbUserHostHint =>
+      '% para cualquier lugar, localhost solo para el servidor';
+
+  @override
+  String get dbAuthDatabase => 'Base de autenticación';
+
+  @override
+  String get dbPassword => 'Contraseña';
+
+  @override
+  String get dbChangePassword => 'Cambiar la contraseña';
+
+  @override
+  String get dbDropUser => 'Eliminar el usuario';
+
+  @override
+  String dbDropUserConfirm(String name) {
+    return '¿Eliminar el usuario «$name»?';
+  }
+
+  @override
+  String get dbGrant => 'Conceder';
+
+  @override
+  String get dbRevoke => 'Revocar';
+
+  @override
+  String get dbRoles => 'Roles';
+
+  @override
+  String get dbPrivileges => 'Privilegios';
+
+  @override
+  String get dbPrivilegesIn => 'Privilegios en';
+
+  @override
+  String get dbGrantOn => 'Sobre';
+
+  @override
+  String get dbGrantGlobal => 'Todo el servidor';
+
+  @override
+  String get dbGrantDatabase => 'Una base';
+
+  @override
+  String get dbGrantSchema => 'Un esquema';
+
+  @override
+  String get dbGrantTable => 'Una tabla';
+
+  @override
+  String get dbDatabase => 'Base';
+
+  @override
+  String get dbSchema => 'Esquema';
+
+  @override
+  String get dbSuperuser => 'superusuario';
+
+  @override
+  String get dbNoLogin => 'sin acceso';
+
+  @override
+  String get dbRetry => 'Reintentar';
+
+  @override
+  String get dbApplied => 'Aplicado';
+
+  @override
+  String get dbContinue => 'Continuar';
+
+  @override
+  String get dbReviewTransaction =>
+      'Se ejecutan juntas: ante un error, nada cambia.';
+
+  @override
+  String get dbReviewNoTransaction =>
+      'Algunas no se pueden deshacer: se ejecutan una a una.';
+
+  @override
+  String get dbLogin => 'La base rechazó el usuario o la contraseña';
+
+  @override
+  String dbTls(String message) {
+    return 'Cifrado imposible: $message';
+  }
+
+  @override
+  String get dbHostKey => 'La clave del servidor SSH del túnel cambió';
+
+  @override
+  String get dbSshLogin => 'El servidor SSH del túnel rechazó el acceso';
+
+  @override
+  String dbTunnel(String message) {
+    return 'El servidor SSH no llega a la base: $message';
+  }
+
+  @override
+  String dbStatement(String message, String code) {
+    return '$message ($code)';
+  }
+
+  @override
+  String get dbCancelled => 'Consulta detenida';
+
+  @override
+  String get dbTunnelJump =>
+      'La conexión SSH del túnel pasa por un salto: aún no es posible desde el teléfono';
+
+  @override
+  String get dbTunnelAgent =>
+      'La conexión SSH del túnel usa el agente SSH del ordenador: imposible desde el teléfono';
+
+  @override
+  String get dbTunnelNoCredentials =>
+      'Ni contraseña ni clave sincronizadas para la conexión SSH del túnel';
+
+  @override
+  String get dbTunnelMissing =>
+      'La conexión SSH del túnel no está sincronizada en este teléfono';
+
+  @override
+  String get dbTunnelNotSsh => 'El túnel debe pasar por una conexión SSH';
+
+  @override
+  String dbReviewTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count instrucciones',
+      one: '1 instrucción',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dbRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '≈ $count filas',
+      one: '1 fila',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dbPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cambios pendientes',
+      one: '1 cambio pendiente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dbPage(int from, int to, String total) {
+    return '$from–$to $total';
+  }
+
+  @override
+  String dbAbout(int count) {
+    return 'de ≈ $count';
+  }
+
+  @override
+  String dbRowsShown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count filas',
+      one: '1 fila',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dbDocumentsShown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count documentos',
+      one: '1 documento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dbAffected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count filas afectadas',
+      one: '1 fila afectada',
+      zero: 'ninguna fila afectada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dbDuration(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String get dbReviewOne => 'Ante un error, nada cambia.';
+
+  @override
+  String get dbReviewOneNoTransaction =>
+      'Surte efecto de inmediato: no se puede deshacer.';
+
+  @override
+  String dbShowAll(int count) {
+    return 'Mostrar todo ($count)';
+  }
 }

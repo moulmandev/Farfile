@@ -545,5 +545,301 @@
   "terminalClose": "Fermer le terminal",
   "terminalBigger": "Agrandir le texte",
   "terminalSmaller": "Réduire le texte",
-  "terminalSessions": "Terminaux ouverts"
+  "terminalSessions": "Terminaux ouverts",
+  "close": "Fermer",
+  "ok": "OK",
+  "dbSearch": "Chercher",
+  "dbThroughSsh": "Par SSH",
+  "dbNothing": "Rien ici",
+  "dbConsole": "Console",
+  "dbUsers": "Utilisateurs",
+  "dbCreateDatabase": "Nouvelle base",
+  "dbName": "Nom",
+  "dbFirstCollection": "Première collection",
+  "dbDrop": "Supprimer",
+  "dbDropDatabaseConfirm": "Supprimer la base « {name} » et tout ce qu'elle contient ? C'est définitif.",
+  "@dbDropDatabaseConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dbCreateCollection": "Nouvelle collection",
+  "dbCreateTable": "Nouvelle table",
+  "dbRenameTable": "Renommer",
+  "dbTruncateTable": "Vider",
+  "dbDropTable": "Supprimer la table",
+  "dbNewName": "Nouveau nom",
+  "dbTruncateConfirm": "Vider « {name} » ? Toutes ses lignes seront supprimées, la table reste.",
+  "@dbTruncateConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dbDropTableConfirm": "Supprimer « {name} » et toutes ses données ? C'est définitif.",
+  "@dbDropTableConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dbView": "vue",
+  "dbData": "Données",
+  "dbStructure": "Structure",
+  "dbDocuments": "Documents",
+  "dbIndexes": "Index",
+  "dbNoPrimaryKey": "Cette table n'a pas de clé primaire : ses lignes ne peuvent pas être modifiées d'ici.",
+  "dbAddRow": "Ajouter une ligne",
+  "dbReview": "Vérifier",
+  "dbOrderByKey": "Par clé primaire",
+  "dbSort": "Tri",
+  "dbRefresh": "Actualiser",
+  "dbNoRows": "Aucune ligne",
+  "dbPrevious": "Précédents",
+  "dbNext": "Suivants",
+  "dbNewRow": "Nouvelle ligne",
+  "dbEditRow": "Modifier la ligne",
+  "dbDeleteRow": "Supprimer la ligne",
+  "dbKeep": "Garder",
+  "dbValue": "Valeur",
+  "dbDefault": "Par défaut",
+  "dbAddDocument": "Ajouter un document",
+  "dbFilter": "Filtre",
+  "dbNoDocuments": "Aucun document",
+  "dbNewDocument": "Nouveau document",
+  "dbEditDocument": "Modifier le document",
+  "dbDeleteDocument": "Supprimer le document",
+  "dbEditColumnAction": "Modifier",
+  "dbRenameColumn": "Renommer la colonne",
+  "dbDropColumn": "Supprimer la colonne",
+  "dbDropColumnConfirm": "Supprimer la colonne « {name} » et ses valeurs ?",
+  "@dbDropColumnConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dbPrimaryKey": "Clé primaire",
+  "dbPrimaryKeyAction": "Clé primaire…",
+  "dbColumns": "Colonnes",
+  "dbAddColumn": "Ajouter une colonne",
+  "dbAutoIncrement": "auto-incrément",
+  "dbFields": "Champs (échantillon)",
+  "dbAddIndex": "Ajouter un index",
+  "dbUnique": "unique",
+  "dbDropIndexConfirm": "Supprimer l'index « {name} » ?",
+  "@dbDropIndexConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dbForeignKeys": "Clés étrangères",
+  "dbAddForeignKey": "Ajouter une clé étrangère",
+  "dbDropForeignKeyConfirm": "Supprimer la clé étrangère « {name} » ?",
+  "@dbDropForeignKeyConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dbOptions": "Options",
+  "dbDefinition": "Définition",
+  "dbColumnName": "Nom de la colonne",
+  "dbColumnType": "Type",
+  "dbColumnTypes": "Types courants",
+  "dbColumnDefault": "Valeur par défaut (SQL)",
+  "dbNullable": "Peut être NULL",
+  "dbRemove": "Retirer",
+  "dbTableNeedsColumns": "Donnez un nom à la table et au moins une colonne.",
+  "dbTableName": "Nom de la table",
+  "dbEditColumn": "Modifier « {name} »",
+  "@dbEditColumn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dbIndexName": "Nom de l'index",
+  "dbIndexFields": "Champs (-champ pour décroissant)",
+  "dbIndexColumns": "Colonnes",
+  "dbForeignKeyName": "Nom de la clé",
+  "dbReferencedTable": "Table référencée",
+  "dbReferencedColumns": "Colonnes référencées",
+  "dbOnDelete": "À la suppression",
+  "dbServerDefault": "Comportement du serveur",
+  "dbChooseDatabase": "Choisir une base",
+  "dbHistory": "Historique",
+  "dbNoHistory": "Aucune requête encore",
+  "dbCancelQuery": "Arrêter la requête",
+  "dbRun": "Exécuter",
+  "dbShare": "Partager",
+  "dbMoreRows": "d'autres lignes non lues",
+  "dbCreateUser": "Nouvel utilisateur",
+  "dbUserName": "Nom d'utilisateur",
+  "dbUserHost": "Hôte",
+  "dbUserHostHint": "% pour partout, localhost pour le serveur seul",
+  "dbAuthDatabase": "Base d'authentification",
+  "dbPassword": "Mot de passe",
+  "dbChangePassword": "Changer le mot de passe",
+  "dbDropUser": "Supprimer l'utilisateur",
+  "dbDropUserConfirm": "Supprimer l'utilisateur « {name} » ?",
+  "@dbDropUserConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dbGrant": "Accorder",
+  "dbRevoke": "Retirer",
+  "dbRoles": "Rôles",
+  "dbPrivileges": "Privilèges",
+  "dbPrivilegesIn": "Privilèges dans",
+  "dbGrantOn": "Sur",
+  "dbGrantGlobal": "Tout le serveur",
+  "dbGrantDatabase": "Une base",
+  "dbGrantSchema": "Un schéma",
+  "dbGrantTable": "Une table",
+  "dbDatabase": "Base",
+  "dbSchema": "Schéma",
+  "dbSuperuser": "super-utilisateur",
+  "dbNoLogin": "sans connexion",
+  "dbRetry": "Réessayer",
+  "dbApplied": "Appliqué",
+  "dbContinue": "Continuer",
+  "dbReviewTransaction": "Ils s'exécuteront ensemble : en cas d'erreur, rien n'est changé.",
+  "dbReviewNoTransaction": "Certains ne peuvent pas s'annuler : ils s'exécutent un par un.",
+  "dbLogin": "Identifiant ou mot de passe refusé par la base",
+  "dbTls": "Chiffrement impossible : {message}",
+  "@dbTls": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "dbHostKey": "La clé du serveur SSH du tunnel a changé",
+  "dbSshLogin": "Le serveur SSH du tunnel a refusé la connexion",
+  "dbTunnel": "Le serveur SSH n'atteint pas la base : {message}",
+  "@dbTunnel": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "dbStatement": "{message} ({code})",
+  "@dbStatement": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "dbCancelled": "Requête arrêtée",
+  "dbTunnelJump": "La connexion SSH du tunnel passe par un rebond : pas encore possible depuis le téléphone",
+  "dbTunnelAgent": "La connexion SSH du tunnel se connecte avec l'agent SSH de l'ordinateur : impossible depuis le téléphone",
+  "dbTunnelNoCredentials": "Ni mot de passe ni clé synchronisés pour la connexion SSH du tunnel",
+  "dbTunnelMissing": "La connexion SSH du tunnel n'est pas synchronisée sur ce téléphone",
+  "dbTunnelNotSsh": "Le tunnel doit passer par une connexion SSH",
+  "dbReviewTitle": "{count, plural, =1{1 instruction} other{{count} instructions}}",
+  "@dbReviewTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dbRows": "{count, plural, =1{1 ligne} other{≈ {count} lignes}}",
+  "@dbRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dbPending": "{count, plural, =1{1 changement en attente} other{{count} changements en attente}}",
+  "@dbPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dbPage": "{from}–{to} {total}",
+  "@dbPage": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "dbAbout": "sur ≈ {count}",
+  "@dbAbout": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dbRowsShown": "{count, plural, =1{1 ligne} other{{count} lignes}}",
+  "@dbRowsShown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dbDocumentsShown": "{count, plural, =1{1 document} other{{count} documents}}",
+  "@dbDocumentsShown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dbAffected": "{count, plural, =0{aucune ligne touchée} =1{1 ligne touchée} other{{count} lignes touchées}}",
+  "@dbAffected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dbDuration": "{ms} ms",
+  "@dbDuration": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "dbReviewOne": "En cas d'erreur, rien n'est changé.",
+  "dbReviewOneNoTransaction": "Il prend effet aussitôt : il ne peut pas être annulé.",
+  "dbShowAll": "Tout afficher ({count})",
+  "@dbShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -336,7 +336,331 @@ class FakeBridge implements Bridge {
 
   @override
   void terminalClose(String terminalId) => terminalCalls.add('close $terminalId');
+
+  // Databases: one server in memory.
+
+  final db = FakeDbBridge();
+
+  @override
+  DbBridge get database => db;
 }
+
+/// A database server in memory: its databases, tables, rows and users; the
+/// statements planned and run, noted.
+class FakeDbBridge implements DbBridge {
+  DbServer server = const DbServer(
+    kind: 'mysql',
+    version: '8.4.3',
+    defaultDatabase: 'shop',
+    hasSchemas: false,
+    privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'ALL PRIVILEGES'],
+    tunnel: true,
+  );
+
+  List<DbDatabase> databaseList = [
+    DbDatabase(name: 'shop', size: BigInt.from(3 << 20)),
+    const DbDatabase(name: 'analytics'),
+  ];
+
+  final tablesByDatabase = <String, List<DbTable>>{
+    'shop': [
+      DbTable(name: 'customers', kind: 'table', rows: 2, size: BigInt.from(16384), comment: ''),
+      const DbTable(name: 'orders', kind: 'table', rows: 0, comment: ''),
+      const DbTable(name: 'big_spenders', kind: 'view', comment: ''),
+    ],
+    'analytics': [],
+  };
+
+  /// The rows of every table, by name.
+  final grids = <String, DbGrid>{
+    'customers': const DbGrid(
+      columns: [
+        DbGridColumn(name: 'id', dataType: 'int', primaryKey: true),
+        DbGridColumn(name: 'name', dataType: 'varchar(80)', primaryKey: false),
+        DbGridColumn(name: 'email', dataType: 'varchar(120)', primaryKey: false),
+      ],
+      rows: [
+        ['1', 'Ada', 'ada@example.com'],
+        ['2', 'Grace', null],
+      ],
+      totalEstimate: 2,
+      truncated: false,
+    ),
+  };
+
+  /// The documents of every collection, by name.
+  final documents = <String, List<String>>{
+    'people': ['{\n  "_id": ObjectId("64b0c0ffee"),\n  "name": "Ada",\n  "age": 36\n}'],
+  };
+
+  List<DbUser> userList = const [
+    DbUser(name: 'root', host: '%', database: '', roles: [], canLogin: true, superuser: true),
+    DbUser(name: 'app', host: 'localhost', database: '', roles: [], canLogin: true, superuser: false),
+  ];
+
+  /// Every call, in order (`browse customers`, `plan update`…).
+  final calls = <String>[];
+  final plannedRows = <DbRowChange>[];
+  final plannedDocuments = <DbDocumentChange>[];
+  final plannedAdmin = <DbAdmin>[];
+  final executed = <DbStatement>[];
+  final queries = <String>[];
+  final trusted = <String>[];
+
+  /// Thrown by `open` until something is trusted, when set.
+  DbFailure? openFailure;
+
+  /// Thrown by the next `execute`, then forgotten.
+  DbFailure? nextExecuteFailure;
+
+  DbStatement _statement(String text, String database) =>
+      DbStatement(text: text, database: database, transactional: true);
+
+  String _value(DbCell cell) => switch (cell.kind) {
+    'null' => 'NULL',
+    'default' => 'DEFAULT',
+    _ => "'${cell.text}'",
+  };
+
+  @override
+  Future<DbServer> open(String code, String dataDir, String id) async {
+    calls.add('open $id');
+    final failure = openFailure;
+    if (failure != null && trusted.isEmpty) throw failure;
+    return server;
+  }
+
+  @override
+  Future<void> close(String? id) async => calls.add('close $id');
+
+  @override
+  Future<void> trustHostKey(String code, String dataDir, String id, String fingerprint) async {
+    calls.add('trust $fingerprint');
+    trusted.add(fingerprint);
+  }
+
+  @override
+  Future<List<DbDatabase>> databases(String code, String dataDir, String id) async {
+    calls.add('databases');
+    return databaseList;
+  }
+
+  @override
+  Future<List<String>> schemas(String code, String dataDir, String id, String databaseName) async {
+    calls.add('schemas $databaseName');
+    return const ['public', 'audit'];
+  }
+
+  @override
+  Future<List<DbTable>> tables(String code, String dataDir, String id, String databaseName, String? schema) async {
+    calls.add('tables $databaseName ${schema ?? '-'}');
+    return tablesByDatabase[databaseName] ?? const [];
+  }
+
+  @override
+  Future<List<DbColumn>> columns(String code, String dataDir, String id, DbTableRef table) async {
+    calls.add('columns ${table.name}');
+    final grid = grids[table.name];
+    if (grid == null) return const [DbColumn(name: 'name', dataType: 'string', nullable: true, primaryKey: false, autoIncrement: false, extra: '', comment: '')];
+    return [
+      for (final column in grid.columns)
+        DbColumn(
+          name: column.name,
+          dataType: column.dataType,
+          nullable: !column.primaryKey,
+          primaryKey: column.primaryKey,
+          autoIncrement: column.primaryKey,
+          extra: '',
+          comment: '',
+        ),
+    ];
+  }
+
+  @override
+  Future<List<DbIndex>> indexes(String code, String dataDir, String id, DbTableRef table) async {
+    calls.add('indexes ${table.name}');
+    return const [
+      DbIndex(name: 'PRIMARY', columns: ['id'], unique: true, primary: true, definition: ''),
+      DbIndex(name: 'by_email', columns: ['email'], unique: true, primary: false, definition: ''),
+    ];
+  }
+
+  @override
+  Future<List<DbForeignKey>> foreignKeys(String code, String dataDir, String id, DbTableRef table) async {
+    calls.add('foreign keys ${table.name}');
+    return const [];
+  }
+
+  @override
+  Future<String> definition(String code, String dataDir, String id, DbTableRef table) async =>
+      'CREATE TABLE `${table.name}` (…)';
+
+  @override
+  Future<DbGrid> browse(
+    String code,
+    String dataDir,
+    String id,
+    DbTableRef table, {
+    required String filter,
+    String? orderBy,
+    required bool descending,
+    required int limit,
+    required int offset,
+  }) async {
+    calls.add('browse ${table.name} where "$filter" order ${orderBy ?? '-'}${descending ? ' desc' : ''} at $offset');
+    return grids[table.name] ??
+        const DbGrid(columns: [DbGridColumn(name: 'id', dataType: 'int', primaryKey: true)], rows: [], truncated: false);
+  }
+
+  @override
+  Future<List<String>> find(
+    String code,
+    String dataDir,
+    String id,
+    DbTableRef table, {
+    required String filter,
+    required String sort,
+    required int limit,
+    required int skip,
+  }) async {
+    calls.add('find ${table.name} "$filter"');
+    return documents[table.name] ?? const [];
+  }
+
+  @override
+  Future<List<DbOutcome>> query(String code, String dataDir, String id, String databaseName, String text, int limit) async {
+    calls.add('query $databaseName');
+    queries.add(text);
+    return [
+      DbOutcome(
+        statement: text,
+        grid: grids['customers'],
+        documents: const [],
+        message: '',
+        durationMs: BigInt.from(12),
+      ),
+      DbOutcome(
+        statement: 'UPDATE customers SET name = name',
+        documents: const [],
+        affected: BigInt.from(2),
+        message: 'Rows matched: 2  Changed: 0',
+        durationMs: BigInt.from(3),
+      ),
+    ];
+  }
+
+  @override
+  Future<void> cancel(String id) async => calls.add('cancel $id');
+
+  @override
+  Future<List<DbStatement>> plan(
+    String code,
+    String dataDir,
+    String id,
+    DbTableRef table,
+    List<DbRowChange> changes,
+  ) async {
+    calls.add('plan ${changes.map((change) => change.kind).join(' ')}');
+    plannedRows.addAll(changes);
+    return [
+      for (final change in changes)
+        _statement(switch (change.kind) {
+          'insert' =>
+            'INSERT INTO `${table.name}` (${change.values.map((cell) => '`${cell.column}`').join(', ')}) '
+                'VALUES (${change.values.map(_value).join(', ')})',
+          'delete' => 'DELETE FROM `${table.name}` WHERE ${change.key.map((cell) => '`${cell.column}` = ${_value(cell)}').join(' AND ')}',
+          _ =>
+            'UPDATE `${table.name}` SET ${change.values.map((cell) => '`${cell.column}` = ${_value(cell)}').join(', ')} '
+                'WHERE ${change.key.map((cell) => '`${cell.column}` = ${_value(cell)}').join(' AND ')}',
+        }, table.database),
+    ];
+  }
+
+  @override
+  Future<List<DbStatement>> planDocuments(
+    String code,
+    String dataDir,
+    String id,
+    DbTableRef table,
+    List<DbDocumentChange> changes,
+  ) async {
+    calls.add('plan documents ${changes.map((change) => change.kind).join(' ')}');
+    plannedDocuments.addAll(changes);
+    return [
+      for (final change in changes)
+        DbStatement(
+          text: switch (change.kind) {
+            'insert' => 'db.${table.name}.insertOne(${change.document})',
+            'delete' => 'db.${table.name}.deleteOne({"_id": ${change.id}})',
+            _ => 'db.${table.name}.replaceOne({"_id": ${change.id}}, ${change.document})',
+          },
+          database: table.database,
+          transactional: false,
+        ),
+    ];
+  }
+
+  @override
+  Future<List<DbStatement>> planAdmin(String code, String dataDir, String id, DbAdmin request) async {
+    calls.add('plan admin ${request.action}');
+    plannedAdmin.add(request);
+    final what = [
+      if (request.name.isNotEmpty) request.name,
+      if (request.table != null) request.table!.name,
+      if (request.user != null) request.user!.name,
+      if (request.to.isNotEmpty) 'TO ${request.to}',
+      ...request.privileges,
+      if (request.password.isNotEmpty) "PASSWORD '${request.password}'",
+    ].join(' ');
+    return [_statement('-- ${request.action.toUpperCase()} $what', request.table?.database ?? '')];
+  }
+
+  @override
+  Future<List<DbOutcome>> execute(String code, String dataDir, String id, List<DbStatement> statements) async {
+    calls.add('execute ${statements.length}');
+    final failure = nextExecuteFailure;
+    if (failure != null) {
+      nextExecuteFailure = null;
+      throw failure;
+    }
+    executed.addAll(statements);
+    return [
+      for (final statement in statements)
+        DbOutcome(statement: statement.text, documents: const [], affected: BigInt.one, message: '', durationMs: BigInt.one),
+    ];
+  }
+
+  @override
+  Future<List<DbUser>> users(String code, String dataDir, String id) async {
+    calls.add('users');
+    return userList;
+  }
+
+  @override
+  Future<List<String>> privileges(String code, String dataDir, String id, DbUserRef user) async {
+    calls.add('privileges ${user.name}');
+    return ['GRANT USAGE ON *.* TO `${user.name}`@`${user.host}`'];
+  }
+
+  @override
+  Future<String> runCommand(String code, String dataDir, String id, String databaseName, String command) async {
+    calls.add('command $databaseName');
+    return '{"ok": 1}';
+  }
+
+  @override
+  Future<void> export(DbGrid grid, String format, String path) async {
+    calls.add('export $format');
+    await File(path).writeAsString('id,name\n');
+  }
+
+  @override
+  String documentId(String document) =>
+      RegExp(r'"_id":\s*(ObjectId\("[^"]*"\)|[^,}\s]+)').firstMatch(document)?.group(1) ?? '';
+}
+
+DbFailure dbFailure(String kind, {String message = '', String code = '', String expected = '', String seen = ''}) =>
+    DbFailure(kind: kind, message: message, code: code, expectedKey: expected, seenKey: seen);
 
 FileEntry fileEntry(String folder, String name, {String kind = 'file', int? size, int? modified}) => FileEntry(
   name: name,

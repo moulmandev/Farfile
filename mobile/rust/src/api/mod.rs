@@ -5,6 +5,7 @@
 
 pub mod alerts;
 pub mod dashboard;
+pub mod database;
 pub mod files;
 pub mod sync;
 pub mod terminal;

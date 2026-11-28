@@ -207,3 +207,34 @@ The core's live tests of the same servers:
 `S3V_TEST_SFTP=dev:devpass123@127.0.0.1:19701` and
 `S3V_TEST_FTP=dev:devpass123@127.0.0.1:19702` with
 `cargo test --features files-ring -- --ignored` in `core/`.
+
+For the database client, a MySQL, a MariaDB, a PostgreSQL and a MongoDB
+server, and an SSH server on the same Docker network to tunnel through
+(its SFTP folder is the store; it forwards once `AllowTcpForwarding` is on):
+
+```sh
+docker network create --subnet 10.251.79.0/24 ffphone-db-net
+docker run -d --name ffphone-db-mysql --network ffphone-db-net -p 127.0.0.1:19601:3306 \
+  -e MYSQL_ROOT_PASSWORD=rootpw mysql:8
+docker run -d --name ffphone-db-mariadb --network ffphone-db-net -p 127.0.0.1:19602:3306 \
+  -e MARIADB_ROOT_PASSWORD=rootpw mariadb:11
+docker run -d --name ffphone-db-postgres --network ffphone-db-net -p 127.0.0.1:19603:5432 \
+  -e POSTGRES_PASSWORD=rootpw postgres:17
+docker run -d --name ffphone-db-mongo --network ffphone-db-net -p 127.0.0.1:19604:27017 \
+  -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=rootpw mongo:8
+docker run -d --name ffphone-db-ssh --network ffphone-db-net -p 127.0.0.1:19605:2222 \
+  -e PUID=1000 -e PGID=1000 -e PASSWORD_ACCESS=true -e USER_NAME=dev \
+  -e USER_PASSWORD=devpass123 linuxserver/openssh-server
+docker exec ffphone-db-ssh sed -i 's/^AllowTcpForwarding no/AllowTcpForwarding yes/' /config/sshd/sshd_config
+docker restart ffphone-db-ssh
+
+cd rust
+# Every call, on each server, directly and through the tunnel.
+S3V_TEST_DB="mysql=root:rootpw@127.0.0.1:19601/ffphone-db-mysql:3306,mariadb=root:rootpw@127.0.0.1:19602/ffphone-db-mariadb:3306,postgres=postgres:rootpw@127.0.0.1:19603/ffphone-db-postgres:5432,mongo=root:rootpw@127.0.0.1:19604/ffphone-db-mongo:27017" \
+  S3V_TEST_DB_SSH="dev:devpass123@127.0.0.1:19605" \
+  CARGO_TARGET_DIR=target-host cargo test live_phone_database_calls -- --ignored
+# The connections in the store (MySQL and MongoDB directly, MariaDB,
+# PostgreSQL and MongoDB through the SSH server); the pairing code in code.txt.
+S3V_DEV_DATABASES="127.0.0.1,10.0.2.2,19605,dev,devpass123,rootpw,code.txt" \
+  CARGO_TARGET_DIR=target-host cargo test dev_seed_databases -- --ignored
+```

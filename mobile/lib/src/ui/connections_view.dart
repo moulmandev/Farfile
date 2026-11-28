@@ -123,7 +123,13 @@ String _summary(Connection connection) {
   final where = connection.protocol == 's3' || connection.user.isEmpty
       ? host
       : '${connection.user}@$host';
-  return '${connection.protocol.toUpperCase()} · $where';
+  final kind = switch (connection.protocol) {
+    'mysql' => 'MySQL',
+    'postgres' => 'PostgreSQL',
+    'mongodb' => 'MongoDB',
+    final other => other.toUpperCase(),
+  };
+  return '$kind · $where';
 }
 
 class _ConnectionTile extends StatelessWidget {
@@ -143,6 +149,7 @@ class _ConnectionTile extends StatelessWidget {
           Icon(switch (connection.protocol) {
             's3' => Icons.cloud_outlined,
             'ftp' => Icons.folder_shared_outlined,
+            'mysql' || 'postgres' || 'mongodb' => Icons.storage_outlined,
             _ => Icons.terminal,
           }),
           if (color != null)
