@@ -31,8 +31,7 @@ pub enum StoreSpec {
         #[serde(default)]
         path_style: bool,
     },
-    /// Not read by this crate yet: the desktop and the phone reach it with
-    /// their own SFTP code.
+    /// Reached with [`crate::ssh`] (feature `ssh`).
     Sftp {
         host: String,
         #[serde(default)]
@@ -122,6 +121,9 @@ impl std::error::Error for Problem {}
 pub struct Store {
     spec: StoreSpec,
     bucket: Option<Bucket>,
+    /// The SFTP connection, opened on first use and kept for the round.
+    #[cfg(feature = "ssh")]
+    session: std::sync::Mutex<Option<crate::ssh::Session>>,
 }
 
 impl Store {
@@ -150,7 +152,62 @@ impl Store {
             )),
             StoreSpec::Sftp { .. } => None,
         };
-        Ok(Self { spec, bucket })
+        Ok(Self {
+            spec,
+            bucket,
+            #[cfg(feature = "ssh")]
+            session: std::sync::Mutex::new(None),
+        })
+    }
+
+    /// Runs `work` on the SFTP connection, opening it the first time.
+    #[cfg(feature = "ssh")]
+    fn with_sftp<R>(&self, work: impl FnOnce(&crate::ssh::Session) -> Result<R>) -> Result<R> {
+        let StoreSpec::Sftp {
+            host,
+            port,
+            user,
+            password,
+            private_key,
+            host_key,
+            ..
+        } = &self.spec
+        else {
+            bail!("not an SFTP store");
+        };
+        let mut session = self
+            .session
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if session.is_none() {
+            let target = crate::ssh::Target {
+                host: host.clone(),
+                port: *port,
+                user: user.clone(),
+                password: if private_key.trim().is_empty() {
+                    password.clone()
+                } else {
+                    String::new()
+                },
+                private_key: private_key.clone(),
+                // With a key, the password field holds its passphrase.
+                passphrase: if private_key.trim().is_empty() {
+                    String::new()
+                } else {
+                    password.clone()
+                },
+                host_key: if host_key.trim().is_empty() {
+                    crate::ssh::HostKey::Learn
+                } else {
+                    crate::ssh::HostKey::Expect(host_key.clone())
+                },
+            };
+            *session = Some(crate::ssh::connect(
+                &target,
+                std::time::Duration::from_secs(20),
+            )?);
+        }
+        work(session.as_ref().expect("opened above"))
     }
 
     pub fn spec(&self) -> &StoreSpec {
@@ -160,14 +217,32 @@ impl Store {
     pub fn get(&self, name: &str) -> Result<Option<Vec<u8>>> {
         match &self.bucket {
             Some(bucket) => bucket.get(&self.spec.object(name)),
-            None => bail!("this app cannot reach an SFTP store yet"),
+            #[cfg(feature = "ssh")]
+            None => self.with_sftp(|session| session.read_file(&self.sftp_path(name))),
+            #[cfg(not(feature = "ssh"))]
+            None => bail!("this build cannot reach an SFTP store"),
         }
     }
 
     pub fn put(&self, name: &str, bytes: &[u8]) -> Result<()> {
         match &self.bucket {
             Some(bucket) => bucket.put(&self.spec.object(name), bytes),
-            None => bail!("this app cannot reach an SFTP store yet"),
+            #[cfg(feature = "ssh")]
+            None => self.with_sftp(|session| session.write_file(&self.sftp_path(name), bytes)),
+            #[cfg(not(feature = "ssh"))]
+            None => bail!("this build cannot reach an SFTP store"),
+        }
+    }
+
+    /// The path of `name` on an SFTP server: in the folder of the spec,
+    /// absolute or from the account's home.
+    #[cfg(feature = "ssh")]
+    fn sftp_path(&self, name: &str) -> String {
+        match &self.spec {
+            StoreSpec::Sftp { path, .. } if path.starts_with('/') => {
+                format!("/{}", self.spec.object(name))
+            }
+            _ => self.spec.object(name),
         }
     }
 
@@ -215,6 +290,45 @@ mod tests {
         let json = serde_json::to_string(&spec).unwrap();
         assert!(json.starts_with(r#"{"kind":"s3""#));
         assert_eq!(serde_json::from_str::<StoreSpec>(&json).unwrap(), spec);
+    }
+
+    /// The document in a folder of an SFTP server:
+    /// `S3V_TEST_SFTP=user:password@host:port`.
+    #[cfg(feature = "ssh")]
+    #[test]
+    #[ignore]
+    fn a_live_sftp_store_keeps_the_document() {
+        let spec = std::env::var("S3V_TEST_SFTP").expect("S3V_TEST_SFTP=user:password@host:port");
+        let (credentials, address) = spec.rsplit_once('@').unwrap();
+        let (user, password) = credentials.split_once(':').unwrap();
+        let (host, port) = address.rsplit_once(':').unwrap();
+        let store = Store::open(
+            StoreSpec::Sftp {
+                host: host.to_owned(),
+                port: port.parse().unwrap(),
+                user: user.to_owned(),
+                password: password.to_owned(),
+                private_key: String::new(),
+                host_key: String::new(),
+                path: format!("farfile-store-{}", crate::doc::new_device_id()),
+            },
+            std::sync::Arc::new(rustls::crypto::ring::default_provider()),
+            "test",
+        )
+        .unwrap();
+        let key = SyncKey::generate().unwrap();
+        assert_eq!(store.read_doc(&key).unwrap(), None);
+        let mut doc = crate::doc::Doc::new();
+        doc.items.insert(
+            "profile/p1".to_owned(),
+            crate::doc::Entry {
+                at: 1,
+                by: "pc".to_owned(),
+                value: Some(serde_json::json!({"name": "Lords"})),
+            },
+        );
+        store.write_doc(&key, &doc).unwrap();
+        assert_eq!(store.read_doc(&key).unwrap(), Some(doc));
     }
 
     /// Two devices through a real bucket, then an alert through a real ntfy:

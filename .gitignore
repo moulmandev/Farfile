@@ -3,3 +3,5 @@
 /core/target
 /mobile/rust/target
 /mobile/rust/target-host
+# Worktrees of the agents that help build Farfile.
+/.claude/

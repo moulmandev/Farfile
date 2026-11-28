@@ -30,5 +30,17 @@ zeroize = "1.9.2"
 rustls = { version = "0.23", default-features = false, features = ["std"] }
 ureq = { version = "3.5.1", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 
+# SSH, for the SFTP store and the phone's dashboard (`ssh`): optional, and
+# with the crypto of the app, as for TLS (`ssh-aws-lc` on the desktop,
+# `ssh-ring` on phones).
+russh = { version = "0.65.2", default-features = false, features = ["flate2", "rsa"], optional = true }
+russh-sftp = { version = "3.0.1", optional = true }
+tokio = { version = "1.54.1", features = ["rt", "net", "time", "io-util", "sync", "macros"], optional = true }
+
+[features]
+ssh = ["dep:russh", "dep:russh-sftp", "dep:tokio"]
+ssh-ring = ["ssh", "russh/ring"]
+ssh-aws-lc = ["ssh", "russh/aws-lc-rs"]
+
 [dev-dependencies]
 rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }

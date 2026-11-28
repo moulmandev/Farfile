@@ -10,7 +10,9 @@
 //! - [`push`]: alerts sent to phones through an ntfy server, encrypted so
 //!   that the server only ever sees opaque text;
 //! - [`items`]: the names of the synchronised items, and what a phone reads
-//!   of a connection.
+//!   of a connection;
+//! - [`stats`]: the script that reads a Linux server's figures, and its
+//!   output; [`ssh`] (feature `ssh`) runs it, and reaches SFTP stores.
 //!
 //! Nothing here draws anything or needs an async runtime, and the HTTPS
 //! code takes the TLS provider of the app ([`http::agent`]).
@@ -22,6 +24,9 @@ pub mod items;
 pub mod pairing;
 pub mod push;
 pub mod s3;
+#[cfg(feature = "ssh")]
+pub mod ssh;
+pub mod stats;
 pub mod store;
 
 /// Milliseconds since 1970, the clock of every timestamp here.

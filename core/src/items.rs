@@ -23,6 +23,9 @@ pub const KEY_FILE: &str = "keyfile/";
 pub const IDENTITY: &str = "identity/";
 pub const IDENTITY_SECRET: &str = "identity-secret/";
 pub const IDENTITY_KEY_FILE: &str = "identity-keyfile/";
+/// The key of a server as a computer trusts it, by `host:port`: the SHA-256
+/// fingerprint (`SHA256:…`), which phones check before logging in.
+pub const KNOWN_HOST: &str = "knownhost/";
 /// The folders of the list of connections, empty ones included.
 pub const FOLDERS: &str = "folders";
 /// The watched servers, the thresholds of their alerts.
