@@ -81,37 +81,86 @@ pub fn files_start(code: String, data_dir: String, id: String) -> Result<String,
     let items = remote::items(&code, &data_dir)?;
     let named = remote::start_path(&items, &id);
     if !named.is_empty() {
-        return Ok(if named.starts_with('/') { named } else { format!("/{named}") });
+        return Ok(if named.starts_with('/') {
+            named
+        } else {
+            format!("/{named}")
+        });
     }
-    Ok(remote::browse(&code, &data_dir, &id, |remote| remote.home())?)
+    Ok(remote::browse(&code, &data_dir, &id, |remote| {
+        remote.home()
+    })?)
 }
 
 /// The entries of a folder, folders first then by name.
-pub fn files_list(code: String, data_dir: String, id: String, path: String) -> Result<Vec<FileEntry>, FilesFailure> {
+pub fn files_list(
+    code: String,
+    data_dir: String,
+    id: String,
+    path: String,
+) -> Result<Vec<FileEntry>, FilesFailure> {
     let entries = remote::browse(&code, &data_dir, &id, |remote| remote.list(&path))?;
     Ok(entries.into_iter().map(entry).collect())
 }
 
-pub fn files_stat(code: String, data_dir: String, id: String, path: String) -> Result<FileEntry, FilesFailure> {
-    Ok(entry(remote::browse(&code, &data_dir, &id, |remote| remote.stat(&path))?))
+pub fn files_stat(
+    code: String,
+    data_dir: String,
+    id: String,
+    path: String,
+) -> Result<FileEntry, FilesFailure> {
+    Ok(entry(remote::browse(&code, &data_dir, &id, |remote| {
+        remote.stat(&path)
+    })?))
 }
 
-pub fn files_rename(code: String, data_dir: String, id: String, from: String, to: String) -> Result<(), FilesFailure> {
-    Ok(remote::browse(&code, &data_dir, &id, |remote| remote.rename(&from, &to))?)
+pub fn files_rename(
+    code: String,
+    data_dir: String,
+    id: String,
+    from: String,
+    to: String,
+) -> Result<(), FilesFailure> {
+    Ok(remote::browse(&code, &data_dir, &id, |remote| {
+        remote.rename(&from, &to)
+    })?)
 }
 
 /// Deletes a file, or a folder with everything in it.
-pub fn files_delete(code: String, data_dir: String, id: String, path: String, kind_name: String) -> Result<(), FilesFailure> {
-    Ok(remote::browse(&code, &data_dir, &id, |remote| remote.delete(&path, kind(&kind_name)))?)
+pub fn files_delete(
+    code: String,
+    data_dir: String,
+    id: String,
+    path: String,
+    kind_name: String,
+) -> Result<(), FilesFailure> {
+    Ok(remote::browse(&code, &data_dir, &id, |remote| {
+        remote.delete(&path, kind(&kind_name))
+    })?)
 }
 
-pub fn files_create_folder(code: String, data_dir: String, id: String, path: String) -> Result<(), FilesFailure> {
-    Ok(remote::browse(&code, &data_dir, &id, |remote| remote.create_folder(&path))?)
+pub fn files_create_folder(
+    code: String,
+    data_dir: String,
+    id: String,
+    path: String,
+) -> Result<(), FilesFailure> {
+    Ok(remote::browse(&code, &data_dir, &id, |remote| {
+        remote.create_folder(&path)
+    })?)
 }
 
 /// A link anyone can open for `seconds` (S3 only; none elsewhere).
-pub fn files_share_link(code: String, data_dir: String, id: String, path: String, seconds: u64) -> Result<Option<String>, FilesFailure> {
-    Ok(remote::browse(&code, &data_dir, &id, |remote| remote.share_link(&path, seconds))?)
+pub fn files_share_link(
+    code: String,
+    data_dir: String,
+    id: String,
+    path: String,
+    seconds: u64,
+) -> Result<Option<String>, FilesFailure> {
+    Ok(remote::browse(&code, &data_dir, &id, |remote| {
+        remote.share_link(&path, seconds)
+    })?)
 }
 
 /// Forgets the browsing connection of a server (none: all of them).
@@ -165,9 +214,14 @@ pub fn files_download(
     transfer_id: String,
     sink: StreamSink<TransferProgress>,
 ) -> Result<(), FilesFailure> {
-    transfer(&code, &data_dir, &id, &transfer_id, &sink, |remote, progress| {
-        remote.download(&path, Path::new(&local), progress)
-    })
+    transfer(
+        &code,
+        &data_dir,
+        &id,
+        &transfer_id,
+        &sink,
+        |remote, progress| remote.download(&path, Path::new(&local), progress),
+    )
 }
 
 /// Uploads `local` to `path` (replaced).
@@ -180,9 +234,14 @@ pub fn files_upload(
     transfer_id: String,
     sink: StreamSink<TransferProgress>,
 ) -> Result<(), FilesFailure> {
-    transfer(&code, &data_dir, &id, &transfer_id, &sink, |remote, progress| {
-        remote.upload(Path::new(&local), &path, progress)
-    })
+    transfer(
+        &code,
+        &data_dir,
+        &id,
+        &transfer_id,
+        &sink,
+        |remote, progress| remote.upload(Path::new(&local), &path, progress),
+    )
 }
 
 /// Stops a transfer; it ends with the kind `cancelled`.
@@ -193,7 +252,84 @@ pub fn files_cancel(transfer_id: String) {
 
 /// The kind of protocol of a connection: `s3`, `sftp`, `ftp`; empty when
 /// it is not one the phone browses.
-pub fn connection_protocol(code: String, data_dir: String, id: String) -> Result<String, FilesFailure> {
+pub fn connection_protocol(
+    code: String,
+    data_dir: String,
+    id: String,
+) -> Result<String, FilesFailure> {
     let items = remote::items(&code, &data_dir)?;
     Ok(remote::protocol(&items, &id).unwrap_or_default())
+}
+
+#[cfg(test)]
+mod tests {
+    use farfile_core::crypto::SyncKey;
+    use farfile_core::doc::{Doc, Entry};
+    use farfile_core::pairing::Pairing;
+    use farfile_core::store::{Store, StoreSpec};
+
+    /// For trying the file browser and the terminal on an emulator: an S3
+    /// connection, an SSH one (files and terminal) and an FTP one, kept in
+    /// an SFTP store on the SSH server. `S3V_DEV_FILES` = `host from here,
+    /// host from the phone,s3 port,s3 access key,s3 secret,ssh port,ftp port,
+    /// user,password,code file` (the SSH and FTP servers share the login).
+    #[test]
+    #[ignore]
+    fn dev_seed_files() {
+        let spec = std::env::var("S3V_DEV_FILES").expect("S3V_DEV_FILES");
+        let [here, phone, s3_port, access, secret, ssh_port, ftp_port, user, password, file] =
+            spec.split(',').collect::<Vec<_>>()[..]
+        else {
+            panic!("ten fields expected");
+        };
+        let ssh_port: u16 = ssh_port.parse().unwrap();
+        let ftp_port: u16 = ftp_port.parse().unwrap();
+        let store = |host: &str| StoreSpec::Sftp {
+            host: host.to_owned(),
+            port: ssh_port,
+            user: user.to_owned(),
+            password: password.to_owned(),
+            private_key: String::new(),
+            host_key: String::new(),
+            path: "farfile-files".to_owned(),
+        };
+        let key = SyncKey::generate().unwrap();
+        let mut doc = Doc::new();
+        for (name, value) in [
+            (
+                "profile/s3",
+                serde_json::json!({"id": "s3", "name": "Stockage S3", "protocol": "s3",
+                    "endpoint": format!("http://{phone}:{s3_port}"), "access_key": access,
+                    "path_style": true, "folder": "Test"}),
+            ),
+            ("secret/s3", serde_json::json!(secret)),
+            (
+                "profile/ssh",
+                serde_json::json!({"id": "ssh", "name": "Serveur SSH", "protocol": "sftp",
+                    "endpoint": phone, "port": ssh_port, "access_key": user, "folder": "Test"}),
+            ),
+            ("secret/ssh", serde_json::json!(password)),
+            (
+                "profile/ftp",
+                serde_json::json!({"id": "ftp", "name": "Serveur FTP", "protocol": "ftp",
+                    "endpoint": phone, "port": ftp_port, "access_key": user, "folder": "Test"}),
+            ),
+            ("secret/ftp", serde_json::json!(password)),
+        ] {
+            doc.items.insert(
+                name.to_owned(),
+                Entry {
+                    at: farfile_core::now_ms(),
+                    by: "dev".to_owned(),
+                    value: Some(value),
+                },
+            );
+        }
+        Store::open(store(here), crate::local::provider(), "test")
+            .unwrap()
+            .write_doc(&key, &doc)
+            .unwrap();
+        let code = Pairing::new("DEV-PC".to_owned(), store(phone), &key, None).encode();
+        std::fs::write(file, &code).unwrap();
+    }
 }

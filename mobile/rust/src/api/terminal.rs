@@ -34,6 +34,9 @@ pub fn terminal_open(
 ) -> Result<(), FilesFailure> {
     let items = remote::items(&code, &data_dir)?;
     let target = remote::ssh_target(&items, &data_dir, &id)?;
+    // The banner comes before the end of this call; the size and keys the
+    // screen sends back meanwhile are kept until then.
+    remote::start_terminal(&terminal_id);
     let output = sink.clone();
     let ended_sink = sink;
     let name = terminal_id.clone();
@@ -74,20 +77,28 @@ pub fn terminal_open(
             )
         },
         |terminal| terminal.host_key().to_owned(),
-    )?;
-    remote::add_terminal(terminal_id, terminal);
-    Ok(())
+    );
+    match terminal {
+        Ok(terminal) => {
+            remote::add_terminal(terminal_id, terminal);
+            Ok(())
+        }
+        Err(failed) => {
+            remote::forget_terminal(&terminal_id);
+            Err(failed.into())
+        }
+    }
 }
 
 /// Keys or a paste, as bytes (UTF-8 text, escape sequences).
 #[flutter_rust_bridge::frb(sync)]
 pub fn terminal_write(terminal_id: String, data: Vec<u8>) {
-    remote::with_terminal(&terminal_id, |terminal| terminal.write(&data));
+    remote::write_terminal(&terminal_id, &data);
 }
 
 #[flutter_rust_bridge::frb(sync)]
 pub fn terminal_resize(terminal_id: String, cols: u32, rows: u32) {
-    remote::with_terminal(&terminal_id, |terminal| terminal.resize(cols, rows));
+    remote::resize_terminal(&terminal_id, cols, rows);
 }
 
 /// Ends the shell and its connection.

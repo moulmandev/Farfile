@@ -761,19 +761,24 @@ class _Breadcrumb extends StatelessWidget {
       chips.add(const Icon(Icons.chevron_right, size: 18));
       chips.add(ActionChip(label: Text(parts[index]), onPressed: () => onOpen(target)));
     }
+    // Scrolled to the end, where the open folder is, when the path is long;
+    // from the left when it fits.
     return SizedBox(
       height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        reverse: true,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        children: [
-          Row(
-            children: [
-              for (final chip in chips) Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: chip),
-            ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          reverse: true,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: constraints.maxWidth - 16),
+            child: Row(
+              children: [
+                for (final chip in chips) Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: chip),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }

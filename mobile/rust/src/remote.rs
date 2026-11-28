@@ -60,9 +60,15 @@ impl Failed {
         let (expected_key, seen_key) = keys.unwrap_or_default();
         let lower = message.to_lowercase();
         let kind = if kind == "other"
-            && ["server not found", "no connection", "does not answer", "dns", "connection refused"]
-                .iter()
-                .any(|needle| lower.contains(needle))
+            && [
+                "server not found",
+                "no connection",
+                "does not answer",
+                "dns",
+                "connection refused",
+            ]
+            .iter()
+            .any(|needle| lower.contains(needle))
         {
             "unreachable"
         } else {
@@ -96,13 +102,15 @@ pub fn items(code: &str, data_dir: &str) -> Result<Items, Failed> {
 /// What a connection is: `s3`, `sftp`, `ftp`, or none when unknown here.
 pub fn protocol(items: &Items, id: &str) -> Option<String> {
     let profile = items.get(&format!("{}{id}", items::PROFILE))?;
-    Some(
-        value_or(text(profile, "protocol"), "s3").to_owned(),
-    )
+    Some(value_or(text(profile, "protocol"), "s3").to_owned())
 }
 
 fn value_or<'a>(value: &'a str, default: &'a str) -> &'a str {
-    if value.is_empty() { default } else { value }
+    if value.is_empty() {
+        default
+    } else {
+        value
+    }
 }
 
 /// Where a connection opens: the folder it names, else none (the
@@ -135,7 +143,10 @@ pub fn spec(items: &Items, data_dir: &str, id: &str) -> Result<Spec, Failed> {
             region: text(profile, "region").to_owned(),
             access_key: text(profile, "access_key").to_owned(),
             secret_key: secret,
-            path_style: profile.get("path_style").and_then(Value::as_bool).unwrap_or(false),
+            path_style: profile
+                .get("path_style")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
         }),
         "ftp" => Ok(Spec::Ftp {
             host: text(profile, "endpoint").to_owned(),
@@ -189,7 +200,9 @@ pub fn with_trust<T>(
                 _ => None,
             };
             match seen {
-                Some(seen) if board::computer_key(items, &address).as_deref() == Some(seen.as_str()) => {
+                Some(seen)
+                    if board::computer_key(items, &address).as_deref() == Some(seen.as_str()) =>
+                {
                     trusted.set(&address, &seen)?;
                     target.host_key = HostKey::Expect(seen);
                     connect(&target)?
@@ -225,7 +238,9 @@ pub fn connect(items: &Items, data_dir: &str, id: &str) -> Result<Box<dyn Remote
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    mutex
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 type Shared = Arc<Mutex<Option<Box<dyn Remote>>>>;
@@ -305,31 +320,83 @@ pub fn cancel_transfer(transfer: &str) {
     }
 }
 
-/// The terminals open, by their id.
-fn terminals() -> &'static Mutex<HashMap<String, Terminal>> {
-    static TERMINALS: OnceLock<Mutex<HashMap<String, Terminal>>> = OnceLock::new();
-    TERMINALS.get_or_init(|| Mutex::new(HashMap::new()))
+/// The terminals open, by their id, and those still logging in: the shell
+/// prints its banner before [`add_terminal`], and the screen answers it
+/// with its size, which must not be lost.
+#[derive(Default)]
+struct Terminals {
+    running: HashMap<String, Terminal>,
+    starting: HashMap<String, Waiting>,
 }
 
+/// What was sent to a terminal still starting.
+#[derive(Default)]
+struct Waiting {
+    size: Option<(u32, u32)>,
+    input: Vec<u8>,
+}
+
+fn terminals() -> &'static Mutex<Terminals> {
+    static TERMINALS: OnceLock<Mutex<Terminals>> = OnceLock::new();
+    TERMINALS.get_or_init(|| Mutex::new(Terminals::default()))
+}
+
+/// A terminal is being opened: what is sent to it until [`add_terminal`]
+/// is kept.
+pub fn start_terminal(id: &str) {
+    lock(terminals())
+        .starting
+        .insert(id.to_owned(), Waiting::default());
+}
+
+/// The terminal is open: it gets what was sent meanwhile. One closed or
+/// ended in the meantime is let go.
 pub fn add_terminal(id: String, terminal: Terminal) {
-    lock(terminals()).insert(id, terminal);
+    let mut terminals = lock(terminals());
+    let Some(waiting) = terminals.starting.remove(&id) else {
+        terminal.close();
+        return;
+    };
+    if let Some((cols, rows)) = waiting.size {
+        terminal.resize(cols, rows);
+    }
+    if !waiting.input.is_empty() {
+        terminal.write(&waiting.input);
+    }
+    terminals.running.insert(id, terminal);
 }
 
-pub fn with_terminal(id: &str, work: impl FnOnce(&Terminal)) {
-    if let Some(terminal) = lock(terminals()).get(id) {
-        work(terminal);
+pub fn write_terminal(id: &str, data: &[u8]) {
+    let mut terminals = lock(terminals());
+    if let Some(terminal) = terminals.running.get(id) {
+        terminal.write(data);
+    } else if let Some(waiting) = terminals.starting.get_mut(id) {
+        waiting.input.extend_from_slice(data);
+    }
+}
+
+pub fn resize_terminal(id: &str, cols: u32, rows: u32) {
+    let mut terminals = lock(terminals());
+    if let Some(terminal) = terminals.running.get(id) {
+        terminal.resize(cols, rows);
+    } else if let Some(waiting) = terminals.starting.get_mut(id) {
+        waiting.size = Some((cols, rows));
     }
 }
 
 pub fn remove_terminal(id: &str) {
-    if let Some(terminal) = lock(terminals()).remove(id) {
+    let mut terminals = lock(terminals());
+    terminals.starting.remove(id);
+    if let Some(terminal) = terminals.running.remove(id) {
         terminal.close();
     }
 }
 
-/// Forgets a terminal that ended by itself.
+/// Forgets a terminal that ended by itself, or never opened.
 pub fn forget_terminal(id: &str) {
-    lock(terminals()).remove(id);
+    let mut terminals = lock(terminals());
+    terminals.starting.remove(id);
+    terminals.running.remove(id);
 }
 
 #[cfg(test)]
@@ -339,12 +406,46 @@ mod tests {
     use super::*;
 
     fn items(pairs: &[(&str, Value)]) -> Items {
-        pairs.iter().map(|(key, value)| ((*key).to_owned(), value.clone())).collect()
+        pairs
+            .iter()
+            .map(|(key, value)| ((*key).to_owned(), value.clone()))
+            .collect()
+    }
+
+    #[test]
+    fn a_starting_terminal_keeps_its_size_and_keys() {
+        let waiting = |id: &str| {
+            lock(terminals())
+                .starting
+                .get(id)
+                .map(|waiting| (waiting.size, waiting.input.clone()))
+        };
+        // Unknown: dropped.
+        resize_terminal("t-unknown", 80, 24);
+        write_terminal("t-unknown", b"ls");
+        assert_eq!(waiting("t-unknown"), None);
+
+        start_terminal("t-start");
+        resize_terminal("t-start", 80, 24);
+        resize_terminal("t-start", 51, 26);
+        write_terminal("t-start", b"l");
+        write_terminal("t-start", b"s\r");
+        assert_eq!(waiting("t-start"), Some((Some((51, 26)), b"ls\r".to_vec())));
+
+        // Closed or failed before it opened: forgotten.
+        remove_terminal("t-start");
+        assert_eq!(waiting("t-start"), None);
+        start_terminal("t-fail");
+        forget_terminal("t-fail");
+        assert_eq!(waiting("t-fail"), None);
     }
 
     #[test]
     fn each_protocol_logs_in_with_what_came() {
-        let dir = std::env::temp_dir().join(format!("ffphone-spec-{}", farfile_core::doc::new_device_id()));
+        let dir = std::env::temp_dir().join(format!(
+            "ffphone-spec-{}",
+            farfile_core::doc::new_device_id()
+        ));
         let data_dir = dir.to_str().unwrap();
         let items = items(&[
             (
@@ -357,10 +458,19 @@ mod tests {
                 json!({"protocol": "ftp", "endpoint": "ftp.example.com", "port": 2121, "access_key": "theo", "tls": true}),
             ),
             ("secret/ftp", json!("pw")),
-            ("profile/ssh", json!({"protocol": "sftp", "endpoint": "lords.example.com", "access_key": "theo"})),
+            (
+                "profile/ssh",
+                json!({"protocol": "sftp", "endpoint": "lords.example.com", "access_key": "theo"}),
+            ),
             ("secret/ssh", json!("pw")),
-            ("profile/jump", json!({"protocol": "sftp", "endpoint": "x", "access_key": "u", "jump": "ssh"})),
-            ("profile/bare", json!({"protocol": "sftp", "endpoint": "x", "access_key": "u"})),
+            (
+                "profile/jump",
+                json!({"protocol": "sftp", "endpoint": "x", "access_key": "u", "jump": "ssh"}),
+            ),
+            (
+                "profile/bare",
+                json!({"protocol": "sftp", "endpoint": "x", "access_key": "u"}),
+            ),
             ("knownhost/lords.example.com:22", json!("SHA256:computer")),
         ]);
         match spec(&items, data_dir, "s3").unwrap() {
@@ -372,7 +482,12 @@ mod tests {
                 ..
             } => {
                 assert_eq!(
-                    (endpoint.as_str(), access_key.as_str(), secret_key.as_str(), path_style),
+                    (
+                        endpoint.as_str(),
+                        access_key.as_str(),
+                        secret_key.as_str(),
+                        path_style
+                    ),
                     ("s3.eu-west-2.wasabisys.com", "AK", "SK", true)
                 );
             }
@@ -386,12 +501,18 @@ mod tests {
                 password,
                 tls,
                 ..
-            } => assert_eq!((port, user.as_str(), password.as_str(), tls), (2121, "theo", "pw", true)),
+            } => assert_eq!(
+                (port, user.as_str(), password.as_str(), tls),
+                (2121, "theo", "pw", true)
+            ),
             other => panic!("{other:?}"),
         }
         match spec(&items, data_dir, "ssh").unwrap() {
             Spec::Sftp(target) => {
-                assert_eq!((target.user.as_str(), target.password.as_str()), ("theo", "pw"));
+                assert_eq!(
+                    (target.user.as_str(), target.password.as_str()),
+                    ("theo", "pw")
+                );
                 assert_eq!(
                     target.host_key,
                     HostKey::Expect("SHA256:computer".to_owned()),
@@ -401,8 +522,14 @@ mod tests {
             other => panic!("{other:?}"),
         }
         assert_eq!(spec(&items, data_dir, "jump").unwrap_err().kind, "jump");
-        assert_eq!(spec(&items, data_dir, "bare").unwrap_err().kind, "no_credentials");
-        assert_eq!(spec(&items, data_dir, "nothing").unwrap_err().kind, "missing");
+        assert_eq!(
+            spec(&items, data_dir, "bare").unwrap_err().kind,
+            "no_credentials"
+        );
+        assert_eq!(
+            spec(&items, data_dir, "nothing").unwrap_err().kind,
+            "missing"
+        );
         assert_eq!(protocol(&items, "ftp").as_deref(), Some("ftp"));
     }
 
@@ -410,17 +537,25 @@ mod tests {
     fn failures_are_told_apart() {
         let cancelled = Failed::from_error(&anyhow::Error::new(files::Error::Cancelled));
         assert_eq!(cancelled.kind, "cancelled");
-        let denied =
-            Failed::from_error(&anyhow::Error::new(files::Error::Denied("/x".to_owned())).context("AccessDenied"));
+        let denied = Failed::from_error(
+            &anyhow::Error::new(files::Error::Denied("/x".to_owned())).context("AccessDenied"),
+        );
         assert_eq!(denied.kind, "denied");
         let changed = Failed::from_error(&anyhow::Error::new(SshError::HostKeyChanged {
             expected: "SHA256:a".to_owned(),
             seen: "SHA256:b".to_owned(),
         }));
         assert_eq!(
-            (changed.kind.as_str(), changed.expected_key.as_str(), changed.seen_key.as_str()),
+            (
+                changed.kind.as_str(),
+                changed.expected_key.as_str(),
+                changed.seen_key.as_str()
+            ),
             ("host_key", "SHA256:a", "SHA256:b")
         );
-        assert_eq!(Failed::from_error(&anyhow::anyhow!("server not found")).kind, "unreachable");
+        assert_eq!(
+            Failed::from_error(&anyhow::anyhow!("server not found")).kind,
+            "unreachable"
+        );
     }
 }

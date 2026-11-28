@@ -1019,7 +1019,8 @@ mod tests {
     #[test]
     #[ignore]
     fn a_live_bucket_is_browsed_and_changed() {
-        let spec = std::env::var("S3V_TEST_S3_FILES").expect("S3V_TEST_S3_FILES=endpoint,access,secret");
+        let spec =
+            std::env::var("S3V_TEST_S3_FILES").expect("S3V_TEST_S3_FILES=endpoint,access,secret");
         let parts: Vec<&str> = spec.split(',').collect();
         let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
         let mut s3 = S3Remote::new(
