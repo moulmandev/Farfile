@@ -537,6 +537,12 @@ impl Engine {
     }
 
     async fn one(&self, statement: &Statement) -> Result<Outcome> {
+        // PostgreSQL drops a database nobody is connected to, this session
+        // included: its connections to the other databases close first (the
+        // server waits a moment for them to go), and reopen when needed.
+        if statement.text.starts_with("DROP DATABASE ") {
+            self.clients.lock().await.retain(|database, _| *database == self.default_database);
+        }
         let mut outcomes = self
             .simple(&statement.database, &statement.text, super::DEFAULT_LIMIT)
             .await

@@ -2,6 +2,7 @@
 //! asked for as [`Action`]s, which the app applies after the frame.
 
 pub mod browser;
+pub mod database;
 pub mod dialogs;
 pub mod editor;
 pub mod edits;
@@ -155,4 +156,6 @@ pub enum Action {
     Monitor(monitor::MonitorAction),
     /// The synchronisation with the other devices, and the phone app.
     Sync(sync::SyncAction),
+    /// What a database tab asks of the app.
+    Database(database::DbAction),
 }

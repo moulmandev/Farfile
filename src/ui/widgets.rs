@@ -47,6 +47,8 @@ pub fn protocol_icon(protocol: Protocol) -> &'static str {
         Protocol::S3 => icon::CLOUD,
         Protocol::Sftp => icon::TERMINAL_WINDOW,
         Protocol::Ftp => icon::HARD_DRIVES,
+        Protocol::MySql | Protocol::Postgres => icon::DATABASE,
+        Protocol::Mongo => icon::LEAF,
         Protocol::Local => icon::DESKTOP,
     }
 }

@@ -81,6 +81,9 @@ pub struct Tab {
     /// are then `Panes::Editor`. Its session holds the connection and the
     /// path of the file, so that the file follows a rename of its folder.
     pub editor: Option<Box<crate::editor::Editor>>,
+    /// Set for a database connection's tab, whose panes are then
+    /// `Panes::Database` (see `crate::database`).
+    pub database: Option<Box<crate::database::DbTab>>,
 }
 
 impl Tab {
@@ -136,6 +139,9 @@ impl Tab {
                 local_shell = Some(shell.unwrap_or_else(crate::pty::Shell::default_shell));
                 crate::storage::local::shared()
             }
+            // A database has no files: its tab draws `Tab::database`, which
+            // the app sets (see `app::database`).
+            Protocol::MySql | Protocol::Postgres | Protocol::Mongo => crate::storage::local::shared(),
         };
 
         // S3 starts at the list of buckets, this computer at its drives;
@@ -162,6 +168,7 @@ impl Tab {
             viewers: crate::viewers::Viewers::new(worker),
             local_shell,
             editor: None,
+            database: None,
         }
     }
 

@@ -271,6 +271,7 @@ impl App {
             viewers: crate::viewers::Viewers::new(&self.worker),
             local_shell: None,
             editor: None,
+            database: None,
         }
     }
 

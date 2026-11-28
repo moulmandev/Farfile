@@ -12,6 +12,7 @@ mod editor;
 mod update;
 mod monitor;
 mod sync;
+mod database;
 
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -293,6 +294,9 @@ impl App {
     fn run_dev_step(&mut self, step: &str, ctx: &egui::Context, now: f64) {
         let (verb, argument) = step.split_once(' ').unwrap_or((step, ""));
         let argument = argument.trim();
+        if verb.starts_with("db") && self.database_dev_step(verb, argument) {
+            return;
+        }
         let dev_profile = |number: &str| format!("{}{}", dev::PROFILE_PREFIX, number.trim());
         let panes = |name: &str| match name.trim() {
             "terminal" => Some(Panes::Terminal),
@@ -494,14 +498,11 @@ impl App {
             "cancel" if self.quick_open.is_some() => return self.quick_open = None,
             "confirm" => return self.dev_answer = Some(true),
             "cancel" => return self.dev_answer = Some(false),
-            // `newprofile sftp` opens the form on that protocol.
+            // `newprofile sftp` opens the form on that protocol (`s3`,
+            // `sftp`, `ftp`, `mysql`, `postgres`, `mongodb`).
             "newprofile" => {
                 let mut draft = Profile::new();
-                draft.protocol = match argument {
-                    "sftp" => Protocol::Sftp,
-                    "ftp" => Protocol::Ftp,
-                    _ => Protocol::S3,
-                };
+                draft.protocol = dev_protocol(argument);
                 return self.edit_profile(draft, true);
             }
             // `key ctrl+k`, `key down`, `key enter` press a key and `text abc`
@@ -554,11 +555,7 @@ impl App {
             // `protocol ftp` switches the open form, as its buttons do.
             "protocol" => {
                 if let Some(Dialog::Profile(form)) = &mut self.dialog {
-                    form.draft.protocol = match argument {
-                        "sftp" => Protocol::Sftp,
-                        "ftp" => Protocol::Ftp,
-                        _ => Protocol::S3,
-                    };
+                    form.draft.protocol = dev_protocol(argument);
                 }
                 return;
             }
@@ -921,8 +918,9 @@ impl App {
 
         // Identity, jump hosts, agent and passphrase prompts.
         let (profile, secret, known_hosts, extra) = self.ssh_route(profile, secret, known_hosts);
-        let tab = Tab::open(self.next_tab_id, &profile, &secret, known_hosts, extra, &self.worker);
+        let mut tab = Tab::open(self.next_tab_id, &profile, &secret, known_hosts, extra, &self.worker);
         self.next_tab_id += 1;
+        self.attach_database(&mut tab);
         Some(tab)
     }
 
@@ -993,8 +991,9 @@ impl App {
         let Some(tab) = self.tabs.get_mut(index) else {
             return;
         };
-        // A file in the editor, or the dashboard, has no listing to refresh.
-        if tab.editor.is_some() || tab.panes == Panes::Monitor {
+        // A file in the editor, the dashboard or a database has no listing
+        // to refresh.
+        if tab.editor.is_some() || matches!(tab.panes, Panes::Monitor | Panes::Database) {
             tab.session.refresh_at = None;
             return;
         }
@@ -2022,6 +2021,7 @@ impl App {
             Action::Update(action) => self.apply_update(action, ctx),
             Action::Monitor(action) => self.apply_monitor(action, now),
             Action::Sync(action) => self.apply_sync_action(action),
+            Action::Database(action) => self.apply_database(action, now),
         }
     }
 
@@ -2121,9 +2121,23 @@ impl App {
         profile.initial_path = profile.initial_path.trim().to_owned();
         profile.folder = profiles::folder_path(&profile.folder);
 
+        // A password in a MongoDB connection string goes where the other
+        // secrets go, never into the settings file.
+        let mut from_uri = None;
+        if profile.protocol == Protocol::Mongo && !profile.db_uri.trim().is_empty() {
+            let (uri, user, password) = crate::database::split_uri(&profile.db_uri);
+            profile.db_uri = uri;
+            if profile.user.is_empty()
+                && let Some(user) = user
+            {
+                profile.user = user;
+            }
+            from_uri = password;
+        }
         // Pasted S3 keys often carry stray spaces; a password may mean them.
         let secret = match profile.protocol {
             Protocol::S3 => form.secret.trim(),
+            _ if form.secret.is_empty() => from_uri.as_deref().unwrap_or_default(),
             _ => form.secret.as_str(),
         };
         if !secret.is_empty() {
@@ -2656,6 +2670,8 @@ impl eframe::App for App {
         self.update_frame(&ctx, now);
         self.monitor_frame(&ctx, frame, now);
         self.sync_frame(&ctx, now);
+        self.database_frame();
+        self.start_databases();
         if self.dialog.is_none() && self.quick_open.is_none() {
             self.editor_shortcuts(&ctx, &mut actions);
             self.viewer_shortcuts(&ctx, &mut actions);
@@ -2928,6 +2944,12 @@ fn tab_content(
         Panes::Editor => gap.show(ui, |ui| crate::ui::editor::show(ui, p, tab, interactive, actions)).inner,
         // Drawn by `App::view`, which has what it shows.
         Panes::Monitor => {}
+        Panes::Database => {
+            let (id, title) = (tab.id, tab.title.clone());
+            if let Some(db) = &mut tab.database {
+                gap.show(ui, |ui| crate::ui::database::show(ui, p, id, &title, db, actions));
+            }
+        }
         Panes::Files => {
             crate::ui::viewers::panel(ui, p, tab, actions);
             browser::show(ui, p, &mut tab.session, has_terminal, editor, incoming, actions);
@@ -2950,5 +2972,17 @@ fn tab_content(
             crate::ui::viewers::panel(ui, p, tab, actions);
             browser::show(ui, p, &mut tab.session, has_terminal, editor, incoming, actions);
         }
+    }
+}
+
+/// The protocol a script step names.
+fn dev_protocol(name: &str) -> Protocol {
+    match name {
+        "sftp" => Protocol::Sftp,
+        "ftp" => Protocol::Ftp,
+        "mysql" | "mariadb" => Protocol::MySql,
+        "postgres" => Protocol::Postgres,
+        "mongodb" => Protocol::Mongo,
+        _ => Protocol::S3,
     }
 }

@@ -535,8 +535,8 @@ fn profile_form(ui: &mut Ui, p: &Palette, form: &mut ProfileForm, first_frame: b
         },
     );
 
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 4.0;
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
         for protocol in Protocol::ALL {
             let selected = form.draft.protocol == protocol;
             let text = RichText::new(protocol.label()).color(if selected { p.on_accent } else { p.text });
@@ -545,6 +545,11 @@ fn profile_form(ui: &mut Ui, p: &Palette, form: &mut ProfileForm, first_frame: b
                 button = button.fill(p.accent);
             }
             if ui.add(button).clicked() {
+                // A database's port is its own: a port typed for another
+                // kind of server would not do.
+                if form.draft.protocol != protocol && form.draft.protocol.is_database() != protocol.is_database() {
+                    form.port.clear();
+                }
                 form.draft.protocol = protocol;
             }
         }
@@ -634,6 +639,7 @@ fn profile_form(ui: &mut Ui, p: &Palette, form: &mut ProfileForm, first_frame: b
                  Le certificat du serveur doit être reconnu par le système."
             ));
         }
+        Protocol::MySql | Protocol::Postgres | Protocol::Mongo => database_fields(ui, p, form, is_new),
         // Built in, never edited here.
         Protocol::Local => {}
     }
@@ -655,6 +661,10 @@ fn profile_form(ui: &mut Ui, p: &Palette, form: &mut ProfileForm, first_frame: b
         }
         Protocol::Sftp => !draft.endpoint.trim().is_empty() && super::ssh_auth::complete(form),
         Protocol::Ftp => !draft.endpoint.trim().is_empty(),
+        Protocol::Mongo if !draft.db_uri.trim().is_empty() => true,
+        Protocol::MySql | Protocol::Postgres | Protocol::Mongo => {
+            !draft.endpoint.trim().is_empty() || !draft.jump.trim().is_empty()
+        }
         Protocol::Local => false,
     };
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -668,6 +678,97 @@ fn profile_form(ui: &mut Ui, p: &Palette, form: &mut ProfileForm, first_frame: b
             *outcome = Outcome::Cancelled;
         }
     });
+}
+
+/// The fields of a database connection: where it is (or the connection
+/// string of MongoDB), who logs in, the database to start in, encryption,
+/// and the SSH connection to go through when it only listens there.
+fn database_fields(ui: &mut Ui, p: &Palette, form: &mut ProfileForm, is_new: bool) {
+    let protocol = form.draft.protocol;
+    let uri_set = protocol == Protocol::Mongo && !form.draft.db_uri.trim().is_empty();
+    if protocol == Protocol::Mongo {
+        field(
+            ui,
+            p,
+            tr!("Chaîne de connexion (facultatif)"),
+            TextEdit::singleline(&mut form.draft.db_uri).hint_text("mongodb+srv://cluster0.example.net/"),
+            false,
+        );
+        if uri_set {
+            ui.label(small(p, tr!("Elle remplace le serveur et le port ; un mot de passe qu'elle contient va au gestionnaire d'identifiants.")));
+            ui.add_space(4.0);
+        }
+    }
+    if !uri_set {
+        let via_ssh = !form.draft.jump.trim().is_empty();
+        host_and_port(ui, p, &mut form.draft.endpoint, &mut form.port, protocol.default_port());
+        if via_ssh {
+            ui.label(small(p, tr!("Vu depuis le serveur SSH : 127.0.0.1 quand la base écoute sur ce serveur.")));
+            ui.add_space(4.0);
+        }
+    }
+    field(ui, p, tr!("Utilisateur"), TextEdit::singleline(&mut form.draft.user), false);
+    field(
+        ui,
+        p,
+        tr!("Mot de passe"),
+        TextEdit::singleline(&mut form.secret)
+            .password(true)
+            .hint_text(if is_new { "" } else { tr!("Laisser vide pour ne pas changer") }),
+        false,
+    );
+    let (label, hint) = match protocol {
+        Protocol::Mongo => (tr!("Base d'authentification (facultatif)"), "admin"),
+        Protocol::Postgres => (tr!("Base de données (facultatif)"), "postgres"),
+        _ => (tr!("Base de données (facultatif)"), ""),
+    };
+    field(ui, p, label, TextEdit::singleline(&mut form.draft.initial_path).hint_text(hint), false);
+
+    ui.label(small(p, tr!("Chiffrement")));
+    let tls_label = |tls: farfile_core::db::Tls| match tls {
+        farfile_core::db::Tls::Off => tr!("Aucun"),
+        farfile_core::db::Tls::Prefer => tr!("Si le serveur le propose"),
+        farfile_core::db::Tls::Require => tr!("Obligatoire, certificat non vérifié"),
+        farfile_core::db::Tls::Verify => tr!("Obligatoire, certificat vérifié"),
+    };
+    egui::ComboBox::from_id_salt("db-tls")
+        .width(FIELD_WIDTH - 20.0)
+        .selected_text(tls_label(form.draft.db_tls))
+        .show_ui(ui, |ui| {
+            for tls in [
+                farfile_core::db::Tls::Off,
+                farfile_core::db::Tls::Prefer,
+                farfile_core::db::Tls::Require,
+                farfile_core::db::Tls::Verify,
+            ] {
+                ui.selectable_value(&mut form.draft.db_tls, tls, tls_label(tls));
+            }
+        });
+    ui.add_space(6.0);
+
+    if !uri_set {
+        ui.label(small(p, tr!("À travers la connexion SSH")));
+        let chosen = form
+            .ssh
+            .jumps
+            .iter()
+            .find(|(id, _, _)| *id == form.draft.jump)
+            .map_or_else(|| tr!("Aucune : connexion directe").to_owned(), |(_, name, _)| name.clone());
+        egui::ComboBox::from_id_salt("db-via")
+            .width(FIELD_WIDTH - 20.0)
+            .selected_text(chosen)
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut form.draft.jump, String::new(), tr!("Aucune : connexion directe"));
+                for (id, name, address) in &form.ssh.jumps {
+                    ui.selectable_value(&mut form.draft.jump, id.clone(), format!("{name}  ·  {address}"));
+                }
+            });
+        ui.label(small(
+            p,
+            tr!("La base n'écoute que sur ce serveur : un tunnel passe par sa connexion SFTP (agent, clés et hôtes connus compris)."),
+        ));
+        ui.add_space(6.0);
+    }
 }
 
 const IMPORT_WIDTH: f32 = 560.0;
