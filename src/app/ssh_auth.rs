@@ -125,7 +125,7 @@ impl App {
     }
 
     /// The full settings of an SSH connection, its jump hosts included.
-    fn ssh_settings(&self, profile: &Profile, secret: &str, known_hosts: Option<PathBuf>) -> SshSettings {
+    pub(super) fn ssh_settings(&self, profile: &Profile, secret: &str, known_hosts: Option<PathBuf>) -> SshSettings {
         let scripted = dev::active();
         let mut extra = SshExtra {
             method: profile.auth,
@@ -153,9 +153,16 @@ impl App {
                 found
             }
         };
-        let credentials = keychain::credentials(profile, secret, identity, |which| {
+        let mut credentials = keychain::credentials(profile, secret, identity, |which| {
             identity.and_then(|identity| self.identity_secret(&identity.id, which))
         });
+        // A key file that came from another computer, where the path the
+        // connection names does not exist here (see `crate::sync::keys`).
+        let owner = match identity {
+            Some(identity) => crate::sync::keys::Owner::Identity(&identity.id),
+            None => crate::sync::keys::Owner::Profile(&profile.id),
+        };
+        credentials.key_path = credentials.key_path.map(|path| crate::sync::keys::usable(&path, owner));
         // What the method leaves out is not even offered.
         let (key_path, secret, password) = match profile.auth {
             AuthMethod::Password => (None, credentials.password, None),
@@ -189,11 +196,17 @@ impl App {
     }
 
     /// The stored secret of a saved connection; empty when none.
-    fn profile_secret(&self, profile: &Profile) -> String {
+    pub(super) fn profile_secret(&self, profile: &Profile) -> String {
         if is_dev(&profile.id) || dev::active() {
             return self.dev_secrets.get(&profile.id).cloned().unwrap_or_default();
         }
         profiles::secret(&profile.id).unwrap_or_default()
+    }
+
+    /// Saves the keychain, which also travels to the other devices.
+    pub(super) fn save_identities(&self) -> anyhow::Result<()> {
+        self.sync.touch();
+        keychain::save(&self.ssh_auth.identities)
     }
 
     fn identity_secret(&self, id: &str, which: Secret) -> Option<String> {
@@ -370,7 +383,7 @@ impl App {
                     profile.identity.clear();
                     changed = true;
                 }
-                let saved = keychain::save(&self.ssh_auth.identities);
+                let saved = self.save_identities();
                 self.report_save_error(saved, now);
                 if changed {
                     let saved = self.persist_profiles();
@@ -471,7 +484,7 @@ impl App {
             Some(existing) => *existing = identity,
             None => self.ssh_auth.identities.push(identity),
         }
-        let saved = keychain::save(&self.ssh_auth.identities);
+        let saved = self.save_identities();
         self.report_save_error(saved, now);
         self.toast(now, tr!("Identité « {title} » enregistrée", title), false);
         self.refresh_parent(Some(&id));
@@ -624,7 +637,7 @@ impl App {
                 if let Some(identity) = self.ssh_auth.identities.iter_mut().find(|identity| identity.id == id) {
                     identity.has_passphrase = true;
                 }
-                stored.and(keychain::save(&self.ssh_auth.identities))
+                stored.and(self.save_identities())
             }
         };
         match result {

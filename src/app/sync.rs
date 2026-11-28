@@ -5,11 +5,14 @@
 use farfile_core::doc::Device;
 use farfile_core::pairing::{Pairing, PushSpec};
 
+use farfile_core::store::StoreSpec;
+
 use super::{App, is_dev};
-use crate::profiles::{self, Protocol};
-use crate::sync::{self, Changes, Report, Snapshot, Status, phone};
+use crate::profiles::{self, Profile, Protocol};
+use crate::ssh_auth::AuthMethod;
+use crate::sync::{self, Changes, Report, SftpLogin, Snapshot, Status, phone};
 use crate::ui::dialogs::Dialog;
-use crate::ui::sync::{SetupForm, SetupMode, StatusChoice, StatusView, SyncAction, SyncDialog};
+use crate::ui::sync::{SetupForm, SetupMode, StatusChoice, StatusView, StoreChoice, SyncAction, SyncDialog};
 
 /// The app's side of the synchronisation.
 pub struct SyncState {
@@ -58,7 +61,12 @@ impl App {
         let was_failing = matches!(self.sync.syncer.status, Status::Failed { .. });
         for report in self.sync.syncer.reports() {
             match report {
-                Report::Done { changes, .. } => self.apply_sync(changes, now),
+                Report::Done { changes, host_key, .. } => {
+                    if let Some(print) = host_key {
+                        self.learn_store_host_key(print, now);
+                    }
+                    self.apply_sync(*changes, now);
+                }
                 Report::Failed(message) => {
                     // Said once, not at every round while it lasts.
                     if !was_failing && !matches!(self.dialog, Some(Dialog::Sync(_))) {
@@ -110,8 +118,23 @@ impl App {
                 .filter(|profile| !is_dev(&profile.id) && profile.protocol != Protocol::Local)
                 .cloned()
                 .collect(),
+            identities: self.ssh_auth.identities.clone(),
             folders: self.settings.folders.clone(),
             monitor: sync::SharedMonitor::of(&self.settings.monitor),
+        }
+    }
+
+    /// The first round of an SFTP store that named no host key saw one:
+    /// it goes in the pairing, which phones then check.
+    fn learn_store_host_key(&mut self, print: String, now: f64) {
+        let Some(pairing) = &mut self.sync.pairing else { return };
+        let StoreSpec::Sftp { host_key, .. } = &mut pairing.store else { return };
+        if !host_key.trim().is_empty() || print.is_empty() {
+            return;
+        }
+        *host_key = print;
+        if let Err(error) = sync::save_pairing(pairing) {
+            self.toast(now, tr!("enregistrement impossible : {error}", error), true);
         }
     }
 
@@ -141,6 +164,21 @@ impl App {
         }
         if profiles_changed && let Err(error) = self.persist_profiles() {
             self.toast(now, super::save_failed(&error), true);
+        }
+        if !changes.identities.is_empty() {
+            for (id, identity) in changes.identities {
+                let identities = &mut self.ssh_auth.identities;
+                match identity {
+                    Some(identity) => match identities.iter_mut().find(|existing| existing.id == id) {
+                        Some(existing) => *existing = identity,
+                        None => identities.push(identity),
+                    },
+                    None => identities.retain(|existing| existing.id != id),
+                }
+            }
+            if let Err(error) = self.save_identities() {
+                self.toast(now, super::save_failed(&error), true);
+            }
         }
         let mut settings_changed = false;
         if let Some(folders) = changes.folders {
@@ -186,15 +224,23 @@ impl App {
         match (&self.sync.pairing, self.sync_on()) {
             (Some(pairing), true) => SyncDialog::Status(Box::new(self.status_view(pairing))),
             _ => {
-                let connections: Vec<(String, String)> = self
+                let connections: Vec<StoreChoice> = self
                     .profiles
                     .iter()
                     // A script's own connections are offered too: they only
                     // exist in its runs.
-                    .filter(|profile| profile.protocol == Protocol::S3)
-                    .map(|profile| (profile.id.clone(), profile.title().to_owned()))
+                    .filter(|profile| matches!(profile.protocol, Protocol::S3 | Protocol::Sftp))
+                    .map(|profile| StoreChoice {
+                        id: profile.id.clone(),
+                        name: profile.title().to_owned(),
+                        sftp: profile.protocol == Protocol::Sftp,
+                        problem: match profile.protocol {
+                            Protocol::Sftp => self.sftp_login(profile).err(),
+                            _ => None,
+                        },
+                    })
                     .collect();
-                let profile = connections.first().map(|(id, _)| id.clone()).unwrap_or_default();
+                let profile = connections.first().map(|choice| choice.id.clone()).unwrap_or_default();
                 let mut form = SetupForm {
                     mode: SetupMode::Create,
                     connections,
@@ -212,9 +258,55 @@ impl App {
         }
     }
 
+    /// How an SFTP connection would log in from a pairing, or why it
+    /// cannot: a jump host, or only the SSH agent, which a phone has not.
+    fn sftp_login(&self, profile: &Profile) -> Result<SftpLogin, String> {
+        if !profile.jump.trim().is_empty() {
+            return Err(tr!("cette connexion passe par un rebond : un téléphone ne peut pas s'en servir").to_owned());
+        }
+        let agent_only = || {
+            tr!(
+                "cette connexion ne se connecte que par l'agent SSH : un téléphone ne peut pas s'en servir. \
+                 Enregistrez son mot de passe ou sa clé privée"
+            )
+            .to_owned()
+        };
+        if profile.auth == AuthMethod::Agent {
+            return Err(agent_only());
+        }
+        let secret = self.profile_secret(profile);
+        let settings = self.ssh_settings(profile, &secret, None);
+        if let Some(problem) = &settings.extra.problem {
+            return Err(problem.clone());
+        }
+        let private_key = match &settings.key_path {
+            Some(path) => {
+                let size = std::fs::metadata(path).map(|metadata| metadata.len()).unwrap_or(u64::MAX);
+                if size > sync::keys::MAX_KEY_FILE {
+                    return Err(tr!("la clé privée de cette connexion est introuvable ou illisible").to_owned());
+                }
+                std::fs::read_to_string(path)
+                    .map_err(|_| tr!("la clé privée de cette connexion est introuvable ou illisible").to_owned())?
+            }
+            None => String::new(),
+        };
+        let with_key = !private_key.trim().is_empty();
+        let login = SftpLogin {
+            user: settings.user.clone(),
+            password: if with_key { settings.extra.password.clone().unwrap_or_default() } else { settings.secret.clone() },
+            passphrase: if with_key { settings.secret.clone() } else { String::new() },
+            private_key,
+        };
+        if !with_key && login.password.is_empty() {
+            return Err(agent_only());
+        }
+        Ok(login)
+    }
+
     /// The bucket offered is the one the connection opens on, if any.
     fn choose_sync_connection(&self, form: &mut SetupForm, id: String) {
         if let Some(profile) = self.profiles.iter().find(|profile| profile.id == id)
+            && profile.protocol == Protocol::S3
             && form.bucket.trim().is_empty()
         {
             form.bucket = profile
@@ -309,7 +401,18 @@ impl App {
                     .profiles
                     .iter()
                     .find(|profile| profile.id == form.profile)
-                    .ok_or_else(|| anyhow::anyhow!(tr!("choisissez une connexion S3")))?;
+                    .ok_or_else(|| anyhow::anyhow!(tr!("choisissez une connexion S3 ou SFTP")))?;
+                let server = form.phone_alerts.then_some(form.server.as_str()).filter(|server| !server.trim().is_empty());
+                if profile.protocol == Protocol::Sftp {
+                    let login = self.sftp_login(profile).map_err(|problem| anyhow::anyhow!(problem))?;
+                    // The key this computer trusts; else the first round
+                    // learns it (see `learn_store_host_key`).
+                    let host_key = sync::keys::trusted(profile.host(), profile.port()).unwrap_or_default();
+                    let pairing = sync::create_sftp(profile, &login, &form.prefix, &host_key, server)?;
+                    sync::save_pairing(&pairing)
+                        .map_err(|error| anyhow::anyhow!(tr!("enregistrement impossible : {error}", error)))?;
+                    return Ok(pairing);
+                }
                 let secret = if crate::dev::active() {
                     self.dev_secrets.get(&profile.id).cloned().unwrap_or_default()
                 } else {
@@ -318,7 +421,6 @@ impl App {
                 if secret.is_empty() {
                     anyhow::bail!(tr!("la clé secrète de cette connexion n'est pas enregistrée : ouvrez-la une fois"));
                 }
-                let server = form.phone_alerts.then_some(form.server.as_str()).filter(|server| !server.trim().is_empty());
                 sync::create(profile, &secret, &form.bucket, &form.prefix, server)?
             }
             SetupMode::Join => Pairing::decode(&form.code).map_err(|error| match error {

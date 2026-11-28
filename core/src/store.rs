@@ -66,8 +66,22 @@ impl StoreSpec {
                 format!("s3://{bucket}/{} ({host})", prefix.trim_matches('/'))
             }
             Self::Sftp {
-                host, user, path, ..
-            } => format!("sftp://{user}@{host}{path}"),
+                host,
+                port,
+                user,
+                path,
+                ..
+            } => {
+                let host = match port {
+                    0 | 22 => host.clone(),
+                    port => format!("{host}:{port}"),
+                };
+                // A relative folder starts in the account's home.
+                match path.trim().strip_prefix('/') {
+                    Some(absolute) => format!("sftp://{user}@{host}/{absolute}"),
+                    None => format!("sftp://{user}@{host}/~/{}", path.trim()),
+                }
+            }
         }
     }
 
@@ -158,6 +172,18 @@ impl Store {
             #[cfg(feature = "ssh")]
             session: std::sync::Mutex::new(None),
         })
+    }
+
+    /// The fingerprint of the SFTP server's key, once connected: what a
+    /// pairing without one learns at its first round.
+    pub fn sftp_host_key(&self) -> Option<String> {
+        #[cfg(feature = "ssh")]
+        {
+            let session = self.session.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            session.as_ref().map(|session| session.host_key().to_owned())
+        }
+        #[cfg(not(feature = "ssh"))]
+        None
     }
 
     /// Runs `work` on the SFTP connection, opening it the first time.
@@ -290,6 +316,26 @@ mod tests {
         let json = serde_json::to_string(&spec).unwrap();
         assert!(json.starts_with(r#"{"kind":"s3""#));
         assert_eq!(serde_json::from_str::<StoreSpec>(&json).unwrap(), spec);
+    }
+
+    #[test]
+    fn an_sftp_store_says_where_it_is_without_its_secrets() {
+        let mut spec = StoreSpec::Sftp {
+            host: "lords.example.com".to_owned(),
+            port: 2222,
+            user: "theo".to_owned(),
+            password: "hunter2".to_owned(),
+            private_key: String::new(),
+            host_key: String::new(),
+            path: "farfile".to_owned(),
+        };
+        assert_eq!(spec.describe(), "sftp://theo@lords.example.com:2222/~/farfile");
+        if let StoreSpec::Sftp { port, path, .. } = &mut spec {
+            *port = 22;
+            *path = "/srv/farfile".to_owned();
+        }
+        assert_eq!(spec.describe(), "sftp://theo@lords.example.com/srv/farfile");
+        assert_eq!(spec.object(DOC_NAME), "srv/farfile/farfile-sync.bin");
     }
 
     /// The document in a folder of an SFTP server:

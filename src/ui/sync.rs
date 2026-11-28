@@ -30,10 +30,22 @@ pub enum SetupMode {
     Join,
 }
 
+/// A connection that can hold the file.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StoreChoice {
+    pub id: String,
+    pub name: String,
+    /// SFTP rather than S3.
+    pub sftp: bool,
+    /// Why it cannot hold the file, when it cannot: a login only through the
+    /// SSH agent, a jump host…
+    pub problem: Option<String>,
+}
+
 pub struct SetupForm {
     pub mode: SetupMode,
-    /// The S3 connections to choose from: id and name.
-    pub connections: Vec<(String, String)>,
+    /// The S3 and SFTP connections to choose from.
+    pub connections: Vec<StoreChoice>,
     pub profile: String,
     pub bucket: String,
     pub prefix: String,
@@ -104,7 +116,7 @@ fn setup(ui: &mut Ui, p: &Palette, form: &mut SetupForm, outcome: &mut Outcome) 
     );
     ui.add_space(10.0);
     ui.horizontal(|ui| {
-        ui.radio_value(&mut form.mode, SetupMode::Create, tr!("Créer dans un bucket S3"));
+        ui.radio_value(&mut form.mode, SetupMode::Create, tr!("Créer dans un bucket ou sur un serveur"));
         ui.radio_value(&mut form.mode, SetupMode::Join, tr!("Rejoindre avec un code"));
     });
     ui.add_space(8.0);
@@ -115,47 +127,69 @@ fn setup(ui: &mut Ui, p: &Palette, form: &mut SetupForm, outcome: &mut Outcome) 
                 ui.add(
                     Label::new(muted(
                         p,
-                        tr!("Ajoutez d'abord une connexion S3 (AWS, Wasabi, MinIO…) : le fichier de synchronisation y sera rangé."),
-                    ))
-                    .wrap(),
-                );
-            } else {
-                ui.label(small(p, tr!("Connexion S3")));
-                let chosen = form
-                    .connections
-                    .iter()
-                    .find(|(id, _)| *id == form.profile)
-                    .map_or_else(|| tr!("Choisir…").to_owned(), |(_, name)| name.clone());
-                ComboBox::from_id_salt("sync-connection")
-                    .width(WIDTH - 20.0)
-                    .selected_text(chosen)
-                    .show_ui(ui, |ui| {
-                        for (id, name) in &form.connections {
-                            ui.selectable_value(&mut form.profile, id.clone(), name);
-                        }
-                    });
-                ui.add_space(6.0);
-                ui.horizontal_top(|ui| {
-                    ui.vertical(|ui| {
-                        ui.label(small(p, tr!("Bucket")));
-                        ui.add(TextEdit::singleline(&mut form.bucket).desired_width(230.0).margin(egui::Margin::symmetric(10, 7)));
-                    });
-                    ui.vertical(|ui| {
-                        ui.label(small(p, tr!("Dossier")));
-                        ui.add(TextEdit::singleline(&mut form.prefix).desired_width(230.0).margin(egui::Margin::symmetric(10, 7)));
-                    });
-                });
-                ui.add_space(4.0);
-                ui.add(
-                    Label::new(small(
-                        p,
                         tr!(
-                            "Le code d'appairage contiendra la clé d'accès de cette connexion : une clé limitée à ce \
-                             bucket est préférable."
+                            "Ajoutez d'abord une connexion S3 (AWS, Wasabi, MinIO…) ou SFTP : le fichier de \
+                             synchronisation y sera rangé."
                         ),
                     ))
                     .wrap(),
                 );
+            } else {
+                ui.label(small(p, tr!("Connexion")));
+                let label = |choice: &StoreChoice| format!("{}  ·  {}", choice.name, if choice.sftp { "SFTP" } else { "S3" });
+                let chosen = form
+                    .connections
+                    .iter()
+                    .find(|choice| choice.id == form.profile)
+                    .map_or_else(|| tr!("Choisir…").to_owned(), label);
+                ComboBox::from_id_salt("sync-connection")
+                    .width(WIDTH - 20.0)
+                    .selected_text(chosen)
+                    .show_ui(ui, |ui| {
+                        for choice in &form.connections {
+                            ui.selectable_value(&mut form.profile, choice.id.clone(), label(choice));
+                        }
+                    });
+                ui.add_space(6.0);
+                let chosen = form.connections.iter().find(|choice| choice.id == form.profile).cloned();
+                let sftp = chosen.as_ref().is_some_and(|choice| choice.sftp);
+                if sftp {
+                    ui.label(small(p, tr!("Dossier sur le serveur")));
+                    ui.add(
+                        TextEdit::singleline(&mut form.prefix)
+                            .desired_width(WIDTH - 20.0)
+                            .margin(egui::Margin::symmetric(10, 7)),
+                    );
+                    ui.label(small(p, tr!("Depuis le dossier personnel du compte, sauf s'il commence par /.")));
+                } else {
+                    ui.horizontal_top(|ui| {
+                        ui.vertical(|ui| {
+                            ui.label(small(p, tr!("Bucket")));
+                            ui.add(TextEdit::singleline(&mut form.bucket).desired_width(230.0).margin(egui::Margin::symmetric(10, 7)));
+                        });
+                        ui.vertical(|ui| {
+                            ui.label(small(p, tr!("Dossier")));
+                            ui.add(TextEdit::singleline(&mut form.prefix).desired_width(230.0).margin(egui::Margin::symmetric(10, 7)));
+                        });
+                    });
+                }
+                ui.add_space(4.0);
+                let note = if sftp {
+                    tr!(
+                        "Le code d'appairage contiendra le mot de passe ou la clé privée de cette connexion : un \
+                         compte limité à ce dossier est préférable."
+                    )
+                } else {
+                    tr!(
+                        "Le code d'appairage contiendra la clé d'accès de cette connexion : une clé limitée à ce \
+                         bucket est préférable."
+                    )
+                };
+                ui.add(Label::new(small(p, note)).wrap());
+                if let Some(problem) = chosen.as_ref().and_then(|choice| choice.problem.as_ref()) {
+                    ui.add_space(4.0);
+                    ui.add(Label::new(RichText::new(format!("{}  {problem}", icon::WARNING_CIRCLE)).color(p.danger)).wrap());
+                }
                 ui.add_space(8.0);
                 checkbox(ui, p, &mut form.phone_alerts, tr!("Envoyer les alertes du tableau de bord au téléphone"));
                 if form.phone_alerts {
@@ -199,7 +233,11 @@ fn setup(ui: &mut Ui, p: &Palette, form: &mut SetupForm, outcome: &mut Outcome) 
     ui.add_space(14.0);
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
         let ready = match form.mode {
-            SetupMode::Create => !form.profile.is_empty() && !form.bucket.trim().is_empty(),
+            SetupMode::Create => match form.connections.iter().find(|choice| choice.id == form.profile) {
+                Some(choice) if choice.sftp => choice.problem.is_none(),
+                Some(_) => !form.bucket.trim().is_empty(),
+                None => false,
+            },
             SetupMode::Join => !form.code.trim().is_empty(),
         };
         if primary_button(ui, p, tr!("Activer"), ready).clicked() {

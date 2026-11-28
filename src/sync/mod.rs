@@ -7,9 +7,15 @@
 //! thread that does each round away from the window.
 //!
 //! What travels: the connections (every field), their passwords and secret
-//! keys, the folders of the list, and the watched servers with the
-//! thresholds of their alerts. Not yet: private key files and the identities
-//! of the SSH keychain, which stay on each computer.
+//! keys, their private key files, the identities of the SSH keychain with
+//! their secrets and key files, the keys of the servers this computer
+//! trusts (as fingerprints, for the phones), the folders of the list, and
+//! the watched servers with the thresholds of their alerts (see [`keys`]
+//! for how key files and host keys are kept).
+//!
+//! The file lives in a bucket (S3) or in a folder of an SFTP server; for
+//! SFTP, the pairing holds the password or the private key that logs in,
+//! and the fingerprint of the server's key.
 //!
 //! The pairing (where the file lives, with the credentials to reach it, the
 //! key, the ntfy server) is a secret: it is kept in the system's credential
@@ -17,6 +23,7 @@
 //! file is kept next to the preferences (`sync-state.json`: hashes and
 //! dates, nothing secret).
 
+pub mod keys;
 pub mod phone;
 
 use std::collections::BTreeMap;
@@ -37,12 +44,14 @@ use serde_json::Value;
 use crate::dev;
 use crate::monitor::alerts::Rules;
 use crate::profiles::{self, Profile, Protocol};
+use crate::ssh_auth::keychain::{self, Identity, Secret};
 
 pub const USER_AGENT: &str = concat!("Farfile/", env!("CARGO_PKG_VERSION"));
 /// Where the credential store keeps the pairing.
 const PAIRING_SECRET: &str = "farfile-sync-pairing";
 const STATE_FILE: &str = "sync-state.json";
-/// The folder of the bucket offered for the file.
+/// The folder offered for the file: in the bucket, or from the home of
+/// the SFTP account.
 pub const DEFAULT_PREFIX: &str = "farfile";
 /// Between two rounds when nothing changed here.
 pub const EVERY: Duration = Duration::from_secs(60);
@@ -126,6 +135,55 @@ pub fn create(profile: &Profile, secret: &str, bucket: &str, prefix: &str, ntfy:
     Ok(Pairing::new(computer_name(), store, &key, push))
 }
 
+/// How an SFTP connection logs in, as a pairing can carry it: a password,
+/// or a private key with its passphrase. Never an agent.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SftpLogin {
+    pub user: String,
+    pub password: String,
+    pub private_key: String,
+    pub passphrase: String,
+}
+
+/// A pairing for a new set-up: the file in a folder of this SFTP server, a
+/// new key. `host_key` is the fingerprint this computer trusts for it;
+/// empty, the first round learns it (see `Report::Done`).
+pub fn create_sftp(
+    profile: &Profile,
+    login: &SftpLogin,
+    folder: &str,
+    host_key: &str,
+    ntfy: Option<&str>,
+) -> Result<Pairing> {
+    if profile.protocol != Protocol::Sftp {
+        return Err(anyhow!(tr!("choisissez une connexion S3 ou SFTP")));
+    }
+    if login.private_key.trim().is_empty() && login.password.is_empty() {
+        return Err(anyhow!(tr!(
+            "cette connexion ne se connecte que par l'agent SSH : un téléphone ne peut pas s'en servir. \
+             Enregistrez son mot de passe ou sa clé privée"
+        )));
+    }
+    let folder = folder.trim().trim_end_matches('/');
+    let key = SyncKey::generate().map_err(|error| anyhow!("{error}"))?;
+    let with_key = !login.private_key.trim().is_empty();
+    let store = StoreSpec::Sftp {
+        host: profile.host().to_owned(),
+        port: profile.port(),
+        user: login.user.clone(),
+        // With a key, `password` holds its passphrase (see
+        // `farfile_core::store`).
+        password: if with_key { login.passphrase.clone() } else { login.password.clone() },
+        private_key: login.private_key.clone(),
+        host_key: host_key.trim().to_owned(),
+        path: if folder.is_empty() { DEFAULT_PREFIX.to_owned() } else { folder.to_owned() },
+    };
+    let push = ntfy.map(|server| PushSpec {
+        server: server.trim().to_owned(),
+    });
+    Ok(Pairing::new(computer_name(), store, &key, push))
+}
+
 /// The pairing kept, if any. A script run gets its own from
 /// `S3V_DEV_SYNC` (a pairing code) and never reads the user's.
 pub fn load_pairing() -> Option<Pairing> {
@@ -191,27 +249,38 @@ impl SharedMonitor {
 }
 
 /// What the window hands a round: a copy of what travels, but the
-/// secrets, which the round reads itself from the credential store.
+/// secrets and the key files, which the round reads itself.
 pub struct Snapshot {
     pub profiles: Vec<Profile>,
+    pub identities: Vec<Identity>,
     pub folders: Vec<String>,
     pub monitor: SharedMonitor,
 }
 
-/// What a round brings for the window to apply. The secrets are already in
-/// the credential store.
+/// What a round brings for the window to apply. The secrets, key files
+/// and host keys are already in place.
 #[derive(Debug, Default)]
 pub struct Changes {
     /// A connection to add or replace, or None to remove, by id.
     pub profiles: Vec<(String, Option<Profile>)>,
+    /// An identity of the keychain to add or replace, or None to remove.
+    pub identities: Vec<(String, Option<Identity>)>,
     pub folders: Option<Vec<String>>,
     pub monitor: Option<SharedMonitor>,
     pub secrets: usize,
+    pub key_files: usize,
+    pub host_keys: usize,
 }
 
 impl Changes {
     pub fn count(&self) -> usize {
-        self.profiles.len() + usize::from(self.folders.is_some()) + usize::from(self.monitor.is_some()) + self.secrets
+        self.profiles.len()
+            + self.identities.len()
+            + usize::from(self.folders.is_some())
+            + usize::from(self.monitor.is_some())
+            + self.secrets
+            + self.key_files
+            + self.host_keys
     }
 }
 
@@ -226,8 +295,12 @@ pub struct Peer {
 
 pub enum Report {
     Done {
-        changes: Changes,
+        /// Boxed: much larger than the other reports.
+        changes: Box<Changes>,
         peers: Vec<Peer>,
+        /// The key of the SFTP server holding the file, when the pairing
+        /// did not name one yet: to keep in it.
+        host_key: Option<String>,
     },
     Failed(String),
     TestSent,
@@ -402,8 +475,9 @@ fn round(saved: &mut Option<Saved>, pairing: &Pairing, me: &Device, snapshot: Sn
     let mut changes = Changes::default();
     let mut after = items.clone();
     let mut applied = Vec::new();
+    let merged = outcome.doc.values();
     for (name, value) in &outcome.apply {
-        let Some(normalised) = apply(name, value.as_ref(), &mut changes) else {
+        let Some(normalised) = apply(name, value.as_ref(), &merged, &snapshot, &mut changes) else {
             continue;
         };
         match normalised {
@@ -420,7 +494,15 @@ fn round(saved: &mut Option<Saved>, pairing: &Pairing, me: &Device, snapshot: Sn
     kept.save();
     let peers = peers(&outcome.doc.devices, &kept.state.device);
     *saved = Some(kept);
-    Ok(Report::Done { changes, peers })
+    let host_key = match &pairing.store {
+        StoreSpec::Sftp { host_key, .. } if host_key.trim().is_empty() => store.sftp_host_key(),
+        _ => None,
+    };
+    Ok(Report::Done {
+        changes: Box::new(changes),
+        peers,
+        host_key,
+    })
 }
 
 fn peers(devices: &BTreeMap<String, Device>, this_one: &str) -> Vec<Peer> {
@@ -464,6 +546,7 @@ fn describe(error: &anyhow::Error) -> String {
 /// What travels, as items (see `farfile_core::items`).
 pub fn local_items(snapshot: &Snapshot) -> Items {
     let mut items = Items::new();
+    let hosts = keys::synced_hosts();
     for profile in &snapshot.profiles {
         if profile.protocol == Protocol::Local || profile.id.is_empty() {
             continue;
@@ -473,6 +556,28 @@ pub fn local_items(snapshot: &Snapshot) -> Items {
         }
         if let Some(secret) = read_secret(&profile.id) {
             items.insert(format!("{}{}", names::SECRET, profile.id), Value::String(secret));
+        }
+        if let Some(value) = keys::read(&profile.key_path, keys::Owner::Profile(&profile.id))
+            .and_then(|key| serde_json::to_value(key).ok())
+        {
+            items.insert(format!("{}{}", names::KEY_FILE, profile.id), value);
+        }
+    }
+    host_items(&snapshot.profiles, keys::trusted, &hosts, &mut items);
+    for identity in &snapshot.identities {
+        if identity.id.is_empty() {
+            continue;
+        }
+        if let Ok(value) = serde_json::to_value(identity) {
+            items.insert(format!("{}{}", names::IDENTITY, identity.id), value);
+        }
+        if let Some(value) = identity_secrets(&identity.id) {
+            items.insert(format!("{}{}", names::IDENTITY_SECRET, identity.id), value);
+        }
+        if let Some(value) = keys::read(&identity.key_path, keys::Owner::Identity(&identity.id))
+            .and_then(|key| serde_json::to_value(key).ok())
+        {
+            items.insert(format!("{}{}", names::IDENTITY_KEY_FILE, identity.id), value);
         }
     }
     if !snapshot.folders.is_empty() {
@@ -484,10 +589,141 @@ pub fn local_items(snapshot: &Snapshot) -> Items {
     items
 }
 
-/// Notes a change for the window, or makes it (secrets). Returns the
-/// value as it is kept here (None: removed), or None to leave the item
-/// alone: one this version does not know, or does not read.
-fn apply(name: &str, value: Option<&Value>, changes: &mut Changes) -> Option<Option<Value>> {
+/// The keys of the servers of the SFTP connections, for the phones: the
+/// one this computer trusts (`trusted`), else the one another device does
+/// (`synced`). Sending the others' too is what makes the sets add up.
+fn host_items(
+    profiles: &[Profile],
+    trusted: impl Fn(&str, u16) -> Option<String>,
+    synced: &BTreeMap<String, String>,
+    items: &mut Items,
+) {
+    for profile in profiles {
+        if profile.protocol != Protocol::Sftp || profile.host().trim().is_empty() {
+            continue;
+        }
+        let name = keys::host_name(profile.host(), profile.port());
+        if let Some(print) = trusted(profile.host(), profile.port()).or_else(|| synced.get(&name).cloned()) {
+            items.insert(format!("{}{name}", names::KNOWN_HOST), Value::String(print));
+        }
+    }
+}
+
+/// What a host key item becomes here: kept for the next rounds, and sent
+/// back as this computer's own key for the host when it has one.
+fn kept_host_key(own: Option<String>, received: Option<&str>) -> Option<Value> {
+    own.or(received.map(str::to_owned)).map(Value::String)
+}
+
+/// The secrets of an identity, as they travel: `{ "password",
+/// "passphrase" }` without the empty ones; none when both are.
+fn identity_secrets(id: &str) -> Option<Value> {
+    let mut secrets = serde_json::Map::new();
+    for (which, field) in [(Secret::Password, "password"), (Secret::Passphrase, "passphrase")] {
+        if let Some(secret) = read_identity_secret(id, which) {
+            secrets.insert(field.to_owned(), Value::String(secret));
+        }
+    }
+    (!secrets.is_empty()).then_some(Value::Object(secrets))
+}
+
+/// The key path a key file item goes with: the connection's or identity's
+/// as the document now has it, else as this computer has it.
+fn key_path_of(owner: keys::Owner, merged: &Items, snapshot: &Snapshot) -> String {
+    let (prefix, id) = match owner {
+        keys::Owner::Profile(id) => (names::PROFILE, id),
+        keys::Owner::Identity(id) => (names::IDENTITY, id),
+    };
+    if let Some(path) = merged
+        .get(&format!("{prefix}{id}"))
+        .and_then(|value| value.get("key_path"))
+        .and_then(Value::as_str)
+    {
+        return path.to_owned();
+    }
+    match owner {
+        keys::Owner::Profile(id) => snapshot.profiles.iter().find(|profile| profile.id == id).map(|profile| profile.key_path.clone()),
+        keys::Owner::Identity(id) => snapshot
+            .identities
+            .iter()
+            .find(|identity| identity.id == id)
+            .map(|identity| identity.key_path.clone()),
+    }
+    .unwrap_or_default()
+}
+
+/// Keeps or forgets a key file that came from another device.
+fn apply_key_file(owner: keys::Owner, value: Option<&Value>, merged: &Items, snapshot: &Snapshot) -> Option<Option<Value>> {
+    match value {
+        Some(value) => {
+            let key: keys::KeyFile = serde_json::from_value(value.clone()).ok()?;
+            let kept = keys::receive(&key_path_of(owner, merged, snapshot), owner, &key).ok()?;
+            Some(serde_json::to_value(kept).ok())
+        }
+        None => {
+            keys::forget(owner);
+            Some(None)
+        }
+    }
+}
+
+/// Notes a change for the window, or makes it (secrets, key files, host
+/// keys). Returns the value as it is kept here (None: removed), or None to
+/// leave the item alone: one this version does not know, or does not read.
+/// `merged` is the document as it now is, for the key paths.
+fn apply(
+    name: &str,
+    value: Option<&Value>,
+    merged: &Items,
+    snapshot: &Snapshot,
+    changes: &mut Changes,
+) -> Option<Option<Value>> {
+    if let Some(id) = names::id_of(name, names::KEY_FILE) {
+        let kept = apply_key_file(keys::Owner::Profile(id), value, merged, snapshot)?;
+        changes.key_files += 1;
+        return Some(kept);
+    }
+    if let Some(id) = names::id_of(name, names::IDENTITY_KEY_FILE) {
+        let kept = apply_key_file(keys::Owner::Identity(id), value, merged, snapshot)?;
+        changes.key_files += 1;
+        return Some(kept);
+    }
+    if let Some(id) = names::id_of(name, names::IDENTITY_SECRET) {
+        let field = |field: &str| value.and_then(|value| value.get(field)).and_then(Value::as_str);
+        if value.is_some_and(|value| !value.is_object()) {
+            return None;
+        }
+        write_identity_secret(id, Secret::Password, field("password").filter(|secret| !secret.is_empty()));
+        write_identity_secret(id, Secret::Passphrase, field("passphrase").filter(|secret| !secret.is_empty()));
+        changes.secrets += 1;
+        return Some(identity_secrets(id));
+    }
+    if let Some(id) = names::id_of(name, names::IDENTITY) {
+        let identity = match value {
+            Some(value) => {
+                let mut identity: Identity = serde_json::from_value(value.clone()).ok()?;
+                identity.id = id.to_owned();
+                Some(identity)
+            }
+            None => None,
+        };
+        let kept = identity.as_ref().and_then(|identity| serde_json::to_value(identity).ok());
+        changes.identities.push((id.to_owned(), identity));
+        return Some(kept);
+    }
+    if let Some(host) = names::id_of(name, names::KNOWN_HOST) {
+        let print = match value {
+            Some(value) => Some(value.as_str()?),
+            None => None,
+        };
+        keys::set_synced_host(host, print);
+        changes.host_keys += 1;
+        // The key this computer trusts goes back, if it has one of its own.
+        let own = host
+            .rsplit_once(':')
+            .and_then(|(host, port)| keys::trusted(host, port.parse().ok()?));
+        return Some(kept_host_key(own, print));
+    }
     if let Some(id) = names::id_of(name, names::PROFILE) {
         let profile = match value {
             Some(value) => {
@@ -544,6 +780,40 @@ fn read_secret(id: &str) -> Option<String> {
         return lock(&DEV_SECRETS).get(id).cloned();
     }
     profiles::secret(id).ok().filter(|secret| !secret.is_empty())
+}
+
+fn read_identity_secret(id: &str, which: Secret) -> Option<String> {
+    if dev::active() || cfg!(test) {
+        return lock(&DEV_SECRETS).get(&identity_secret_name(id, which)).cloned();
+    }
+    keychain::secret(id, which)
+}
+
+fn write_identity_secret(id: &str, which: Secret, secret: Option<&str>) {
+    if dev::active() || cfg!(test) {
+        let name = identity_secret_name(id, which);
+        let mut secrets = lock(&DEV_SECRETS);
+        match secret {
+            Some(secret) => secrets.insert(name, secret.to_owned()),
+            None => secrets.remove(&name),
+        };
+        return;
+    }
+    match secret {
+        Some(secret) => {
+            let _ = keychain::set_secret(id, which, secret);
+        }
+        None => keychain::delete_secret(id, which),
+    }
+}
+
+/// Apart from the connections' secrets, which use the bare id.
+fn identity_secret_name(id: &str, which: Secret) -> String {
+    let which = match which {
+        Secret::Password => "password",
+        Secret::Passphrase => "passphrase",
+    };
+    format!("identity:{id}:{which}")
 }
 
 fn write_secret(id: &str, secret: Option<&str>) {
@@ -628,10 +898,20 @@ mod tests {
         }
     }
 
+    fn empty() -> Snapshot {
+        Snapshot {
+            profiles: Vec::new(),
+            identities: Vec::new(),
+            folders: Vec::new(),
+            monitor: SharedMonitor::default(),
+        }
+    }
+
     #[test]
     fn what_travels_comes_back_the_same() {
         let snapshot = Snapshot {
             profiles: vec![profile("p1", "Lords"), profile("p2", "Web")],
+            identities: Vec::new(),
             folders: vec!["Prod".to_owned()],
             monitor: SharedMonitor {
                 watched: vec!["p1".to_owned()],
@@ -647,7 +927,7 @@ mod tests {
         // nothing looks changed there afterwards.
         let mut changes = Changes::default();
         for (name, value) in &items {
-            let kept = apply(name, Some(value), &mut changes).unwrap();
+            let kept = apply(name, Some(value), &items, &snapshot, &mut changes).unwrap();
             assert_eq!(doc::hash(kept.as_ref()), doc::hash(Some(value)), "{name}");
         }
         assert_eq!(changes.profiles.len(), 2);
@@ -655,13 +935,154 @@ mod tests {
     }
 
     #[test]
+    fn keys_and_identities_come_back_the_same() {
+        let dir = std::env::temp_dir().join(format!("s3viewer-sync-items-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let key_path = dir.join("id_test");
+        std::fs::write(&key_path, "-----BEGIN OPENSSH PRIVATE KEY-----\nxyz\n-----END OPENSSH PRIVATE KEY-----\n").unwrap();
+        let mut lords = profile("pk1", "Lords");
+        lords.key_path = key_path.display().to_string();
+        let identity = Identity {
+            id: "id-items".to_owned(),
+            name: "Déploiement".to_owned(),
+            user: "deploy".to_owned(),
+            key_path: key_path.display().to_string(),
+            has_password: true,
+            has_passphrase: false,
+        };
+        write_identity_secret("id-items", Secret::Password, Some("pw"));
+        let snapshot = Snapshot {
+            profiles: vec![lords],
+            identities: vec![identity],
+            folders: Vec::new(),
+            monitor: SharedMonitor::default(),
+        };
+        let items = local_items(&snapshot);
+        assert_eq!(items["keyfile/pk1"]["name"], "id_test");
+        assert!(items["keyfile/pk1"]["content"].as_str().unwrap().contains("xyz"));
+        assert_eq!(items["identity/id-items"]["user"], "deploy");
+        assert_eq!(items["identity-secret/id-items"], serde_json::json!({"password": "pw"}));
+        assert_eq!(items["identity-keyfile/id-items"]["name"], "id_test");
+
+        let mut changes = Changes::default();
+        for (name, value) in &items {
+            let kept = apply(name, Some(value), &items, &snapshot, &mut changes).unwrap();
+            assert_eq!(doc::hash(kept.as_ref()), doc::hash(Some(value)), "{name}");
+        }
+        assert_eq!(changes.identities.len(), 1);
+        assert_eq!(changes.key_files, 2);
+
+        // Both secrets gone: no item, and the secret is removed here.
+        let mut changes = Changes::default();
+        assert_eq!(
+            apply("identity-secret/id-items", None, &items, &snapshot, &mut changes),
+            Some(None)
+        );
+        assert_eq!(read_identity_secret("id-items", Secret::Password), None);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Two computers with different known_hosts files: each sends what it
+    /// trusts and keeps what the other does, nothing is deleted, and once
+    /// they agree a round writes nothing, even where they trust different
+    /// keys for the same server.
+    #[test]
+    fn computers_with_different_known_hosts_add_up() {
+        struct Computer {
+            trusted: BTreeMap<String, String>,
+            synced: BTreeMap<String, String>,
+            state: State,
+            me: Device,
+            uploads: usize,
+        }
+        let server = |id: &str, host: &str, port: u16| Profile {
+            endpoint: host.to_owned(),
+            port,
+            ..profile(id, host)
+        };
+        let profiles = vec![
+            server("x", "x.example.com", 22),
+            server("y", "y.example.com", 2222),
+            server("z", "z.example.com", 22),
+        ];
+        let computer = |id: &str, trusted: &[(&str, &str)]| Computer {
+            trusted: trusted.iter().map(|(host, print)| ((*host).to_owned(), (*print).to_owned())).collect(),
+            synced: BTreeMap::new(),
+            state: State::new(id.to_owned()),
+            me: Device {
+                name: id.to_owned(),
+                platform: "test".to_owned(),
+                seen: 0,
+            },
+            uploads: 0,
+        };
+        let mut pc = computer("pc", &[("x.example.com:22", "SHA256:x"), ("z.example.com:22", "SHA256:z-pc")]);
+        let mut laptop = computer("laptop", &[("y.example.com:2222", "SHA256:y"), ("z.example.com:22", "SHA256:z-laptop")]);
+        let mut remote: Option<doc::Doc> = None;
+
+        fn round(computer: &mut Computer, profiles: &[Profile], remote: &mut Option<doc::Doc>, now: i64) {
+            let mut items = Items::new();
+            let trusted = computer.trusted.clone();
+            host_items(profiles, |host, port| trusted.get(&keys::host_name(host, port)).cloned(), &computer.synced, &mut items);
+            let outcome = doc::reconcile(&computer.state, &items, remote.as_ref(), &computer.me, now);
+            let mut after = items.clone();
+            let mut applied = Vec::new();
+            for (name, value) in &outcome.apply {
+                let host = names::id_of(name, names::KNOWN_HOST).unwrap();
+                let print = value.as_ref().and_then(Value::as_str);
+                match print {
+                    Some(print) => computer.synced.insert(host.to_owned(), print.to_owned()),
+                    None => computer.synced.remove(host),
+                };
+                match kept_host_key(computer.trusted.get(host).cloned(), print) {
+                    Some(kept) => after.insert(name.clone(), kept),
+                    None => after.remove(name),
+                };
+                applied.push(name.clone());
+            }
+            computer.state = outcome.state;
+            computer.state.settle(&applied, &after);
+            if outcome.upload {
+                computer.uploads += 1;
+                *remote = Some(outcome.doc);
+            }
+        }
+        for (step, now) in (10..=80).step_by(10).enumerate() {
+            if step % 2 == 0 {
+                round(&mut pc, &profiles, &mut remote, now);
+            } else {
+                round(&mut laptop, &profiles, &mut remote, now);
+            }
+        }
+        let doc = remote.clone().unwrap();
+        let values = doc.values();
+        assert_eq!(values["knownhost/x.example.com:22"], "SHA256:x");
+        assert_eq!(values["knownhost/y.example.com:2222"], "SHA256:y");
+        assert!(values.contains_key("knownhost/z.example.com:22"));
+        assert!(doc.items.values().all(|entry| entry.value.is_some()), "no tombstones");
+        assert_eq!(pc.synced.get("y.example.com:2222").map(String::as_str), Some("SHA256:y"));
+        assert_eq!(laptop.synced.get("x.example.com:22").map(String::as_str), Some("SHA256:x"));
+
+        let (before_pc, before_laptop) = (pc.uploads, laptop.uploads);
+        round(&mut pc, &profiles, &mut remote, 90);
+        round(&mut laptop, &profiles, &mut remote, 100);
+        round(&mut pc, &profiles, &mut remote, 110);
+        assert_eq!((pc.uploads, laptop.uploads), (before_pc, before_laptop), "they agree: nothing written");
+    }
+
+    #[test]
     fn unknown_items_are_left_alone() {
         let mut changes = Changes::default();
-        assert_eq!(apply("identity/x", Some(&serde_json::json!({})), &mut changes), None);
-        assert_eq!(apply("profile/p9", Some(&serde_json::json!("not a profile")), &mut changes), None);
+        let (none, snapshot) = (Items::new(), empty());
+        assert_eq!(apply("phonebook/x", Some(&serde_json::json!({})), &none, &snapshot, &mut changes), None);
+        assert_eq!(
+            apply("profile/p9", Some(&serde_json::json!("not a profile")), &none, &snapshot, &mut changes),
+            None
+        );
+        assert_eq!(apply("identity-secret/i9", Some(&serde_json::json!("x")), &none, &snapshot, &mut changes), None);
         assert_eq!(changes.count(), 0);
         // A removal is always understood.
-        assert_eq!(apply("profile/p9", None, &mut changes), Some(None));
+        assert_eq!(apply("profile/p9", None, &none, &snapshot, &mut changes), Some(None));
         assert_eq!(changes.profiles.len(), 1);
         assert_eq!(changes.profiles[0].0, "p9");
         assert!(changes.profiles[0].1.is_none());
@@ -682,5 +1103,165 @@ mod tests {
         assert_eq!((bucket.as_str(), prefix.as_str(), secret_key.as_str(), *path_style), ("cdn.example.com", "farfile", "secret", true));
         assert!(pairing.topic().is_some());
         assert_eq!(Pairing::decode(&pairing.encode()).unwrap(), pairing);
+    }
+
+    #[test]
+    fn an_sftp_pairing_carries_a_password_or_a_key() {
+        let mut server = profile("p1", "Lords");
+        server.port = 2222;
+        let agent_only = SftpLogin {
+            user: "theo".to_owned(),
+            ..SftpLogin::default()
+        };
+        assert!(create_sftp(&server, &agent_only, "farfile", "", None).is_err());
+
+        let with_password = SftpLogin {
+            password: "pw".to_owned(),
+            ..agent_only.clone()
+        };
+        let pairing = create_sftp(&server, &with_password, " ", "SHA256:abc", None).unwrap();
+        let StoreSpec::Sftp { host, port, user, password, private_key, host_key, path } = &pairing.store else {
+            panic!("an SFTP store");
+        };
+        assert_eq!((host.as_str(), *port, user.as_str()), ("lords.example.com", 2222, "theo"));
+        assert_eq!((password.as_str(), private_key.as_str(), host_key.as_str(), path.as_str()), ("pw", "", "SHA256:abc", DEFAULT_PREFIX));
+
+        // With a key, the password field holds its passphrase.
+        let with_key = SftpLogin {
+            private_key: "-----BEGIN OPENSSH PRIVATE KEY-----".to_owned(),
+            passphrase: "phrase".to_owned(),
+            ..with_password
+        };
+        let pairing = create_sftp(&server, &with_key, "/srv/farfile/", "", None).unwrap();
+        let StoreSpec::Sftp { password, path, .. } = &pairing.store else {
+            panic!("an SFTP store");
+        };
+        assert_eq!((password.as_str(), path.as_str()), ("phrase", "/srv/farfile"));
+        let mut s3 = server.clone();
+        s3.protocol = Protocol::S3;
+        assert!(create_sftp(&s3, &with_key, "farfile", "", None).is_err());
+    }
+
+    /// Two computers through a folder of a real SFTP server, a key file
+    /// going from one to the other, which then logs in with it:
+    /// `S3V_TEST_SYNC_SFTP=user:password@host:port` and
+    /// `S3V_TEST_SYNC_KEY=<a private key file that server accepts for that
+    /// user>` (a throwaway linuxserver/openssh-server container started
+    /// with its public key in PUBLIC_KEY).
+    #[test]
+    #[ignore]
+    fn a_live_sftp_store_carries_a_key_to_another_computer() {
+        let spec = std::env::var("S3V_TEST_SYNC_SFTP").expect("S3V_TEST_SYNC_SFTP=user:password@host:port");
+        let key_file = std::env::var("S3V_TEST_SYNC_KEY").expect("S3V_TEST_SYNC_KEY=<private key file>");
+        let (credentials, address) = spec.rsplit_once('@').unwrap();
+        let (user, password) = credentials.split_once(':').unwrap();
+        let (host, port) = address.rsplit_once(':').unwrap();
+        let port: u16 = port.parse().unwrap();
+
+        // The store, on the server, logged in with the password.
+        let mut store = profile("store", "Store");
+        store.endpoint = host.to_owned();
+        store.port = port;
+        let login = SftpLogin {
+            user: user.to_owned(),
+            password: password.to_owned(),
+            ..SftpLogin::default()
+        };
+        let folder = format!("farfile-sync-test-{}", doc::new_device_id());
+        let pairing = create_sftp(&store, &login, &folder, "", None).unwrap();
+
+        // The first computer has a connection logging in with a key file.
+        let dir = std::env::temp_dir().join(format!("s3viewer-sync-live-{}", doc::new_device_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let own_key = dir.join("id_ed25519");
+        std::fs::copy(&key_file, &own_key).unwrap();
+        let mut keyed = profile("live-keyed", "Keyed");
+        keyed.endpoint = host.to_owned();
+        keyed.port = port;
+        keyed.user = user.to_owned();
+        keyed.key_path = own_key.display().to_string();
+        let device = |name: &str| Device {
+            name: name.to_owned(),
+            platform: "test".to_owned(),
+            seen: 0,
+        };
+        let mut pc = None;
+        let first = round(
+            &mut pc,
+            &pairing,
+            &device("pc"),
+            Snapshot {
+                profiles: vec![keyed.clone()],
+                identities: Vec::new(),
+                folders: Vec::new(),
+                monitor: SharedMonitor::default(),
+            },
+        )
+        .unwrap();
+        let Report::Done { host_key, .. } = first else { panic!("a round") };
+        let learned = host_key.expect("the server's key, learned");
+        assert!(learned.starts_with("SHA256:"), "{learned}");
+
+        // The other computer does not have that file.
+        std::fs::remove_file(&own_key).unwrap();
+        let mut laptop = None;
+        let second = round(
+            &mut laptop,
+            &pairing,
+            &device("laptop"),
+            Snapshot {
+                profiles: Vec::new(),
+                identities: Vec::new(),
+                folders: Vec::new(),
+                monitor: SharedMonitor::default(),
+            },
+        )
+        .unwrap();
+        let Report::Done { changes, peers, .. } = second else { panic!("a round") };
+        assert_eq!(peers.len(), 2);
+        assert_eq!(changes.key_files, 1);
+        let (_, received) = changes.profiles.iter().find(|(id, _)| id == "live-keyed").expect("the connection");
+        let received = received.clone().expect("not a deletion");
+        assert_eq!(received.key_path, keyed.key_path, "the path stays as named");
+        let usable = keys::usable(std::path::Path::new(&received.key_path), keys::Owner::Profile("live-keyed"));
+        assert_ne!(usable, own_key, "the synchronised copy");
+
+        // It logs in with the copy, as the desktop does.
+        let settings = crate::storage::ssh::SshSettings {
+            host: host.to_owned(),
+            port,
+            user: user.to_owned(),
+            key_path: Some(usable),
+            extra: crate::ssh_auth::SshExtra {
+                method: crate::ssh_auth::AuthMethod::Key,
+                ..crate::ssh_auth::SshExtra::default()
+            },
+            ..crate::storage::ssh::SshSettings::default()
+        };
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let output = runtime.block_on(async {
+            let handle = crate::storage::ssh::connect(&settings).await.expect("logged in with the synchronised key");
+            crate::storage::ssh::run_command(&handle, "echo key-ok").await.unwrap()
+        });
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "key-ok");
+
+        // Quiet afterwards: nothing more to bring either way.
+        let Report::Done { changes, .. } = round(
+            &mut pc,
+            &pairing,
+            &device("pc"),
+            Snapshot {
+                profiles: vec![keyed],
+                identities: Vec::new(),
+                folders: Vec::new(),
+                monitor: SharedMonitor::default(),
+            },
+        )
+        .unwrap() else {
+            panic!("a round")
+        };
+        assert_eq!(changes.count(), 0);
+        keys::forget(keys::Owner::Profile("live-keyed"));
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
