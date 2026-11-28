@@ -32,7 +32,7 @@ use farfile_core::crypto::SyncKey;
 
 use super::alerts::{Rules, Threshold};
 use super::history::Point;
-use crate::ssh_power::stats::{self, CpuTimes, Disk};
+use crate::ssh_power::stats::{self, Disk};
 
 /// Changes when what the script writes, or how, changes: a server running
 /// another version gets this one at its next connection.
@@ -114,7 +114,7 @@ pub const SHELL: &str = "env LC_ALL=C sh -s --";
 /// disagree: what the history already has is left out afterwards.
 const MARGIN: i64 = 3600;
 // The lines the script writes, and how they read: shared with the phone.
-pub use farfile_core::history::{Counters, LONGEST_STEP, Line, parse_line};
+pub use farfile_core::history::{Line, parse_line};
 /// Past this without a new line, the script is not running any more.
 const STALE: i64 = 5 * 60;
 
@@ -959,6 +959,8 @@ pub fn backfill(lines: &[Line], offset: i64, after: i64, until: i64) -> Vec<(Poi
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ssh_power::stats::CpuTimes;
+    use farfile_core::history::{Counters, LONGEST_STEP};
 
     fn disk(mount: &str) -> Disk {
         Disk {
