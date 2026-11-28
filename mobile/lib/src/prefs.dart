@@ -61,11 +61,26 @@ class Prefs {
     return Prefs();
   }
 
-  Future<void> save(Directory dir) async {
-    await dir.create(recursive: true);
+  /// The saves under way in this isolate, by file: each waits for the one
+  /// before, so that two never share their temporary file.
+  static final _saving = <String, Future<void>>{};
+  static var _written = 0;
+
+  Future<void> save(Directory dir) {
     final file = fileIn(dir);
-    final temporary = File('${file.path}.tmp');
-    await temporary.writeAsString(jsonEncode(toJson()), flush: true);
-    await temporary.rename(file.path);
+    final text = jsonEncode(toJson());
+    final previous = _saving[file.path] ?? Future<void>.value();
+    final next = previous.catchError((Object _) {}).then((_) async {
+      await dir.create(recursive: true);
+      // A name of its own: the background service, in another isolate,
+      // may write at the same moment.
+      final temporary = File('${file.path}.$pid.${_written++}.tmp');
+      await temporary.writeAsString(text, flush: true);
+      await temporary.rename(file.path);
+    });
+    _saving[file.path] = next;
+    return next.whenComplete(() {
+      if (identical(_saving[file.path], next)) _saving.remove(file.path);
+    });
   }
 }
