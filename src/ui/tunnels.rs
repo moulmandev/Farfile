@@ -309,13 +309,13 @@ fn fields(ui: &mut Ui, p: &Palette, editor: &mut RuleEditor, width: f32, focus: 
     ));
 }
 
-/// The frame of the dialogs of the app.
+/// The frame of the dialogs of the app, without the margin that
+/// [`super::dialogs::scrolled`] puts inside it.
 fn dialog_frame(ctx: &egui::Context, p: &Palette) -> Frame {
     Frame::new()
         .fill(p.bg)
         .stroke(Stroke::new(1.0, p.border))
         .corner_radius(12)
-        .inner_margin(22)
         .shadow(ctx.global_style().visuals.window_shadow)
 }
 
@@ -470,25 +470,28 @@ fn editor_dialog(ctx: &egui::Context, p: &Palette, rules: &mut Vec<ForwardRule>,
     let modal = Modal::new(Id::new("tunnel-rule-editor"))
         .frame(dialog_frame(ctx, p))
         .show(ctx, |ui| {
-            ui.set_width(EDITOR_WIDTH);
-            heading(ui, p, if is_new { tr!("Nouvelle redirection") } else { tr!("Modifier la redirection") });
-            fields(ui, p, editor, EDITOR_WIDTH, focus);
-            let problem = editor.problem();
-            if let Some(problem) = problem.filter(|_| !editor.bind_port.is_empty()) {
-                ui.add_space(4.0);
-                ui.label(RichText::new(problem).size(12.0).color(p.muted));
-            }
-            ui.add_space(12.0);
-            if problem.is_none() && ui.input(|input| input.key_pressed(Key::Enter)) {
-                close = Some(true);
-            }
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if primary_button(ui, p, if is_new { tr!("Ajouter") } else { tr!("OK") }, problem.is_none()).clicked() {
+            super::dialogs::scrolled(ui, focus, |ui| {
+                ui.set_width(EDITOR_WIDTH);
+                heading(ui, p, if is_new { tr!("Nouvelle redirection") } else { tr!("Modifier la redirection") });
+                fields(ui, p, editor, EDITOR_WIDTH, focus);
+                let problem = editor.problem();
+                if let Some(problem) = problem.filter(|_| !editor.bind_port.is_empty()) {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(problem).size(12.0).color(p.muted));
+                }
+                ui.add_space(12.0);
+                if problem.is_none() && ui.input(|input| input.key_pressed(Key::Enter)) {
                     close = Some(true);
                 }
-                if ui.button(tr!("Annuler")).clicked() {
-                    close = Some(false);
-                }
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    let label = if is_new { tr!("Ajouter") } else { tr!("OK") };
+                    if primary_button(ui, p, label, problem.is_none()).clicked() {
+                        close = Some(true);
+                    }
+                    if ui.button(tr!("Annuler")).clicked() {
+                        close = Some(false);
+                    }
+                });
             });
         });
     if modal.should_close() && close.is_none() {

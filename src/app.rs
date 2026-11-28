@@ -11,6 +11,7 @@ mod local;
 mod editor;
 mod update;
 mod monitor;
+mod sync;
 
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -168,6 +169,9 @@ pub struct App {
     /// The watched servers of the dashboard, their alerts, and the icon of
     /// the notification area: see `app::monitor`.
     monitor: monitor::MonitorState,
+    /// The synchronisation with the other devices, and phone alerts: see
+    /// `app::sync`.
+    sync: sync::SyncState,
 }
 
 /// A file from another program, as a script plays it.
@@ -190,6 +194,7 @@ impl App {
 
         let (worker, events) = Worker::new(cc.egui_ctx.clone());
         let monitor = monitor::MonitorState::new(&cc.egui_ctx, &settings.monitor);
+        let sync = sync::SyncState::new(&cc.egui_ctx, &settings.sync);
         let mut app = Self {
             palette,
             settings,
@@ -232,6 +237,7 @@ impl App {
             editor: Default::default(),
             updater: crate::update::Updater::new(),
             monitor,
+            sync,
         };
         app.normalize_folders();
         app.monitor_settings_for_scripts();
@@ -308,6 +314,7 @@ impl App {
             "copyurl" => Action::CopyUrl(argument.to_owned()),
             "theme" => Action::ToggleTheme,
             "checkupdates" => Action::Update(crate::ui::update::UpdateAction::Check),
+            "sync" => Action::Sync(crate::ui::sync::SyncAction::Open),
             // `lang en`, or `lang` alone for the system's.
             "lang" => Action::SetLanguage(crate::i18n::Lang::from_code(argument)),
             "transfers" => Action::ToggleTransfers,
@@ -631,6 +638,15 @@ impl App {
                 ctx.request_repaint();
                 return;
             }
+            // `size 820 480` resizes the window, in points: dialogs in a
+            // small window.
+            "size" => {
+                let mut numbers = argument.split_whitespace().filter_map(|n| n.parse::<f32>().ok());
+                if let (Some(width), Some(height)) = (numbers.next(), numbers.next()) {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(width, height)));
+                }
+                return;
+            }
             // Pointer, in points from the window's top left: `click 300 200`
             // (`click 300 200 right`), `wheel 300 200 down`.
             "click" | "wheel" => {
@@ -754,6 +770,7 @@ impl App {
 
     /// Preferences are the user's: a script never overwrites them.
     fn save_settings(&self) {
+        self.sync.touch();
         if !dev::active() {
             profiles::save_settings(&self.settings);
         }
@@ -2004,6 +2021,7 @@ impl App {
             Action::Editor(action) => self.apply_editor(action, ctx, now),
             Action::Update(action) => self.apply_update(action, ctx),
             Action::Monitor(action) => self.apply_monitor(action, now),
+            Action::Sync(action) => self.apply_sync_action(action),
         }
     }
 
@@ -2078,6 +2096,7 @@ impl App {
     }
 
     fn persist_profiles(&self) -> Result<()> {
+        self.sync.touch();
         // What a script changes stays in memory: the saved list is the user's.
         if dev::active() {
             return Ok(());
@@ -2293,6 +2312,7 @@ impl App {
                 Dialog::Editor(dialog) => self.answer_editor(dialog, ctx, now),
                 Dialog::Update(dialog) => self.answer_update(dialog, ctx, now),
                 Dialog::Monitor(dialog) => self.monitor_dialog_done(dialog),
+                Dialog::Sync(dialog) => self.sync_dialog_done(dialog, ctx, now),
             },
         }
     }
@@ -2635,6 +2655,7 @@ impl eframe::App for App {
         self.local_frame(&ctx);
         self.update_frame(&ctx, now);
         self.monitor_frame(&ctx, frame, now);
+        self.sync_frame(&ctx, now);
         if self.dialog.is_none() && self.quick_open.is_none() {
             self.editor_shortcuts(&ctx, &mut actions);
             self.viewer_shortcuts(&ctx, &mut actions);

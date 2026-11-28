@@ -1,0 +1,30 @@
+[package]
+name = "farfile-core"
+version = "0.1.0"
+edition = "2024"
+description = "What Farfile's desktop and mobile apps share: the encrypted synchronisation of connections and settings, and the alerts sent to phones"
+license = "MIT"
+repository = "https://github.com/moulmandev/Farfile"
+publish = false
+
+# Kept free of any user interface and of any async runtime, so that the
+# desktop app and the mobile one (Android, iOS) can both build it. The
+# versions are the desktop's, so that it adds no second copy of any.
+[dependencies]
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
+anyhow = "1.0.104"
+data-encoding = "2.11"
+getrandom = "0.4.3"
+hmac = "0.13"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.1"
+zeroize = "1.9.2"
+# The S3 store and ntfy, over plain HTTPS. No TLS provider of its own: the
+# app hands it the one it already has (aws-lc-rs on the desktop, ring on
+# phones), since rustls cannot pick between two.
+rustls = { version = "0.23", default-features = false, features = ["std"] }
+ureq = { version = "3.5.1", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+
+[dev-dependencies]
+rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }

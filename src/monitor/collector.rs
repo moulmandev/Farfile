@@ -41,6 +41,9 @@ const STALE: i64 = 5 * 60;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Job {
     Install,
+    /// Cron first, with the package manager of the server, then the
+    /// collector.
+    InstallWithCron,
     Remove,
 }
 
@@ -49,11 +52,75 @@ pub enum Job {
 pub enum Cron {
     #[default]
     Usable,
-    /// There is no `crontab` on the server.
-    Missing,
+    /// There is no `crontab` on the server; how Farfile could install it,
+    /// when it can.
+    Missing(Option<Setup>),
     /// `crontab` refuses this account: `cron.deny`, or a `crontab` that is
     /// not allowed to write for others (BusyBox without its setuid bit).
     Denied,
+}
+
+/// The package managers that can install cron.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Manager {
+    Apt,
+    Dnf,
+    Yum,
+    Zypper,
+    Pacman,
+}
+
+impl Manager {
+    fn parse(word: &str) -> Option<Self> {
+        Some(match word {
+            "apt-get" => Manager::Apt,
+            "dnf" => Manager::Dnf,
+            "yum" => Manager::Yum,
+            "zypper" => Manager::Zypper,
+            "pacman" => Manager::Pacman,
+            _ => return None,
+        })
+    }
+
+    /// What it runs, in short, to show before it does.
+    pub fn command(self) -> &'static str {
+        match self {
+            Manager::Apt => "apt-get install cron",
+            Manager::Dnf => "dnf install cronie",
+            Manager::Yum => "yum install cronie",
+            Manager::Zypper => "zypper install cronie",
+            Manager::Pacman => "pacman -S cronie",
+        }
+    }
+}
+
+/// How cron could be installed: with this package manager, as root or
+/// through `sudo` (which must not ask for a password: that is only known
+/// when trying, since asking leaves a line in the server's logs).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Setup {
+    pub manager: Manager,
+    pub sudo: bool,
+}
+
+impl Setup {
+    fn parse(line: &str) -> Option<Self> {
+        let (manager, how) = line.split_once(' ')?;
+        let sudo = match how {
+            "root" => false,
+            "sudo" => true,
+            _ => return None,
+        };
+        Some(Setup {
+            manager: Manager::parse(manager)?,
+            sudo,
+        })
+    }
+
+    /// `apt-get install cron`, or `sudo apt-get install cron`.
+    pub fn command(self) -> String {
+        format!("{}{}", if self.sudo { "sudo " } else { "" }, self.manager.command())
+    }
 }
 
 /// What is known of the collector on a server.
@@ -310,10 +377,17 @@ echo @@ok
 /// after `{SINCE}`, and the time of the server last, closest to when the
 /// answer arrives. The crontab is read only where the collector is: cron
 /// logs every reading of it, and a server that did not ask for the
-/// collector gets no line in its logs from Farfile.
+/// collector gets no line in its logs from Farfile. Without cron, says
+/// which package manager could install it, and whether as root or with
+/// `sudo`.
 const PROBE: &str = r##"echo @@cron
 if ! command -v crontab >/dev/null 2>&1; then
 	echo none
+	for m in apt-get dnf yum zypper pacman; do
+		command -v $m >/dev/null 2>&1 || continue
+		if [ "$(id -u)" = 0 ]; then echo "$m root"; elif command -v sudo >/dev/null 2>&1; then echo "$m sudo"; fi
+		break
+	done
 elif [ -f "$d/collect" ]; then
 	crontab -l 2>/dev/null </dev/null | grep -c farfile/collect
 else
@@ -329,11 +403,62 @@ echo @@now
 date +%s
 "##;
 
+/// Installs cron when the server has none, as root or with `sudo` when it
+/// asks for no password, with the package manager of the system, and
+/// starts it for good. Says `@@error root`, `sudo`, `manager` or `package`
+/// (after `@@detail` lines: the end of what the package manager said)
+/// when it cannot.
+const CRON: &str = r##"if ! command -v crontab >/dev/null 2>&1; then
+	if [ "$(id -u)" = 0 ]; then
+		s=
+	elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null </dev/null; then
+		s="sudo -n"
+	elif command -v sudo >/dev/null 2>&1; then
+		echo "@@error sudo"; exit 0
+	else
+		echo "@@error root"; exit 0
+	fi
+	if command -v apt-get >/dev/null 2>&1; then
+		a="$s env DEBIAN_FRONTEND=noninteractive apt-get -q -y -o DPkg::Lock::Timeout=120"
+		o=$($a install cron 2>&1 </dev/null) || o=$($a update 2>&1 </dev/null && $a install cron 2>&1 </dev/null)
+		u=cron
+	elif command -v dnf >/dev/null 2>&1; then
+		o=$($s dnf -q -y install cronie 2>&1 </dev/null); u=crond
+	elif command -v yum >/dev/null 2>&1; then
+		o=$($s yum -q -y install cronie 2>&1 </dev/null); u=crond
+	elif command -v zypper >/dev/null 2>&1; then
+		o=$($s zypper -q -n install cronie 2>&1 </dev/null); u=cron
+	elif command -v pacman >/dev/null 2>&1; then
+		o=$($s pacman -S --noconfirm --needed cronie 2>&1 </dev/null); u=cronie
+	else
+		echo "@@error manager"; exit 0
+	fi
+	if ! command -v crontab >/dev/null 2>&1; then
+		printf '%s\n' "$o" | grep . | tail -n 2 | sed 's/^/@@detail /'
+		echo "@@error package"
+		exit 0
+	fi
+	# Running now and at every start; without systemd, as the system has it.
+	$s systemctl enable --now $u >/dev/null 2>&1 </dev/null ||
+		$s service $u start >/dev/null 2>&1 </dev/null ||
+		$s $u >/dev/null 2>&1 </dev/null
+fi
+"##;
+
 /// What to send to install `script`, and its argument: only the script
 /// when `update`, leaving the crontab alone.
 pub fn install(script: &str, update: bool) -> (String, &'static str) {
+    (format!("{SETUP}{}", fill(script)), if update { "script" } else { "all" })
+}
+
+/// The same, installing cron first when the server has none.
+pub fn install_with_cron(script: &str) -> (String, &'static str) {
+    (format!("{SETUP}{CRON}{}", fill(script)), "all")
+}
+
+fn fill(script: &str) -> String {
     let script = if script.ends_with('\n') { script.to_owned() } else { format!("{script}\n") };
-    (format!("{SETUP}{}", INSTALL.replace("{SCRIPT}", &script)), if update { "script" } else { "all" })
+    INSTALL.replace("{SCRIPT}", &script)
 }
 
 pub fn remove() -> String {
@@ -359,14 +484,30 @@ pub fn reply(output: &str) -> Result<(), String> {
         ["@@error", "home" | "path"] => {
             Err(tr!("le dossier personnel du compte a un nom que cron lirait mal").to_owned())
         }
+        ["@@error", "root"] => Err(tr!("installer cron demande d'être root, ou sudo").to_owned()),
+        ["@@error", "sudo"] => {
+            Err(tr!("sudo demande un mot de passe : installez cron vous-même sur le serveur").to_owned())
+        }
+        ["@@error", "manager"] => {
+            Err(tr!("gestionnaire de paquets inconnu : installez cron vous-même sur le serveur").to_owned())
+        }
+        ["@@error", "package"] => {
+            let detail: Vec<&str> = output.lines().filter_map(|line| line.strip_prefix("@@detail ")).collect();
+            Err(if detail.is_empty() {
+                tr!("l'installation de cron a échoué").to_owned()
+            } else {
+                tr!("l'installation de cron a échoué : {detail}", detail = detail.join(" — "))
+            })
+        }
         _ => Err(tr!("le serveur n'a pas répondu comme prévu").to_owned()),
     }
 }
 
-/// What an install found out about cron, when it could not go ahead.
+/// What an install found out about cron, when it could not go ahead: no
+/// more offer to install it where trying showed it cannot be.
 pub fn cron_in(output: &str) -> Option<Cron> {
     output.lines().find_map(|line| match line.trim() {
-        "@@nocron" => Some(Cron::Missing),
+        "@@nocron" | "@@error root" | "@@error sudo" | "@@error manager" => Some(Cron::Missing(None)),
         "@@denied" => Some(Cron::Denied),
         _ => None,
     })
@@ -459,8 +600,14 @@ pub fn parse_probe(output: &str) -> Probe {
             "cron" => {
                 let line = line.trim();
                 // Whether cron refuses the account shows when installing.
-                probe.cron = if line == "none" { Cron::Missing } else { Cron::Usable };
-                probe.scheduled = line.parse::<u32>().is_ok_and(|count| count > 0);
+                if line == "none" {
+                    probe.cron = Cron::Missing(None);
+                } else if let Cron::Missing(setup) = &mut probe.cron {
+                    *setup = Setup::parse(line);
+                } else {
+                    probe.cron = Cron::Usable;
+                    probe.scheduled = line.parse::<u32>().is_ok_and(|count| count > 0);
+                }
             }
             "header" if probe.header.is_none() => probe.header = Some(line.to_owned()),
             "lines" => probe.lines.extend(parse_line(line)),
@@ -614,6 +761,10 @@ mod tests {
         assert!(sent.contains(&format!("<<'FARFILE_COLLECTOR_END'\n{body}FARFILE_COLLECTOR_END\n")));
         assert!(!body.contains("FARFILE_COLLECTOR_END"));
         assert_eq!(install(&body, true).1, "script");
+        let (with_cron, argument) = install_with_cron(&body);
+        assert_eq!(argument, "all");
+        assert!(with_cron.contains("apt-get install cron") || with_cron.contains("$a install cron"));
+        assert!(with_cron.find("sudo -n true").unwrap() < with_cron.find("FARFILE_COLLECTOR_END").unwrap(), "cron first");
         assert!(probe(Some(10_000)).contains("awk -v s=6400 '$2 > s'"));
         assert!(probe(Some(5)).contains("-v s=0 "));
         assert!(probe(None).contains("-v s=0 "));
@@ -627,7 +778,12 @@ mod tests {
         assert!(reply("@@error crontab\n").unwrap_err().contains("crontab"));
         assert!(reply("@@denied\n").unwrap_err().contains("refuse"));
         assert_eq!(cron_in("@@denied\n"), Some(Cron::Denied));
-        assert_eq!(cron_in("@@nocron\n"), Some(Cron::Missing));
+        assert_eq!(cron_in("@@nocron\n"), Some(Cron::Missing(None)));
+        assert_eq!(cron_in("@@error sudo\n"), Some(Cron::Missing(None)), "no more offer");
+        assert_eq!(cron_in("@@error package\n"), None, "worth another try");
+        let failed = reply("@@detail E: Unable to locate package cron\n@@error package\n").unwrap_err();
+        assert_eq!(failed, "l'installation de cron a échoué : E: Unable to locate package cron");
+        assert!(reply("@@error sudo\n").unwrap_err().contains("mot de passe"));
         assert_eq!(cron_in("@@ok\n"), None);
         assert!(reply("").is_err());
         assert!(reply("sh: 1: syntax error").is_err());
@@ -678,7 +834,17 @@ mod tests {
         assert!(!late.is_running(), "cron stopped running it");
 
         let absent = parse_probe("@@cron\nnone\n@@now\n5\n");
-        assert_eq!(absent.found(0, 5), Found::Absent { cron: Cron::Missing });
+        assert_eq!(absent.found(0, 5), Found::Absent { cron: Cron::Missing(None) });
+        let installable = parse_probe("@@cron\nnone\napt-get root\n@@now\n5\n");
+        let setup = Setup {
+            manager: Manager::Apt,
+            sudo: false,
+        };
+        assert_eq!(installable.found(0, 5), Found::Absent { cron: Cron::Missing(Some(setup)) });
+        assert_eq!(setup.command(), "apt-get install cron");
+        let through_sudo = parse_probe("@@cron\nnone\ndnf sudo\n@@now\n5\n");
+        let Found::Absent { cron: Cron::Missing(Some(setup)) } = through_sudo.found(0, 5) else { panic!() };
+        assert_eq!(setup.command(), "sudo dnf install cronie");
         let usable = parse_probe("@@cron\nusable\n@@now\n5\n");
         assert_eq!(usable.found(0, 5), Found::Absent { cron: Cron::Usable });
         assert!(!usable.scheduled);

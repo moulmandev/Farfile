@@ -292,6 +292,9 @@ pub struct Settings {
     /// watching.
     #[serde(default)]
     pub monitor: crate::monitor::MonitorSettings,
+    /// The synchronisation with the other devices, and phone alerts.
+    #[serde(default)]
+    pub sync: crate::sync::SyncSettings,
 }
 
 fn french_before_languages() -> Option<String> {
@@ -317,6 +320,7 @@ impl Default for Settings {
             skipped_update: None,
             language: None,
             monitor: Default::default(),
+            sync: Default::default(),
         }
     }
 }

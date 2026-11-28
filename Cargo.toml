@@ -15,6 +15,9 @@ async-trait = "0.1.92"
 aws-sdk-s3 = "1.161.0"
 chrono = "0.4.45"
 directories = "6.0.0"
+# Synchronisation with the other devices and alerts to phones, shared with
+# the mobile app (`core/`).
+farfile-core = { path = "core" }
 eframe = { version = "0.36.2", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
 egui = "0.36.2"
 egui-phosphor = { version = "0.14.0", features = ["fill"] }
@@ -29,6 +32,8 @@ open = { version = "5.4.5", features = ["shellexecute-on-windows"] }
 rand = "0.10.4"
 regex = "1.13.2"
 portable-pty = "0.9.0"
+# The QR code that pairs a phone (see `src/ui/sync.rs`).
+qrcode = { version = "0.14.1", default-features = false }
 rfd = "0.18.0"
 roxmltree = "0.21.2"
 # Named for the TLS provider handed to the updater's HTTP client

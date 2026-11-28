@@ -93,6 +93,13 @@ jobs:
           echo "::error title=Tests failed on ${RUNNER_OS}::${details:-see the log}"
           exit 1
 
+      # The synchronisation and the phone alerts, shared with the mobile
+      # app (`core/`): a package of its own, which `cargo test` above only
+      # builds.
+      - name: Test the shared core
+        shell: bash
+        run: cargo test --locked --manifest-path core/Cargo.toml
+
       # Official builds look for updates; builds made from source do not.
       - name: Build (Windows, Linux)
         if: runner.os != 'macOS'

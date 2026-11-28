@@ -181,6 +181,7 @@ impl App {
                 }
             }
             MonitorAction::Retry(id) => self.monitor.monitor.restart(&id),
+            MonitorAction::CollectorJob(id, job) => self.monitor.monitor.collector(&id, job),
             MonitorAction::Collector(id) => {
                 let Some(profile) = self.profiles.iter().find(|profile| profile.id == id) else {
                     return;
@@ -404,7 +405,8 @@ impl App {
             }
             "monitordetail" => self.monitor.dash.detail = named(self, argument),
             // `monitorcollector NAME` opens the dialog of its collector;
-            // `monitorcollect NAME install` or `remove` does the job.
+            // `monitorcollect NAME install`, `cron` (cron first) or
+            // `remove` does the job.
             "monitorcollector" => {
                 if let Some(id) = named(self, argument) {
                     self.apply_monitor(MonitorAction::Collector(id), now);
@@ -413,7 +415,11 @@ impl App {
             "monitorcollect" => {
                 use crate::monitor::collector::Job;
                 let (name, job) = argument.rsplit_once(' ').unwrap_or((argument, ""));
-                let job = if job == "remove" { Job::Remove } else { Job::Install };
+                let job = match job {
+                    "remove" => Job::Remove,
+                    "cron" => Job::InstallWithCron,
+                    _ => Job::Install,
+                };
                 if let Some(id) = named(self, name) {
                     self.monitor.monitor.collector(&id, job);
                 }

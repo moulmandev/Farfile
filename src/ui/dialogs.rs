@@ -3,7 +3,8 @@
 use std::collections::{HashMap, HashSet};
 
 use egui::{
-    Align, Frame, Id, Key, Label, Layout, Modal, Popup, RichText, ScrollArea, Sense, Stroke, TextEdit, Ui,
+    Align, Frame, Id, Key, Label, Layout, Modal, Popup, Rect, RichText, ScrollArea, Sense, Stroke, TextEdit, Ui,
+    UiBuilder, vec2,
 };
 
 use super::widgets::{checkbox, danger_button, icon, icon_button, muted, primary_button, protocol_icon, small};
@@ -16,6 +17,79 @@ use crate::theme::{Palette, semibold};
 use crate::worker::Item;
 
 const FIELD_WIDTH: f32 = 380.0;
+
+/// The margin inside the frame of a dialog. It belongs to the scrolled
+/// contents (see [`scrolled`]), so the frame itself has none.
+const DIALOG_MARGIN: i8 = 22;
+/// The room kept between a dialog and the edges of the window.
+const WINDOW_GAP: f32 = 16.0;
+
+/// Shows the contents of a dialog, scrolled when the window is too short to
+/// show all of it. `opened` is true on its first frame, to start at the top.
+pub(super) fn scrolled<R>(ui: &mut Ui, opened: bool, add_contents: impl FnOnce(&mut Ui) -> R) -> R {
+    let (measured, shown) = (ui.id().with("dialog-height"), ui.id().with("dialog-focus-shown"));
+    // The modal is only as tall as what it showed the frame before (or a
+    // default size while it measures): left to that, a dialog that grows
+    // would scroll instead. Offer the height of the window; the scroll
+    // area shrinks to its contents when they need less. The frame's
+    // stroke takes a point on each side.
+    let height = (ui.ctx().content_rect().height() - 2.0 * WINDOW_GAP - 2.0).max(120.0);
+    let room = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), height));
+    ui.scope_builder(UiBuilder::new().max_rect(room), |ui| {
+        // The margin scrolls with the contents and the (floating) scroll
+        // bar sits over it, never over the fields. It stays faintly shown
+        // while the pointer is elsewhere, so a dialog cut by the window
+        // says there is more below.
+        let dormant = ui.spacing().scroll.dormant_handle_opacity;
+        ui.spacing_mut().scroll.dormant_handle_opacity = 0.5;
+        let mut area = ScrollArea::vertical()
+            .id_salt("dialog-scroll")
+            .content_margin(DIALOG_MARGIN);
+        if opened {
+            area = area.vertical_scroll_offset(0.0);
+        }
+        area.show(ui, |ui| {
+            // Not the lists inside the dialog.
+            ui.spacing_mut().scroll.dormant_handle_opacity = dormant;
+            // With the window's height on offer, the rows of buttons,
+            // centred in what is left below them, would sink to the bottom
+            // of the window: keep the height the contents had the frame
+            // before, as the modal did. They measure themselves in its
+            // sizing pass, where nothing stretches.
+            if let Some(last) = ui.ctx().data(|data| data.get_temp::<f32>(measured)) {
+                ui.set_max_height(last);
+            }
+            let inner = add_contents(ui);
+            let used = ui.min_rect().height();
+            ui.ctx().data_mut(|data| data.insert_temp(measured, used));
+            reveal_focus(ui, shown);
+            inner
+        })
+        .inner
+    })
+    .inner
+}
+
+/// Tab moves the keyboard focus without scrolling: bring the widget that
+/// just got it into view, when it belongs to this dialog. `shown` keeps the
+/// one seen last.
+fn reveal_focus(ui: &Ui, shown: Id) {
+    let ctx = ui.ctx();
+    let Some(focused) = ctx.memory(|memory| memory.focused()) else {
+        return;
+    };
+    let moved = ctx.data_mut(|data| {
+        let moved = data.get_temp::<Id>(shown) != Some(focused);
+        data.insert_temp(shown, focused);
+        moved
+    });
+    if moved
+        && let Some(response) = ctx.read_response(focused)
+        && response.layer_id == ui.layer_id()
+    {
+        ui.scroll_to_rect(response.rect, None);
+    }
+}
 
 pub struct ProfileForm {
     pub draft: Profile,
@@ -205,6 +279,8 @@ pub enum Dialog {
     Update(super::update::UpdateDialog),
     /// The servers to watch, and the preferences of the monitoring.
     Monitor(super::monitor::MonitorDialog),
+    /// The synchronisation with the other devices, and the phone app.
+    Sync(super::sync::SyncDialog),
 }
 
 impl Dialog {
@@ -232,11 +308,12 @@ pub enum Outcome {
 /// the keyboard focus to its first field.
 pub fn show(ctx: &egui::Context, p: &Palette, dialog: &mut Dialog, first_frame: bool) -> Outcome {
     let mut outcome = Outcome::Pending;
+    let opened = first_frame;
+    // No margin: `scrolled` puts it inside the scroll area.
     let frame = Frame::new()
         .fill(p.bg)
         .stroke(Stroke::new(1.0, p.border))
         .corner_radius(12)
-        .inner_margin(22)
         .shadow(ctx.global_style().visuals.window_shadow);
     // The modal remembers the size of what it showed last, and the rows of
     // buttons stretch to fill it: measure again whenever another dialog
@@ -256,7 +333,7 @@ pub fn show(ctx: &egui::Context, p: &Palette, dialog: &mut Dialog, first_frame: 
 
     let id = Id::new("dialog");
     let area = Modal::default_area(id).sizing_pass(sizing);
-    let modal = Modal::new(id).area(area).frame(frame).show(ctx, |ui| match dialog {
+    let modal = Modal::new(id).area(area).frame(frame).show(ctx, |ui| scrolled(ui, opened, |ui| match dialog {
         Dialog::Profile(form) => profile_form(ui, p, form, first_frame, &mut outcome),
         Dialog::Import(form) => import_form(ui, p, form, &mut outcome),
         Dialog::DeleteProfile { title, .. } => confirm(
@@ -333,7 +410,8 @@ pub fn show(ctx: &egui::Context, p: &Palette, dialog: &mut Dialog, first_frame: 
         Dialog::Editor(dialog) => super::editor::dialog(ui, p, dialog, first_frame, &mut outcome),
         Dialog::Update(dialog) => super::update::dialog(ui, p, dialog, &mut outcome),
         Dialog::Monitor(dialog) => super::monitor::dialog(ui, p, dialog, first_frame, &mut outcome),
-    });
+        Dialog::Sync(dialog) => super::sync::dialog(ui, p, dialog, &mut outcome),
+    }));
 
     if sizing || dialog.shape() != shape {
         ctx.request_repaint();
@@ -936,4 +1014,118 @@ fn new_folder(ui: &mut Ui, p: &Palette, name: &mut String, first_frame: bool, ou
             *outcome = Outcome::Cancelled;
         }
     });
+}
+
+/// How dialogs fit the window, driven with synthetic events.
+#[cfg(test)]
+mod tests {
+    use egui::{Context, Event, Modifiers, Pos2, RawInput};
+
+    use super::*;
+
+    struct Harness {
+        ctx: Context,
+        dialog: Dialog,
+        size: egui::Vec2,
+        time: f64,
+        opened: bool,
+    }
+
+    impl Harness {
+        fn new(dialog: Dialog, width: f32, height: f32) -> Self {
+            let ctx = Context::default();
+            crate::theme::install_fonts(&ctx);
+            let mut harness = Self {
+                ctx,
+                dialog,
+                size: vec2(width, height),
+                time: 0.0,
+                opened: true,
+            };
+            harness.frames(10);
+            harness
+        }
+
+        fn frame(&mut self, events: Vec<Event>) {
+            let input = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.size)),
+                time: Some(self.time),
+                events,
+                ..RawInput::default()
+            };
+            self.time += 1.0 / 60.0;
+            let palette = Palette::dark();
+            let opened = std::mem::take(&mut self.opened);
+            let dialog = &mut self.dialog;
+            let output = self.ctx.run_ui(input, |ui| {
+                show(ui.ctx(), &palette, dialog, opened);
+            });
+            output.drop_without_applying_deltas();
+        }
+
+        /// Long enough for a scroll to finish.
+        fn frames(&mut self, count: usize) {
+            for _ in 0..count {
+                self.frame(Vec::new());
+            }
+        }
+
+        fn tab(&mut self) {
+            self.frame(vec![Event::Key {
+                key: Key::Tab,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: Modifiers::NONE,
+            }]);
+            self.frames(30);
+        }
+
+        /// Where the dialog is, frame included.
+        fn rect(&self) -> Rect {
+            self.ctx.memory(|memory| memory.area_rect(Id::new("dialog"))).expect("the dialog is shown")
+        }
+
+        fn rect_of(&self, id: Id) -> Rect {
+            self.ctx.read_response(id).expect("a widget of the dialog").rect
+        }
+
+        fn focused(&self) -> Id {
+            self.ctx.memory(|memory| memory.focused()).expect("a focused widget")
+        }
+    }
+
+    fn sftp_form() -> Dialog {
+        let mut draft = Profile::new();
+        draft.protocol = Protocol::Sftp;
+        Dialog::Profile(Box::new(ProfileForm::new(draft, true)))
+    }
+
+    #[test]
+    fn a_short_dialog_keeps_its_height() {
+        // Its row of buttons, centred in the room left below it, must not
+        // sink to the bottom of the window now that the dialog may grow.
+        let harness = Harness::new(Dialog::NewFolder { name: String::new() }, 1180.0, 740.0);
+        assert!(harness.rect().height() < 220.0, "{:?}", harness.rect());
+    }
+
+    /// The SFTP form is taller than the smallest window: Tab still brings
+    /// every field it reaches inside the dialog, which scrolls.
+    #[test]
+    fn tab_scrolls_to_the_field_it_reaches() {
+        let mut harness = Harness::new(sftp_form(), 820.0, 480.0);
+        let name = harness.focused();
+        let top = harness.rect_of(name).top();
+        let mut scrolled = false;
+        for _ in 0..24 {
+            harness.tab();
+            let (dialog, field) = (harness.rect(), harness.rect_of(harness.focused()));
+            assert!(
+                field.top() >= dialog.top() - 0.5 && field.bottom() <= dialog.bottom() + 0.5,
+                "{field:?} out of {dialog:?}"
+            );
+            scrolled |= harness.rect_of(name).top() < top - 1.0;
+        }
+        assert!(scrolled, "the form never had to scroll");
+    }
 }

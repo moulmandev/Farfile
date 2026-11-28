@@ -15,6 +15,7 @@ pub mod s3;
 pub mod sidebar;
 pub mod ssh_auth;
 pub mod ssh_power;
+pub mod sync;
 pub mod tabs;
 pub mod terminal;
 pub mod terminal_ext;
@@ -152,4 +153,6 @@ pub enum Action {
     Update(update::UpdateAction),
     /// The dashboard of the watched servers, and their alerts.
     Monitor(monitor::MonitorAction),
+    /// The synchronisation with the other devices, and the phone app.
+    Sync(sync::SyncAction),
 }

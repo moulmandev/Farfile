@@ -73,6 +73,12 @@ Service (GNOME Keyring, KWallet) to remember passwords.
   Windows Terminal and `~/.ssh/config`; the tabs open at closing come back
   at the next start
 
+- **Synchronisation and phone**: the connections, their passwords, the
+  folders and the watched servers kept the same on every computer and in the
+  mobile app (in progress, see `mobile/`), through one end-to-end encrypted
+  file in a bucket of yours; a phone pairs by scanning a QR code, and gets
+  the dashboard's alerts through ntfy
+
 Passwords and secret keys go to the system's credential store, never to the
 settings files.
 
@@ -85,6 +91,20 @@ its download host when there is a newer one. Nothing is sent but the requests
 themselves. The automatic check can be switched off from the **ⓘ** button;
 builds made from source never check.
 
+Only once you set up **Synchronisation et téléphone**, two more:
+
+- the bucket you choose, which holds one file, `farfile-sync.bin`, read
+  and written about once a minute. It is sealed with AES-256-GCM under a
+  random 256-bit key that only your paired devices hold (it travels inside
+  the pairing code, never to the bucket);
+- if you want alerts on the phone, the ntfy server you choose (ntfy.sh by
+  default) receives each alert sealed with the same key, on a topic named
+  after it: the server sees when an alert is sent, not what it says.
+
+The pairing code holds the key and the credentials of the bucket: anyone
+who reads it can read your connections and their passwords. Farfile shows
+it only when asked, and keeps it in the system's credential store.
+
 ## Translations
 
 The text is written in French in the code, inside `tr!("…")` and its kin
@@ -93,6 +113,17 @@ The text is written in French in the code, inside `tr!("…")` and its kin
 every_string_is_translated` fails on any string missing from a language, a
 translation no longer used, or placeholders that differ. Another language is
 one more file there and one more entry in `i18n::Lang`.
+
+## Code shared with the mobile app
+
+`core/` (crate `farfile-core`) holds what the desktop and the mobile app
+share: the encrypted synchronised document and its merge, the pairing
+code, the alerts sent through ntfy, and a small S3 client. It has no user
+interface and no async runtime, and takes the app's TLS provider, so that
+it builds for Android and iOS too. `cd core && cargo test`; the ignored
+tests run against throwaway RustFS and ntfy containers (see their doc
+comments). The app itself is in `mobile/` (Flutter, with a Rust side in
+`mobile/rust` built on `farfile-core`); its README explains how to build it.
 
 ## Build it yourself
 

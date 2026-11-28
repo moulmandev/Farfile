@@ -1,1 +1,5 @@
 /target
+# The shared crate and the mobile app build in folders of their own.
+/core/target
+/mobile/rust/target
+/mobile/rust/target-host

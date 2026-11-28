@@ -1838,6 +1838,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "farfile-core"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm",
+ "anyhow",
+ "data-encoding",
+ "getrandom 0.4.3",
+ "hmac",
+ "rustls 0.23.46",
+ "serde",
+ "serde_json",
+ "sha2",
+ "ureq",
+ "zeroize",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4254,6 +4271,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea"
 
 [[package]]
+name = "qrcode"
+version = "0.14.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d68782463e408eb1e668cf6152704bd856c78c5b6417adaee3203d8f4c1fc9ec"
+
+[[package]]
 name = "quick-error"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4757,6 +4780,7 @@ dependencies = [
  "egui",
  "egui-phosphor",
  "egui_extras",
+ "farfile-core",
  "flate2",
  "futures-util",
  "getrandom 0.4.3",
@@ -4765,6 +4789,7 @@ dependencies = [
  "mime_guess",
  "open",
  "portable-pty",
+ "qrcode",
  "rand 0.10.4",
  "raw-window-handle",
  "regex",

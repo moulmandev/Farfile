@@ -70,6 +70,9 @@ const PAUSED: Duration = Duration::from_secs(24 * 3600);
 const SYNC_TIMEOUT: Duration = Duration::from_secs(60);
 /// Installing or removing the collector.
 const JOB_TIMEOUT: Duration = Duration::from_secs(30);
+/// Installing cron first: the package manager may refresh its lists, or
+/// wait for another one to finish.
+const CRON_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 /// Between two savings of the history of a server.
 const SAVE_EVERY: Duration = Duration::from_secs(5 * 60);
 /// Alerts kept in the journal of the dashboard.
@@ -365,6 +368,8 @@ impl Hub {
             if delivery.flash && alert.level().is_some() {
                 notify::flash();
             }
+            // To the paired phones too, when that is on (see `crate::sync`).
+            crate::sync::phone::send(&alert);
         }
         let _ = lock(&self.events).send(alert);
         self.ctx.request_repaint();
@@ -816,12 +821,14 @@ async fn tend(handle: &SshHandle, host: &Host, hub: &Hub, tended: &mut bool) {
     let outdated = installed && read && !mounts.is_empty() && header.as_deref() != collector::header(&script);
     let (text, argument) = match job {
         Some(Job::Install) => collector::install(&script, false),
+        Some(Job::InstallWithCron) => collector::install_with_cron(&script),
         Some(Job::Remove) => (collector::remove(), ""),
         None if outdated => collector::install(&script, true),
         None => return,
     };
     let command = format!("{} {argument}", collector::SHELL);
-    let output = tokio::time::timeout(JOB_TIMEOUT, ssh::run_with_input(handle, command.trim_end(), text.as_bytes())).await;
+    let limit = if job == Some(Job::InstallWithCron) { CRON_TIMEOUT } else { JOB_TIMEOUT };
+    let output = tokio::time::timeout(limit, ssh::run_with_input(handle, command.trim_end(), text.as_bytes())).await;
     let (outcome, cron) = match output {
         Ok(Ok(output)) => {
             let text = String::from_utf8_lossy(&output.stdout);
@@ -846,6 +853,9 @@ async fn tend(handle: &SshHandle, host: &Host, hub: &Hub, tended: &mut bool) {
     let name = host.name();
     let (text, failed) = match (job, outcome) {
         (Job::Install, Ok(())) => (tr!("Historique hors connexion activé sur « {name} »", name), false),
+        (Job::InstallWithCron, Ok(())) => {
+            (tr!("Cron installé et historique hors connexion activé sur « {name} »", name), false)
+        }
         (Job::Remove, Ok(())) => (tr!("Historique hors connexion retiré de « {name} »", name), false),
         (_, Err(error)) => (tr!("Historique hors connexion de « {name} » : {error}", name, error), true),
     };
@@ -1113,5 +1123,42 @@ mod tests {
         let notes = monitor.take_notes();
         assert_eq!(notes.len(), 2, "{notes:?}");
         assert!(notes.iter().all(|(_, failed)| !failed), "{notes:?}");
+    }
+
+    /// Against servers without cron (`S3V_TEST_NOCRON`, as for
+    /// `S3V_TEST_COLLECTOR`), each used once since it changes them: cron
+    /// goes in with the package manager, then the collector; or the reason
+    /// it cannot, with nothing left behind.
+    #[test]
+    fn a_live_server_without_cron_gets_it() {
+        let Some(list) = std::env::var("S3V_TEST_NOCRON").ok().filter(|value| !value.is_empty()) else {
+            eprintln!("S3V_TEST_NOCRON not set: skipped");
+            return;
+        };
+        let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        for address in list.split(',') {
+            let settings = server(address).expect("user:password@host:port");
+            runtime.block_on(async {
+                let handle = ssh::connect(&settings).await.unwrap();
+                let probe = collector::parse_probe(&send(&handle, &collector::probe(None), "").await);
+                let collector::Found::Absent { cron: collector::Cron::Missing(setup) } = probe.found(0, 0) else {
+                    panic!("{address}: {probe:?}");
+                };
+                let sample = stats::parse(&shell(&handle, stats::COMMAND).await);
+                let (text, argument) = collector::install_with_cron(&collector::script(&collector::mounts(&sample.disks)));
+                let output = send(&handle, &text, argument).await;
+                let reply = collector::reply(&output);
+                eprintln!("{address}: {setup:?} -> {reply:?}");
+                if setup.is_none() || reply.is_err() {
+                    assert_eq!(collector::cron_in(&output), Some(collector::Cron::Missing(None)), "{address}: {output}");
+                    assert_eq!(shell(&handle, "ls -d .local/share/farfile 2>/dev/null").await, "");
+                    return;
+                }
+                let probe = collector::parse_probe(&send(&handle, &collector::probe(None), "").await);
+                assert!(probe.found(0, 0).is_installed() && probe.scheduled, "{address}: {probe:?}");
+                assert!(!probe.lines.is_empty(), "{address}: the first line is written");
+                assert_eq!(collector::reply(&send(&handle, &collector::remove(), "").await), Ok(()));
+            });
+        }
     }
 }

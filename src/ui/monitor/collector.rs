@@ -33,6 +33,7 @@ fn status(collector: &Collector, now: i64) -> (String, Tone) {
     if let Some(job) = collector.busy {
         let text = match job {
             Job::Install => tr!("installation sur le serveur…"),
+            Job::InstallWithCron => tr!("installation de cron, puis du script…"),
             Job::Remove => tr!("retrait du serveur…"),
         };
         return (text.to_owned(), Tone::Quiet);
@@ -41,7 +42,7 @@ fn status(collector: &Collector, now: i64) -> (String, Tone) {
     match &collector.found {
         Found::Unknown => quiet(tr!("pas encore vérifié : le serveur n'a pas été joint")),
         Found::Absent { cron: Cron::Usable } => quiet(tr!("désactivé")),
-        Found::Absent { cron: Cron::Missing } => quiet(tr!("indisponible : cron n'est pas installé sur ce serveur")),
+        Found::Absent { cron: Cron::Missing(_) } => quiet(tr!("indisponible : cron n'est pas installé sur ce serveur")),
         Found::Absent { cron: Cron::Denied } => quiet(tr!("indisponible : cron refuse ce compte")),
         Found::Installed { scheduled: false, .. } => {
             (tr!("arrêté : sa ligne n'est plus dans la crontab").to_owned(), Tone::Warning)
@@ -80,6 +81,20 @@ pub(super) fn line(ui: &mut Ui, p: &Palette, row: &Row<'_>, actions: &mut Vec<Ac
         ui.label(RichText::new(text).size(12.0).color(color(p, tone)));
         if let Some(error) = &collector.error {
             ui.add(Label::new(RichText::new(error).size(12.0).color(p.danger)).truncate());
+        }
+        // One click where cron can be installed: cron, then the collector.
+        if let Found::Absent {
+            cron: Cron::Missing(Some(setup)),
+        } = collector.found
+        {
+            let button = Button::new(tr!("Installer cron et activer")).small();
+            let enabled = collector.busy.is_none() && row.snap.has_figures();
+            let response = ui
+                .add_enabled(enabled, button)
+                .on_hover_text(tr!("Lance « {command} » sur le serveur, puis installe le script", command = setup.command()));
+            if response.clicked() {
+                actions.push(Action::Monitor(MonitorAction::CollectorJob(row.id().to_owned(), Job::InstallWithCron)));
+            }
         }
         let button = match collector.found {
             Found::Installed { .. } => tr!("Gérer…"),
@@ -158,6 +173,23 @@ pub fn dialog(ui: &mut Ui, p: &Palette, form: &mut CollectorForm, outcome: &mut 
         ui.add(Label::new(RichText::new(text).size(12.0).color(color(p, tone))).wrap());
         ui.end_row();
     });
+    match form.collector.found {
+        Found::Absent {
+            cron: Cron::Missing(Some(setup)),
+        } => {
+            ui.add_space(6.0);
+            let text = tr!("Farfile peut installer cron d'abord, avec « {command} ».", command = setup.command());
+            ui.add(Label::new(small(p, text)).wrap());
+        }
+        Found::Absent {
+            cron: Cron::Missing(None),
+        } => {
+            ui.add_space(6.0);
+            let text = tr!("Installez cron sur le serveur (paquet cron ou cronie, en root), puis revenez ici.");
+            ui.add(Label::new(small(p, text)).wrap());
+        }
+        _ => {}
+    }
     if let Some(error) = &form.collector.error {
         ui.add_space(6.0);
         ui.add(Label::new(RichText::new(error).size(12.0).color(p.danger)).wrap());
@@ -182,6 +214,12 @@ pub fn dialog(ui: &mut Ui, p: &Palette, form: &mut CollectorForm, outcome: &mut 
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let found = &form.collector.found;
             let can_install = matches!(found, Found::Absent { cron: Cron::Usable } | Found::Installed { scheduled: false, .. });
+            if matches!(found, Found::Absent { cron: Cron::Missing(Some(_)) })
+                && primary_button(ui, p, tr!("Installer cron et activer"), form.ready && !busy).clicked()
+            {
+                form.choice = Some(Job::InstallWithCron);
+                *outcome = Outcome::Confirmed;
+            }
             if can_install {
                 let label = if found.is_installed() { tr!("Réinstaller") } else { tr!("Activer") };
                 if primary_button(ui, p, label, form.ready && !busy).clicked() {

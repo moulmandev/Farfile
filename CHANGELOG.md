@@ -3,6 +3,28 @@
 Each release's section here becomes its notes on GitHub, and what the update
 dialog shows. Add a `## x.y.z` section before tagging `vx.y.z`.
 
+## Unreleased
+
+- Offline history on a server without cron: **Installer cron et activer**
+  installs it in one click (apt, dnf, yum, zypper or pacman), then the
+  script. Offered when the account is root or has sudo; a sudo that asks
+  for a password is told so, and nothing is changed
+- Dialogs taller than the window, such as the form of an SFTP connection
+  in a small window, scroll instead of being cut off at the top and the
+  bottom; Tab scrolls to the field it reaches
+- Synchronisation and phone (**Synchronisation et téléphone…** in the ⓘ
+  menu at the foot of the list): the connections, their passwords and
+  secret keys, the folders, and the watched servers with their thresholds
+  are kept the same on every computer and in the coming mobile app, through
+  one file in a bucket of yours, encrypted end to end with a random key.
+  Another computer joins with the pairing code; a phone scans it as a QR
+  code. Changes go both ways within a minute, the latest one winning; a
+  deleted connection stays deleted. Private key files and the identities of
+  the SSH keychain do not travel yet
+- The dashboard's alerts can also go to the paired phones, through ntfy
+  (ntfy.sh or a server of your own), encrypted so that the server only sees
+  opaque text, with **Envoyer une alerte de test**
+
 ## 0.4.0
 
 - Monitoring: history kept while Farfile is closed, for the servers you

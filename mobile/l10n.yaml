@@ -1,0 +1,8 @@
+# The interface is written in French (app_fr.arb, the template) and
+# translated in the other files, as on the desktop. `flutter gen-l10n`
+# (run by `flutter pub get` and every build) writes the Dart side.
+arb-dir: lib/l10n
+template-arb-file: app_fr.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false

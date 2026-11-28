@@ -275,5 +275,13 @@ pub fn version_button(ui: &mut Ui, p: &Palette, updater: &Updater, automatic: bo
             let last = RichText::new(tr!("Dernière recherche : {message}", message)).size(12.0).color(p.muted);
             ui.add(Label::new(last).wrap());
         }
+        ui.separator();
+        if ui
+            .button(format!("{}  {}", icon::DEVICE_MOBILE, tr!("Synchronisation et téléphone…")))
+            .clicked()
+        {
+            ui.close();
+            actions.push(Action::Sync(super::sync::SyncAction::Open));
+        }
     });
 }

@@ -1,0 +1,254 @@
+// Stand-ins for the Rust side and the network, so that the tests need
+// neither the native library nor a server.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:farfile/src/app_controller.dart';
+import 'package:farfile/src/background.dart';
+import 'package:farfile/src/bridge.dart';
+import 'package:farfile/src/engine.dart';
+import 'package:farfile/src/notifier.dart';
+import 'package:farfile/src/ntfy.dart';
+import 'package:farfile/src/secrets.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
+
+const goodCode = 'farfile://pair#good';
+
+const target = PushTarget(
+  server: 'https://ntfy.example',
+  topic: 'fftest',
+  streamUrl: 'https://ntfy.example/fftest/json',
+  pollUrl: 'https://ntfy.example/fftest/json?poll=1',
+);
+
+/// A line of ntfy's stream holding `alert` (as the Rust side would read
+/// it), or a message of someone else when `alert` is null.
+String messageLine(String id, {Map<String, Object?>? alert}) => jsonEncode({
+  'id': id,
+  'time': 1,
+  'event': 'message',
+  'topic': 'fftest',
+  'message': alert == null ? 'hello' : 'alert:${jsonEncode(alert)}',
+});
+
+const keepalive = '{"id":"k","time":2,"event":"keepalive","topic":"fftest"}';
+
+Map<String, Object?> alertJson(
+  String id, {
+  String server = 'LordsHelper',
+  String serverId = 'p1',
+  String level = 'critical',
+  String metric = 'disk:/',
+  int at = 1764288000000,
+}) => {
+  'id': id,
+  'at': at,
+  'server_id': serverId,
+  'server': server,
+  'metric': metric,
+  'level': level,
+  'title': '$server: $metric',
+  'body': 'Threshold 95 %',
+  'from': 'THEO-PC',
+};
+
+class FakeBridge implements Bridge {
+  FakeBridge({this.push = target});
+
+  PushTarget? push;
+  int syncs = 0;
+  bool syncFails = false;
+  bool forgotten = false;
+  final sentTests = <String>[];
+
+  List<Connection> connectionList = const [
+    Connection(
+      id: 'p1',
+      title: 'LordsHelper',
+      protocol: 'sftp',
+      host: 'lords.example.com',
+      port: 2222,
+      user: 'theo',
+      region: '',
+      initialPath: '/var/www',
+      folder: 'Prod',
+      favorite: true,
+      color: 'blue',
+      tags: ['web'],
+      hasSecret: true,
+      watched: true,
+    ),
+    Connection(
+      id: 'p0',
+      title: 'Wasabi',
+      protocol: 's3',
+      host: 's3.eu-west-2.wasabisys.com',
+      port: 0,
+      user: 'AKEXAMPLE',
+      region: 'eu-west-2',
+      initialPath: '',
+      folder: '',
+      favorite: false,
+      color: '',
+      tags: [],
+      hasSecret: false,
+      watched: false,
+    ),
+  ];
+
+  @override
+  PairingInfo readPairing(String code) {
+    if (!code.trim().startsWith(goodCode)) {
+      throw AnyhowException('not a pairing code of Farfile');
+    }
+    return PairingInfo(
+      from: 'THEO-PC',
+      store: 's3://cdn.example.com/farfile (s3.eu-west-2.wasabisys.com)',
+      keyId: '0123456789abcdef',
+      pushServer: push?.server,
+    );
+  }
+
+  @override
+  Future<SyncReport> syncNow({
+    required String code,
+    required String dataDir,
+    required String deviceName,
+    required String platform,
+  }) async {
+    syncs++;
+    if (syncFails) throw AnyhowException('no connection');
+    return SyncReport(
+      changed: 3,
+      uploaded: true,
+      at: DateTime.now().millisecondsSinceEpoch,
+      connections: connectionList.length,
+      devices: await knownDevices(code, dataDir),
+    );
+  }
+
+  @override
+  Future<List<DeviceInfo>> knownDevices(String code, String dataDir) async =>
+      syncs == 0
+      ? const []
+      : [
+          DeviceInfo(
+            id: 'a',
+            name: 'Test phone',
+            platform: 'android',
+            seen: DateTime.now().millisecondsSinceEpoch,
+            thisDevice: true,
+          ),
+          const DeviceInfo(id: 'b', name: 'THEO-PC', platform: 'windows', seen: 0, thisDevice: false),
+        ];
+
+  @override
+  Future<List<Connection>> connections(String code, String dataDir) async =>
+      syncs == 0 ? const [] : connectionList;
+
+  @override
+  Future<List<Connection>> watchedServers(String code, String dataDir) async =>
+      syncs == 0 ? const [] : connectionList.where((c) => c.watched).toList();
+
+  @override
+  Future<void> forget(String dataDir) async => forgotten = true;
+
+  @override
+  PushTarget? pushTarget(String code) => push;
+
+  @override
+  AlertView? readStreamLine(String code, String line) {
+    final json = jsonDecode(line) as Map<String, dynamic>;
+    final message = json['message'];
+    if (json['event'] != 'message' || message is! String || !message.startsWith('alert:')) {
+      return null;
+    }
+    final alert = jsonDecode(message.substring(6)) as Map<String, dynamic>;
+    return AlertView(
+      id: alert['id'] as String,
+      ntfyId: json['id'] as String,
+      at: alert['at'] as int,
+      serverId: alert['server_id'] as String,
+      server: alert['server'] as String,
+      metric: alert['metric'] as String,
+      level: alert['level'] as String,
+      title: alert['title'] as String,
+      body: alert['body'] as String,
+      from: alert['from'] as String,
+    );
+  }
+
+  @override
+  Future<void> sendTestAlert({
+    required String code,
+    required String deviceName,
+    required String title,
+    required String body,
+  }) async => sentTests.add(title);
+}
+
+/// Answers each `open` with the next of `script`: a list of lines (the
+/// stream then ends), an error to throw, or a [StreamController] to feed
+/// by hand.
+class FakeLineSource implements LineSource {
+  FakeLineSource([List<Object>? script]) : script = script ?? [];
+
+  final List<Object> script;
+  final opened = <Uri>[];
+
+  /// What every poll gets, whatever the script.
+  List<String> pollLines = const [];
+
+  @override
+  Future<Stream<String>> open(Uri url) async {
+    opened.add(url);
+    if (url.queryParameters['poll'] == '1') return Stream.fromIterable(pollLines);
+    if (script.isEmpty) return const Stream.empty();
+    final next = script.removeAt(0);
+    if (next is List<String>) return Stream.fromIterable(next);
+    if (next is StreamController<String>) return next.stream;
+    throw next;
+  }
+}
+
+class Harness {
+  Harness._(this.dir, this.bridge, this.secrets, this.notifier, this.lines, this.background, this.engine);
+
+  static Future<Harness> create({String? code, PushTarget? push = target}) async {
+    final dir = await Directory.systemTemp.createTemp('farfile-test');
+    final bridge = FakeBridge(push: push);
+    final secrets = MemorySecretStore(code);
+    final notifier = FakeNotifier();
+    final lines = FakeLineSource();
+    final background = FakeBackground();
+    final engine = Engine(
+      bridge: bridge,
+      secrets: secrets,
+      dataDir: dir,
+      notifier: notifier,
+      device: const DeviceName('Test phone', 'android'),
+      lines: lines,
+    );
+    return Harness._(dir, bridge, secrets, notifier, lines, background, engine);
+  }
+
+  final Directory dir;
+  final FakeBridge bridge;
+  final MemorySecretStore secrets;
+  final FakeNotifier notifier;
+  final FakeLineSource lines;
+  final FakeBackground background;
+  final Engine engine;
+
+  late final controller = AppController(engine: engine, background: background);
+
+  Future<void> dispose() async {
+    try {
+      await dir.delete(recursive: true);
+    } on FileSystemException {
+      // Windows may still hold a file for a moment.
+    }
+  }
+}

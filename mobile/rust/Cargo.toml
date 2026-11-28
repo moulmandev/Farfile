@@ -1,0 +1,29 @@
+[package]
+name = "farfile_mobile"
+version = "0.1.0"
+edition = "2021"
+description = "The Rust side of Farfile's mobile app: pairing, synchronisation and alerts, through farfile-core"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+anyhow = "1.0.104"
+farfile-core = { path = "../../core" }
+flutter_rust_bridge = "=2.13.0"
+# ring on phones: it cross-compiles with nothing but the NDK's compiler.
+rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+[profile.release]
+lto = "thin"
+strip = true

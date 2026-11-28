@@ -1,0 +1,380 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Spanish Castilian (`es`).
+class AppLocalizationsEs extends AppLocalizations {
+  AppLocalizationsEs([String locale = 'es']) : super(locale);
+
+  @override
+  String get appTitle => 'Farfile';
+
+  @override
+  String get pairTitle => 'Vincular con un ordenador';
+
+  @override
+  String get pairIntro =>
+      'En el ordenador, abra Farfile y luego «Sincronización y teléfono…» en el menú ⓘ al pie de la lista: aparece un código QR. Escanéelo para tener aquí sus conexiones y recibir las alertas de sus servidores.';
+
+  @override
+  String get pairScan => 'Escanear el código QR';
+
+  @override
+  String get pairPaste => 'Pegar un código';
+
+  @override
+  String get pairCodeLabel => 'Código de vinculación';
+
+  @override
+  String get pairRead => 'Leer el código';
+
+  @override
+  String pairInvalid(String error) {
+    return 'Este código no es válido: $error';
+  }
+
+  @override
+  String get pairConfirmTitle => '¿Vincular este teléfono?';
+
+  @override
+  String get pairFrom => 'Ordenador';
+
+  @override
+  String get pairStore => 'Ajustes guardados en';
+
+  @override
+  String get pairAlerts => 'Alertas';
+
+  @override
+  String pairAlertsOn(String server) {
+    return 'Sí, a través de $server';
+  }
+
+  @override
+  String get pairAlertsOff => 'Desactivadas en el ordenador';
+
+  @override
+  String get pairKey => 'Clave';
+
+  @override
+  String get pairConfirm => 'Vincular';
+
+  @override
+  String get cancel => 'Cancelar';
+
+  @override
+  String get pairSecretWarning =>
+      'Este código abre sus ajustes y contraseñas: no se lo muestre a nadie.';
+
+  @override
+  String get pairWorking => 'Vinculación y primera sincronización…';
+
+  @override
+  String pairSyncFailed(String error) {
+    return 'Teléfono vinculado, pero la primera sincronización ha fallado: $error';
+  }
+
+  @override
+  String get scanTitle => 'Escanear el código QR';
+
+  @override
+  String get scanHint =>
+      'Apunte al código QR que muestra Farfile en el ordenador.';
+
+  @override
+  String get scanNotACode =>
+      'Este código QR no es un código de vinculación de Farfile.';
+
+  @override
+  String scanNoCamera(String error) {
+    return 'Cámara no disponible: $error';
+  }
+
+  @override
+  String get tabAlerts => 'Alertas';
+
+  @override
+  String get tabServers => 'Servidores';
+
+  @override
+  String get tabConnections => 'Conexiones';
+
+  @override
+  String get settings => 'Ajustes';
+
+  @override
+  String get alertsEmpty => 'No se ha recibido ninguna alerta';
+
+  @override
+  String get alertsEmptyHint =>
+      'Las alertas de sus servidores vigilados llegarán aquí. Deslice hacia abajo para comprobar.';
+
+  @override
+  String get alertsOff =>
+      'Las alertas están desactivadas en esta vinculación: actívelas en el ordenador y vuelva a vincular este teléfono.';
+
+  @override
+  String get levelCritical => 'Crítica';
+
+  @override
+  String get levelWarning => 'Atención';
+
+  @override
+  String get levelOk => 'Resuelta';
+
+  @override
+  String get levelInfo => 'Info';
+
+  @override
+  String alertFrom(String from) {
+    return 'Vista por $from';
+  }
+
+  @override
+  String get alertFromServer => 'Vista por el propio servidor';
+
+  @override
+  String refreshFailed(String error) {
+    return 'No se pudo comprobar: $error';
+  }
+
+  @override
+  String get serversEmpty => 'Ningún servidor vigilado';
+
+  @override
+  String get serversEmptyHint =>
+      'Añada servidores al panel de Farfile en el ordenador: aparecerán aquí tras la sincronización.';
+
+  @override
+  String get stateOk => 'OK';
+
+  @override
+  String get stateUnknown => 'Ninguna alerta recibida';
+
+  @override
+  String serverAlertsTitle(String server) {
+    return 'Alertas de $server';
+  }
+
+  @override
+  String get serverNoAlerts =>
+      'No se ha recibido ninguna alerta de este servidor.';
+
+  @override
+  String get connectionsEmpty => 'Ninguna conexión sincronizada';
+
+  @override
+  String get connectionsEmptyHint =>
+      'Las conexiones guardadas en el ordenador aparecerán aquí tras la sincronización.';
+
+  @override
+  String get connectionsSearch => 'Buscar';
+
+  @override
+  String get connectionsNoMatch => 'Ninguna conexión coincide.';
+
+  @override
+  String get noFolder => 'Sin carpeta';
+
+  @override
+  String get favorite => 'Favorita';
+
+  @override
+  String get detailProtocol => 'Protocolo';
+
+  @override
+  String get detailEndpoint => 'Punto de acceso';
+
+  @override
+  String get detailHost => 'Host';
+
+  @override
+  String get detailPort => 'Puerto';
+
+  @override
+  String get detailAccessKey => 'Clave de acceso';
+
+  @override
+  String get detailUser => 'Usuario';
+
+  @override
+  String get detailRegion => 'Región';
+
+  @override
+  String get detailPath => 'Carpeta inicial';
+
+  @override
+  String get detailFolder => 'Carpeta';
+
+  @override
+  String get detailTags => 'Etiquetas';
+
+  @override
+  String get detailSecret => 'Contraseña o clave secreta';
+
+  @override
+  String get secretSynced => 'Sincronizada, guardada cifrada en este teléfono';
+
+  @override
+  String get secretNotSynced => 'No sincronizada';
+
+  @override
+  String get detailWatched => 'Vigilada en el panel';
+
+  @override
+  String get yes => 'Sí';
+
+  @override
+  String get no => 'No';
+
+  @override
+  String get copy => 'Copiar';
+
+  @override
+  String get copied => 'Copiado';
+
+  @override
+  String get defaultPort => 'predeterminado';
+
+  @override
+  String get settingsPairing => 'Vinculación';
+
+  @override
+  String get settingsSync => 'Sincronización';
+
+  @override
+  String get syncNever => 'Nunca sincronizado';
+
+  @override
+  String syncLast(String when) {
+    return 'Última sincronización $when';
+  }
+
+  @override
+  String syncChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cambios recibidos',
+      one: '1 cambio recibido',
+      zero: 'Nada nuevo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncFailed(String error) {
+    return 'Error: $error';
+  }
+
+  @override
+  String get syncNow => 'Sincronizar ahora';
+
+  @override
+  String get syncing => 'Sincronizando…';
+
+  @override
+  String get settingsDevices => 'Dispositivos vinculados';
+
+  @override
+  String get thisDevice => 'Este teléfono';
+
+  @override
+  String deviceSeen(String when) {
+    return 'Visto $when';
+  }
+
+  @override
+  String get settingsAlerts => 'Alertas';
+
+  @override
+  String get backgroundAlerts => 'Recibir alertas en segundo plano';
+
+  @override
+  String get backgroundAlertsAndroid =>
+      'Mantiene una conexión con el servidor de alertas, indicada por una notificación permanente.';
+
+  @override
+  String get backgroundAlertsIos =>
+      'iOS comprueba de vez en cuando, cuando lo decide; las alertas llegan al instante con la app abierta.';
+
+  @override
+  String get alertsServer => 'Servidor de alertas';
+
+  @override
+  String get sendTest => 'Enviar una alerta de prueba';
+
+  @override
+  String get testTitle => 'Alerta de prueba';
+
+  @override
+  String testBody(String device) {
+    return 'Si lee esto, las alertas llegan a $device.';
+  }
+
+  @override
+  String get testSent => 'Alerta de prueba enviada';
+
+  @override
+  String testFailed(String error) {
+    return 'No se pudo enviar: $error';
+  }
+
+  @override
+  String get notificationsDenied =>
+      'Las notificaciones de Farfile están desactivadas: permítalas en los ajustes del sistema para recibir las alertas.';
+
+  @override
+  String get unpair => 'Desvincular este teléfono';
+
+  @override
+  String get unpairConfirmTitle => '¿Desvincular este teléfono?';
+
+  @override
+  String get unpairConfirmBody =>
+      'Se borrarán las conexiones, contraseñas y alertas guardadas en este teléfono. Nada cambia en el ordenador ni en el almacenamiento sincronizado.';
+
+  @override
+  String get unpairConfirm => 'Desvincular';
+
+  @override
+  String get serviceTitle => 'Farfile vigila sus servidores';
+
+  @override
+  String get serviceText => 'Conectado al servidor de alertas';
+
+  @override
+  String get channelCritical => 'Alertas críticas';
+
+  @override
+  String get channelWarning => 'Alertas';
+
+  @override
+  String get channelInfo => 'Recuperaciones e información';
+
+  @override
+  String get timeJustNow => 'ahora mismo';
+
+  @override
+  String timeMinutes(int count) {
+    return 'hace $count min';
+  }
+
+  @override
+  String timeHours(int count) {
+    return 'hace $count h';
+  }
+
+  @override
+  String timeDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hace $count días',
+      one: 'ayer',
+    );
+    return '$_temp0';
+  }
+}

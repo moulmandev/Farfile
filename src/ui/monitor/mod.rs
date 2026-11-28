@@ -53,6 +53,8 @@ pub enum MonitorAction {
     /// The dialog of the collector of this server: the history it keeps
     /// while Farfile is closed.
     Collector(String),
+    /// Install or remove the collector of this server at once.
+    CollectorJob(String, crate::monitor::collector::Job),
     ClearJournal,
     /// The view or the widgets changed: keep them.
     Prefs(Box<DashboardPrefs>),

@@ -24,6 +24,7 @@ mod session;
 mod ssh_auth;
 mod ssh_power;
 mod storage;
+mod sync;
 mod tabs;
 mod terminal;
 mod terminal_ext;
