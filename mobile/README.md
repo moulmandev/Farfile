@@ -184,3 +184,26 @@ The same container runs the live tests of the dashboard and of SFTP stores:
 S3V_TEST_MOBILE_SSH="dev:devpass123@127.0.0.1:19520" S3V_TEST_MOBILE_KEY=id_test \
   CARGO_TARGET_DIR=target-host cargo test -- --ignored a_live_server an_sftp_store
 ```
+
+For the file browser and the terminal, an S3, an SSH and an FTP server
+(passive ports published as they are; the phone connects back to the
+address it dialled):
+
+```sh
+docker run -d --name ff-files-s3 -p 127.0.0.1:19700:9000 -e RUSTFS_ACCESS_KEY=devaccess \
+  -e RUSTFS_SECRET_KEY=devsecret123 -e RUSTFS_VOLUMES=/data rustfs/rustfs /data
+docker run -d --name ff-files-ssh -p 127.0.0.1:19701:2222 -e PUID=1000 -e PGID=1000 \
+  -e PASSWORD_ACCESS=true -e USER_NAME=dev -e USER_PASSWORD=devpass123 linuxserver/openssh-server
+docker run -d --name ff-files-ftp -p 127.0.0.1:19702:21 -p 127.0.0.1:19710-19719:19710-19719 \
+  -e "USERS=dev|devpass123" -e ADDRESS=127.0.0.1 -e MIN_PORT=19710 -e MAX_PORT=19719 \
+  delfer/alpine-ftp-server
+# The three connections in an SFTP store on the SSH server; the pairing code in code.txt.
+S3V_DEV_FILES="127.0.0.1,10.0.2.2,19700,devaccess,devsecret123,19701,19702,dev,devpass123,code.txt" \
+  CARGO_TARGET_DIR=target-host cargo test dev_seed_files -- --ignored
+```
+
+The core's live tests of the same servers:
+`S3V_TEST_S3_FILES=http://127.0.0.1:19700,devaccess,devsecret123`,
+`S3V_TEST_SFTP=dev:devpass123@127.0.0.1:19701` and
+`S3V_TEST_FTP=dev:devpass123@127.0.0.1:19702` with
+`cargo test --features files-ring -- --ignored` in `core/`.

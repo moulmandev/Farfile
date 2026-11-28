@@ -465,5 +465,85 @@
       }
     }
   },
-  "detailCharts": "Courbes"
+  "detailCharts": "Courbes",
+  "filesEmpty": "Ce dossier est vide",
+  "filesSearch": "Chercher dans ce dossier",
+  "filesNoMatch": "Rien ne correspond",
+  "filesOpen": "Ouvrir",
+  "filesShare": "Partager",
+  "filesDownload": "Télécharger",
+  "filesRename": "Renommer",
+  "filesDelete": "Supprimer",
+  "filesCopyLink": "Copier un lien de partage",
+  "filesLinkCopied": "Lien copié, valable 7 jours",
+  "filesUpload": "Envoyer des fichiers",
+  "filesNewFolder": "Nouveau dossier",
+  "filesName": "Nom",
+  "filesCreate": "Créer",
+  "filesDeleteTitle": "Supprimer « {name} » ?",
+  "@filesDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesDeleteFolderBody": "Le dossier et tout ce qu'il contient seront supprimés du serveur.",
+  "filesDeleteFileBody": "Le fichier sera supprimé du serveur.",
+  "filesTransfers": "Transferts",
+  "filesTransfersEmpty": "Aucun transfert",
+  "filesClearEnded": "Effacer les terminés",
+  "transferDone": "Terminé",
+  "transferCancelled": "Annulé",
+  "transferFailed": "Échec : {error}",
+  "@transferFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "filesDownloaded": "« {name} » téléchargé",
+  "@filesDownloaded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesUploaded": "« {name} » envoyé",
+  "@filesUploaded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesNotFound": "Ce fichier ou dossier n'existe plus",
+  "filesDenied": "Le serveur refuse l'accès à ce compte",
+  "filesNotSupported": "Cette connexion n'est pas un serveur de fichiers",
+  "filesOpenFailed": "Aucune app ne sait ouvrir ce fichier",
+  "filesRoot": "Racine",
+  "filesBuckets": "Buckets",
+  "filesDetails": "Détails",
+  "filesTerminal": "Terminal",
+  "filesPreviewBinary": "Ce fichier ne s'affiche pas ici : ouvrez-le avec une autre app.",
+  "terminalConnecting": "Connexion…",
+  "terminalEnded": "Session terminée",
+  "terminalExited": "Session terminée (code {status})",
+  "@terminalExited": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "terminalReconnect": "Reconnecter",
+  "terminalNew": "Nouveau terminal",
+  "terminalCopy": "Copier la sélection",
+  "terminalPaste": "Coller",
+  "terminalClose": "Fermer le terminal",
+  "terminalBigger": "Agrandir le texte",
+  "terminalSmaller": "Réduire le texte",
+  "terminalSessions": "Terminaux ouverts"
 }

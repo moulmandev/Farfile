@@ -635,4 +635,152 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get detailCharts => 'Verläufe';
+
+  @override
+  String get filesEmpty => 'Dieser Ordner ist leer';
+
+  @override
+  String get filesSearch => 'In diesem Ordner suchen';
+
+  @override
+  String get filesNoMatch => 'Keine Treffer';
+
+  @override
+  String get filesOpen => 'Öffnen';
+
+  @override
+  String get filesShare => 'Teilen';
+
+  @override
+  String get filesDownload => 'Herunterladen';
+
+  @override
+  String get filesRename => 'Umbenennen';
+
+  @override
+  String get filesDelete => 'Löschen';
+
+  @override
+  String get filesCopyLink => 'Freigabelink kopieren';
+
+  @override
+  String get filesLinkCopied => 'Link kopiert, 7 Tage gültig';
+
+  @override
+  String get filesUpload => 'Dateien hochladen';
+
+  @override
+  String get filesNewFolder => 'Neuer Ordner';
+
+  @override
+  String get filesName => 'Name';
+
+  @override
+  String get filesCreate => 'Erstellen';
+
+  @override
+  String filesDeleteTitle(String name) {
+    return '„$name“ löschen?';
+  }
+
+  @override
+  String get filesDeleteFolderBody =>
+      'Der Ordner und sein gesamter Inhalt werden vom Server gelöscht.';
+
+  @override
+  String get filesDeleteFileBody => 'Die Datei wird vom Server gelöscht.';
+
+  @override
+  String get filesTransfers => 'Übertragungen';
+
+  @override
+  String get filesTransfersEmpty => 'Keine Übertragungen';
+
+  @override
+  String get filesClearEnded => 'Abgeschlossene entfernen';
+
+  @override
+  String get transferDone => 'Fertig';
+
+  @override
+  String get transferCancelled => 'Abgebrochen';
+
+  @override
+  String transferFailed(String error) {
+    return 'Fehlgeschlagen: $error';
+  }
+
+  @override
+  String filesDownloaded(String name) {
+    return '„$name“ heruntergeladen';
+  }
+
+  @override
+  String filesUploaded(String name) {
+    return '„$name“ hochgeladen';
+  }
+
+  @override
+  String get filesNotFound =>
+      'Diese Datei oder dieser Ordner existiert nicht mehr';
+
+  @override
+  String get filesDenied => 'Der Server verweigert diesem Konto den Zugriff';
+
+  @override
+  String get filesNotSupported => 'Diese Verbindung ist kein Dateiserver';
+
+  @override
+  String get filesOpenFailed => 'Keine App kann diese Datei öffnen';
+
+  @override
+  String get filesRoot => 'Stammordner';
+
+  @override
+  String get filesBuckets => 'Buckets';
+
+  @override
+  String get filesDetails => 'Details';
+
+  @override
+  String get filesTerminal => 'Terminal';
+
+  @override
+  String get filesPreviewBinary =>
+      'Diese Datei kann hier nicht angezeigt werden: Öffnen Sie sie mit einer anderen App.';
+
+  @override
+  String get terminalConnecting => 'Verbinden…';
+
+  @override
+  String get terminalEnded => 'Sitzung beendet';
+
+  @override
+  String terminalExited(String status) {
+    return 'Sitzung beendet (Code $status)';
+  }
+
+  @override
+  String get terminalReconnect => 'Neu verbinden';
+
+  @override
+  String get terminalNew => 'Neues Terminal';
+
+  @override
+  String get terminalCopy => 'Auswahl kopieren';
+
+  @override
+  String get terminalPaste => 'Einfügen';
+
+  @override
+  String get terminalClose => 'Terminal schließen';
+
+  @override
+  String get terminalBigger => 'Größere Schrift';
+
+  @override
+  String get terminalSmaller => 'Kleinere Schrift';
+
+  @override
+  String get terminalSessions => 'Offene Terminals';
 }

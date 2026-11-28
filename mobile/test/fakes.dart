@@ -225,7 +225,131 @@ class FakeBridge implements Bridge {
 
   @override
   Future<void> forgetHistory() async => historyForgotten = true;
+
+  // Files: a tree in memory, every call noted.
+
+  /// The entries of each folder, by path.
+  final remoteFiles = <String, List<FileEntry>>{};
+  String filesStartPath = '/home/dev';
+  final fileCalls = <String>[];
+
+  /// Thrown by the next listing, then forgotten.
+  FilesFailure? nextListFailure;
+
+  /// What a download writes.
+  String downloadContent = 'hello from the server';
+
+  @override
+  Future<String> filesStart(String code, String dataDir, String id) async => filesStartPath;
+
+  @override
+  Future<List<FileEntry>> filesList(String code, String dataDir, String id, String path) async {
+    fileCalls.add('list $path');
+    final failure = nextListFailure;
+    if (failure != null) {
+      nextListFailure = null;
+      throw failure;
+    }
+    return remoteFiles[path] ?? [];
+  }
+
+  @override
+  Future<void> filesRename(String code, String dataDir, String id, String from, String to) async {
+    fileCalls.add('rename $from $to');
+  }
+
+  @override
+  Future<void> filesDelete(String code, String dataDir, String id, String path, String kind) async {
+    fileCalls.add('delete $path $kind');
+    for (final entries in remoteFiles.values) {
+      entries.removeWhere((entry) => entry.path == path);
+    }
+  }
+
+  @override
+  Future<void> filesCreateFolder(String code, String dataDir, String id, String path) async {
+    fileCalls.add('mkdir $path');
+  }
+
+  @override
+  Future<String?> filesShareLink(String code, String dataDir, String id, String path, int seconds) async {
+    fileCalls.add('link $path $seconds');
+    return 'https://s3.example/share?sig=1';
+  }
+
+  @override
+  Stream<TransferProgress> filesDownload(
+    String code,
+    String dataDir,
+    String id,
+    String path,
+    String local,
+    String transferId,
+  ) async* {
+    fileCalls.add('download $path');
+    final bytes = utf8.encode(downloadContent);
+    yield TransferProgress(done: BigInt.zero, total: BigInt.from(bytes.length));
+    final file = File(local);
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(bytes);
+    yield TransferProgress(done: BigInt.from(bytes.length), total: BigInt.from(bytes.length));
+  }
+
+  @override
+  Stream<TransferProgress> filesUpload(
+    String code,
+    String dataDir,
+    String id,
+    String local,
+    String path,
+    String transferId,
+  ) async* {
+    fileCalls.add('upload $local $path');
+    yield TransferProgress(done: BigInt.from(3), total: BigInt.from(3));
+  }
+
+  @override
+  void filesCancel(String transferId) => fileCalls.add('cancel $transferId');
+
+  @override
+  Future<void> filesClose(String? id) async => fileCalls.add('close $id');
+
+  // Terminals: their output pushed by the tests, what is typed noted.
+
+  final terminalStreams = <String, StreamController<TerminalEvent>>{};
+  final typed = <String, List<int>>{};
+  final terminalCalls = <String>[];
+
+  @override
+  Stream<TerminalEvent> terminalOpen(String code, String dataDir, String id, String terminalId, int cols, int rows) {
+    terminalCalls.add('open $id $cols×$rows');
+    final controller = StreamController<TerminalEvent>();
+    terminalStreams[terminalId] = controller;
+    return controller.stream;
+  }
+
+  @override
+  void terminalWrite(String terminalId, List<int> data) => typed.putIfAbsent(terminalId, () => []).addAll(data);
+
+  @override
+  void terminalResize(String terminalId, int cols, int rows) => terminalCalls.add('resize $cols×$rows');
+
+  @override
+  void terminalClose(String terminalId) => terminalCalls.add('close $terminalId');
 }
+
+FileEntry fileEntry(String folder, String name, {String kind = 'file', int? size, int? modified}) => FileEntry(
+  name: name,
+  path: folder.endsWith('/') ? '$folder$name' : '$folder/$name',
+  kind: kind,
+  size: size == null ? null : BigInt.from(size),
+  modified: modified,
+  permissions: kind == 'folder' ? 'rwxr-xr-x' : 'rw-r--r--',
+);
+
+/// What a shell prints, as the Rust side sends it.
+TerminalEvent output(String text) =>
+    TerminalEvent(output: Uint8List.fromList(utf8.encode(text)), ended: null, status: null, message: '');
 
 /// Half an hour of figures, one a minute, ending now: the processor
 /// climbing, the memory flat, the network busy.

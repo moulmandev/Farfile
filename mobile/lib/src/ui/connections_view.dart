@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../app_controller.dart';
 import '../bridge.dart';
 import 'format.dart';
+import 'files_view.dart' show openConnection;
 
 class ConnectionsTab extends StatefulWidget {
   const ConnectionsTab({super.key});
@@ -165,9 +166,7 @@ class _ConnectionTile extends StatelessWidget {
       trailing: connection.favorite
           ? Icon(Icons.star, color: theme.colorScheme.tertiary, semanticLabel: text.favorite)
           : null,
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ConnectionDetails(connection: connection)),
-      ),
+      onTap: () => openConnection(context, connection),
     );
   }
 }

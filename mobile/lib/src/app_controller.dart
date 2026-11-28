@@ -14,6 +14,7 @@ import 'engine.dart';
 import 'notifier.dart';
 import 'ntfy.dart';
 import 'prefs.dart';
+import 'remote_files.dart';
 
 class AppController extends ChangeNotifier with WidgetsBindingObserver {
   AppController({required this.engine, required this.background});
@@ -23,6 +24,12 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The live figures of the watched servers.
   late final dashboard = DashboardController(engine: engine);
+
+  /// The downloads and uploads of the file browser.
+  late final transfers = TransfersController(engine: engine);
+
+  /// The SSH terminals open.
+  late final terminals = TerminalsController(engine: engine);
 
   bool loaded = false;
   String? code;
@@ -280,6 +287,12 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _unpairQuietly() async {
     await _stopListening();
     await dashboard.forget();
+    await terminals.closeAll();
+    try {
+      await engine.bridge.filesClose(null);
+    } catch (_) {
+      // Nothing open.
+    }
     await background.disable();
     await engine.unpair();
     code = null;
