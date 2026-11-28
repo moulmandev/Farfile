@@ -5,7 +5,9 @@
 
 pub mod alerts;
 pub mod dashboard;
+pub mod files;
 pub mod sync;
+pub mod terminal;
 
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {
