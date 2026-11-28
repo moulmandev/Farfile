@@ -3,6 +3,17 @@
 Each release's section here becomes its notes on GitHub, and what the update
 dialog shows. Add a `## x.y.z` section before tagging `vx.y.z`.
 
+## 0.5.1
+
+- Phone: the servers this computer logs in to with a key of `~/.ssh`
+  (`id_ed25519`, `id_ecdsa` or `id_rsa`, tried automatically when a
+  connection names no key file and has no password) now show on the
+  phone's dashboard too, instead of "no password nor key synchronised".
+  The synchronisation sends the key the server accepted, end-to-end
+  encrypted like the passwords; a key protected by a passphrase is never
+  sent. Computers with different keys in `~/.ssh` keep the first one sent
+  rather than overwriting each other's
+
 ## 0.5.0
 
 - **The mobile app, for Android and iOS** (`farfile-android.apk`,

@@ -554,12 +554,20 @@ pub fn local_items(snapshot: &Snapshot) -> Items {
         if let Ok(value) = serde_json::to_value(profile) {
             items.insert(format!("{}{}", names::PROFILE, profile.id), value);
         }
-        if let Some(secret) = read_secret(&profile.id) {
+        let secret = read_secret(&profile.id);
+        let owner = keys::Owner::Profile(&profile.id);
+        let key = keys::read(&profile.key_path, owner).or_else(|| {
+            // Logs in with a key of `~/.ssh` here (or the agent): the
+            // phone needs that key. Not with a password, which a key file
+            // would turn into its passphrase.
+            needs_default_key(profile, secret.is_some())
+                .then(|| keys::read_copy(owner).or_else(|| keys::default_key(&profile.user, &profile.endpoint, profile.port())))
+                .flatten()
+        });
+        if let Some(secret) = secret {
             items.insert(format!("{}{}", names::SECRET, profile.id), Value::String(secret));
         }
-        if let Some(value) = keys::read(&profile.key_path, keys::Owner::Profile(&profile.id))
-            .and_then(|key| serde_json::to_value(key).ok())
-        {
+        if let Some(value) = key.and_then(|key| serde_json::to_value(key).ok()) {
             items.insert(format!("{}{}", names::KEY_FILE, profile.id), value);
         }
     }
@@ -587,6 +595,18 @@ pub fn local_items(snapshot: &Snapshot) -> Items {
         items.insert(names::MONITOR.to_owned(), value);
     }
     items
+}
+
+/// An SSH connection that logs in automatically, naming no key file, no
+/// identity and no password: on this computer, with the agent or a key of
+/// `~/.ssh`, which the phone has none of.
+fn needs_default_key(profile: &Profile, has_secret: bool) -> bool {
+    profile.protocol == Protocol::Sftp
+        && profile.auth == crate::ssh_auth::AuthMethod::Auto
+        && profile.key_path.trim().is_empty()
+        && profile.identity.trim().is_empty()
+        && profile.jump.trim().is_empty()
+        && !has_secret
 }
 
 /// The keys of the servers of the SFTP connections, for the phones: the
@@ -905,6 +925,23 @@ mod tests {
             folders: Vec::new(),
             monitor: SharedMonitor::default(),
         }
+    }
+
+    /// Only an automatic SSH login with nothing named and no password gets
+    /// a key of `~/.ssh` for the phone.
+    #[test]
+    fn only_logins_without_credentials_need_a_usual_key() {
+        let auto = profile("p1", "Moon");
+        assert!(needs_default_key(&auto, false));
+        assert!(!needs_default_key(&auto, true), "a password: the phone uses it");
+        let named = Profile { key_path: "C:/keys/moon".to_owned(), ..auto.clone() };
+        assert!(!needs_default_key(&named, false));
+        let identity = Profile { identity: "id-1".to_owned(), ..auto.clone() };
+        assert!(!needs_default_key(&identity, false));
+        let agent = Profile { auth: crate::ssh_auth::AuthMethod::Agent, ..auto.clone() };
+        assert!(!needs_default_key(&agent, false));
+        let s3 = Profile { protocol: Protocol::S3, ..auto };
+        assert!(!needs_default_key(&s3, false));
     }
 
     #[test]

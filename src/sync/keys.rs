@@ -121,12 +121,64 @@ pub fn receive(key_path: &str, owner: Owner, key: &KeyFile) -> Result<KeyFile> {
         std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     }
     write_private(&path, key.content.as_bytes())?;
+    // Its name too, so that the copy is sent back exactly as it came.
+    let _ = std::fs::write(name_path(&path), key.name.as_bytes());
     Ok(key.clone())
+}
+
+fn name_path(copy: &Path) -> PathBuf {
+    copy.with_extension("name")
+}
+
+/// The synchronised copy as it came, for a connection that names no key
+/// file: what this computer sends back, so that two computers with other
+/// keys in `~/.ssh` do not overwrite each other's.
+pub fn read_copy(owner: Owner) -> Option<KeyFile> {
+    let path = copy_path(owner)?;
+    let content = std::fs::read_to_string(&path).ok()?;
+    let name = std::fs::read_to_string(name_path(&path)).unwrap_or_default();
+    Some(KeyFile { name, content })
+}
+
+/// For a connection that names no key file and has no password: the key of
+/// `~/.ssh` this computer logs in with (as OpenSSH does), which the phone
+/// needs to log in too. The one the server accepted in this run, else the
+/// first of the usual ones that opens without a passphrase. Never read in
+/// tests and script runs: the user's own keys stay out of test stores.
+pub fn default_key(user: &str, host: &str, port: u16) -> Option<KeyFile> {
+    if dev::active() || cfg!(test) {
+        return None;
+    }
+    let home = directories::UserDirs::new()?.home_dir().join(".ssh");
+    let used = crate::ssh_auth::default_key_used(user, host, port);
+    default_key_in(&home, used.as_deref())
+}
+
+fn default_key_in(ssh_folder: &Path, used: Option<&Path>) -> Option<KeyFile> {
+    let candidates = used
+        .map(Path::to_path_buf)
+        .into_iter()
+        .chain(crate::ssh_auth::DEFAULT_KEYS.iter().map(|name| ssh_folder.join(name)));
+    for path in candidates {
+        let Ok(metadata) = std::fs::metadata(&path) else { continue };
+        if !metadata.is_file() || metadata.len() > MAX_KEY_FILE {
+            continue;
+        }
+        let Ok(content) = std::fs::read_to_string(&path) else { continue };
+        // One that needs a passphrase is not used without asking.
+        if russh::keys::decode_secret_key(&content, None).is_err() {
+            continue;
+        }
+        let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+        return Some(KeyFile { name, content });
+    }
+    None
 }
 
 /// Forgets the synchronised copy.
 pub fn forget(owner: Owner) {
     if let Some(path) = copy_path(owner) {
+        let _ = std::fs::remove_file(name_path(&path));
         let _ = std::fs::remove_file(path);
     }
 }
@@ -224,6 +276,46 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The key the phone gets for a connection that names none: the one
+    /// the server accepted, else the first usual one that opens without a
+    /// passphrase.
+    #[test]
+    fn the_usual_key_is_the_one_that_logs_in() {
+        use crate::ssh_auth::keys::{KeyType, generate};
+        let dir = std::env::temp_dir().join(format!("s3v-default-keys-{}-{}", std::process::id(), crate::profiles::Profile::new().id));
+        assert_eq!(default_key_in(&dir, None), None, "no ~/.ssh, no key");
+
+        generate(KeyType::Ed25519, "a phrase", "locked", &dir.join("id_ed25519")).unwrap();
+        assert_eq!(default_key_in(&dir, None), None, "a key with a passphrase is not used without asking");
+
+        generate(KeyType::Ed25519, "", "open", &dir.join("id_ecdsa")).unwrap();
+        let found = default_key_in(&dir, None).unwrap();
+        assert_eq!(found.name, "id_ecdsa");
+        assert!(found.content.contains("PRIVATE KEY"));
+
+        generate(KeyType::Ed25519, "", "accepted", &dir.join("id_rsa")).unwrap();
+        assert_eq!(default_key_in(&dir, Some(&dir.join("id_rsa"))).unwrap().name, "id_rsa", "the accepted one first");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A copy that came from another computer goes back with its name, so
+    /// that the two computers agree instead of overwriting each other.
+    #[test]
+    fn a_received_copy_goes_back_as_it_came() {
+        let owner = Owner::Profile("copy-test");
+        let key = KeyFile {
+            name: "id_ed25519".to_owned(),
+            content: "-----BEGIN OPENSSH PRIVATE KEY-----
+x
+-----END OPENSSH PRIVATE KEY-----
+".to_owned(),
+        };
+        assert_eq!(receive("", owner, &key).unwrap(), key);
+        assert_eq!(read_copy(owner), Some(key));
+        forget(owner);
+        assert_eq!(read_copy(owner), None);
+    }
 
     #[test]
     fn a_missing_key_file_falls_back_on_its_synchronised_copy() {

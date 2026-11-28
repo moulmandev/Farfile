@@ -25,7 +25,26 @@ use tokio::sync::oneshot;
 use crate::storage::ssh::{SshHandle, SshSettings};
 
 /// Private keys tried when the connection names none, as OpenSSH does.
-const DEFAULT_KEYS: [&str; 3] = ["id_ed25519", "id_ecdsa", "id_rsa"];
+pub const DEFAULT_KEYS: [&str; 3] = ["id_ed25519", "id_ecdsa", "id_rsa"];
+
+/// Which of the [`DEFAULT_KEYS`] each server accepted in this run, by
+/// `user@host:port`: the key the synchronisation gives the phone for a
+/// connection that names none (see `crate::sync::keys::default_key`).
+static DEFAULT_KEY_USED: std::sync::Mutex<std::collections::BTreeMap<String, std::path::PathBuf>> =
+    std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+fn login_name(user: &str, host: &str, port: u16) -> String {
+    format!("{}@{}:{port}", user.trim(), host.trim().to_lowercase())
+}
+
+/// The usual key `user` logged in to `host` with, in this run.
+pub fn default_key_used(user: &str, host: &str, port: u16) -> Option<std::path::PathBuf> {
+    DEFAULT_KEY_USED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get(&login_name(user, host, port))
+        .cloned()
+}
 /// Tries at typing a passphrase before giving up.
 const PASSPHRASE_TRIES: usize = 3;
 /// Keys of the agent offered automatically while a password is left to
@@ -346,7 +365,13 @@ async fn try_methods(handle: &mut SshHandle, settings: &SshSettings) -> Result<(
                 continue;
             }
             match key_file(handle, settings, &path, false, &mut offered).await? {
-                KeyAttempt::Accepted => return Ok(()),
+                KeyAttempt::Accepted => {
+                    DEFAULT_KEY_USED
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .insert(login_name(user, &settings.host, settings.port), path);
+                    return Ok(());
+                }
                 KeyAttempt::Refused => tried.push(tr!("la clé {name}", name)),
                 KeyAttempt::Skipped => {}
             }
