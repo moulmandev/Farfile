@@ -83,7 +83,7 @@ impl std::fmt::Display for SshError {
 
 impl std::error::Error for SshError {}
 
-struct Check {
+pub(crate) struct Check {
     expected: Option<String>,
     seen: Arc<Mutex<Option<String>>>,
 }
@@ -310,6 +310,18 @@ impl Drop for Session {
             "",
             "",
         ));
+    }
+}
+
+// For the other modules of the crate (`files`, `terminal`): the connection
+// and the runtime that drives it.
+impl Session {
+    pub(crate) fn block_on<F: std::future::Future>(&self, future: F) -> F::Output {
+        self.runtime.block_on(future)
+    }
+
+    pub(crate) fn handle(&self) -> &client::Handle<Check> {
+        &self.handle
     }
 }
 

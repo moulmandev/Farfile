@@ -19,6 +19,8 @@
 
 pub mod crypto;
 pub mod doc;
+#[cfg(feature = "files")]
+pub mod files;
 pub mod history;
 pub mod http;
 pub mod items;
@@ -29,6 +31,8 @@ pub mod s3;
 pub mod ssh;
 pub mod stats;
 pub mod store;
+#[cfg(feature = "ssh")]
+pub mod terminal;
 
 /// Milliseconds since 1970, the clock of every timestamp here.
 pub fn now_ms() -> i64 {

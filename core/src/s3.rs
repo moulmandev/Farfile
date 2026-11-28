@@ -26,7 +26,8 @@ pub struct Bucket {
 
 /// The largest object read: the synchronised document is far smaller.
 const MAX_OBJECT: u64 = 32 * 1024 * 1024;
-const EMPTY_SHA256: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+pub(crate) const EMPTY_SHA256: &str =
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
 impl Bucket {
     pub fn new(
@@ -193,7 +194,7 @@ struct Target {
 }
 
 /// What S3 said, in a line: its error code and message when it sent one.
-fn failure(response: &mut ureq::http::Response<ureq::Body>) -> anyhow::Error {
+pub(crate) fn failure(response: &mut ureq::http::Response<ureq::Body>) -> anyhow::Error {
     let status = response.status();
     let body = response
         .body_mut()
@@ -249,20 +250,20 @@ pub fn guess_region(endpoint: &str) -> Option<String> {
 }
 
 /// What is signed.
-struct Signing<'a> {
-    method: &'a str,
-    canonical_uri: &'a str,
+pub(crate) struct Signing<'a> {
+    pub(crate) method: &'a str,
+    pub(crate) canonical_uri: &'a str,
     /// Already canonical (sorted, encoded).
-    query: &'a str,
+    pub(crate) query: &'a str,
     /// Lower-case names, sorted.
-    headers: &'a [(String, String)],
-    payload: &'a str,
-    amz_date: &'a str,
-    region: &'a str,
+    pub(crate) headers: &'a [(String, String)],
+    pub(crate) payload: &'a str,
+    pub(crate) amz_date: &'a str,
+    pub(crate) region: &'a str,
 }
 
 /// The `Authorization` header of a request.
-fn sign(signing: &Signing, access_key: &str, secret_key: &str) -> String {
+pub(crate) fn sign(signing: &Signing, access_key: &str, secret_key: &str) -> String {
     let mut headers: Vec<&(String, String)> = signing.headers.iter().collect();
     headers.sort_by(|a, b| a.0.cmp(&b.0));
     let canonical_headers: String = headers
@@ -295,20 +296,20 @@ fn sign(signing: &Signing, access_key: &str, secret_key: &str) -> String {
     )
 }
 
-fn hmac(key: &[u8], data: &[u8]) -> Vec<u8> {
+pub(crate) fn hmac(key: &[u8], data: &[u8]) -> Vec<u8> {
     let mut mac =
         <Hmac<Sha256> as KeyInit>::new_from_slice(key).expect("HMAC takes any key length");
     mac.update(data);
     mac.finalize().into_bytes().to_vec()
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     data_encoding::HEXLOWER.encode(bytes)
 }
 
 /// Percent-encodes a path for S3: everything but the unreserved characters
 /// and the slashes.
-fn encode_path(path: &str) -> String {
+pub(crate) fn encode_path(path: &str) -> String {
     let mut out = String::with_capacity(path.len());
     for byte in path.bytes() {
         match byte {
@@ -322,7 +323,7 @@ fn encode_path(path: &str) -> String {
 }
 
 /// `20130524T000000Z`, in UTC.
-fn amz_date(ms: i64) -> String {
+pub(crate) fn amz_date(ms: i64) -> String {
     let seconds = ms.div_euclid(1000);
     let days = seconds.div_euclid(86_400);
     let time = seconds.rem_euclid(86_400);
