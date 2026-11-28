@@ -3,8 +3,45 @@
 Each release's section here becomes its notes on GitHub, and what the update
 dialog shows. Add a `## x.y.z` section before tagging `vx.y.z`.
 
-## Unreleased
+## 0.5.0
 
+- **The mobile app, for Android and iOS** (`farfile-android.apk`,
+  `farfile-ios-unsigned.ipa`): paired with a computer by scanning a QR
+  code, it gets the same connections and receives the alerts of the watched
+  servers as notifications, live, even with the app closed (on Android; on
+  iOS while the app is open or when iOS lets it look). The **Serveurs** tab
+  is a live dashboard: each watched server read over SSH every few seconds
+  while it shows (processor, memory, fullest disk, load, uptime, each level
+  in words against your thresholds), with a page per server for every disk,
+  the network and its last alerts. It logs in with the password, key file
+  or keychain identity synchronised from the computer, checks the server's
+  key against the one the computer trusts, and asks before trusting a key
+  that changed. In English, French, German and Spanish. The APK installs
+  over the previous one (every release is signed with the same key); the
+  iOS file is unsigned, for sideloading with your own Apple ID
+- **Synchronisation and phone** (**Synchronisation et téléphone…** in the ⓘ
+  menu at the foot of the list): the connections, their passwords and
+  secret keys, their private key files, the identities of the SSH keychain,
+  the folders, the keys of the servers you trust, and the watched servers
+  with their thresholds are kept the same on every computer and on the
+  phone. Through one file in a bucket or in a folder of an SFTP server of
+  yours, encrypted end to end with a random 256-bit key that only your
+  devices hold. Another computer joins with the pairing code; a phone scans
+  it as a QR code. Changes go both ways within a minute, the latest one
+  winning; a deleted connection stays deleted. A key file missing on a
+  computer is kept in Farfile's settings folder and used to connect.
+  Connections that log in only through the SSH agent, or through a jump
+  host, cannot hold the file
+- **Alerts on the phone, with the computer off**: the dashboard's alerts go
+  to the paired phones through ntfy (ntfy.sh or a server of your own),
+  encrypted so that the server only sees opaque text, with **Envoyer une
+  alerte de test**. A server whose offline history is on also sends its own
+  alerts: each minute its script checks your thresholds (processor, memory,
+  swap, load, and the disks every five minutes) and posts each alert that
+  starts, gets worse or ends, encrypted with the `openssl` command and sent
+  with curl or wget. While a computer watches the server, the computer
+  tells the phone and the server keeps quiet, so nothing comes twice. The
+  server's page says whether its alerts are active, or what is missing
 - Offline history on a server without cron: **Installer cron et activer**
   installs it in one click (apt, dnf, yum, zypper or pacman), then the
   script. Offered when the account is root or has sudo; a sudo that asks
@@ -12,18 +49,6 @@ dialog shows. Add a `## x.y.z` section before tagging `vx.y.z`.
 - Dialogs taller than the window, such as the form of an SFTP connection
   in a small window, scroll instead of being cut off at the top and the
   bottom; Tab scrolls to the field it reaches
-- Synchronisation and phone (**Synchronisation et téléphone…** in the ⓘ
-  menu at the foot of the list): the connections, their passwords and
-  secret keys, the folders, and the watched servers with their thresholds
-  are kept the same on every computer and in the coming mobile app, through
-  one file in a bucket of yours, encrypted end to end with a random key.
-  Another computer joins with the pairing code; a phone scans it as a QR
-  code. Changes go both ways within a minute, the latest one winning; a
-  deleted connection stays deleted. Private key files and the identities of
-  the SSH keychain do not travel yet
-- The dashboard's alerts can also go to the paired phones, through ntfy
-  (ntfy.sh or a server of your own), encrypted so that the server only sees
-  opaque text, with **Envoyer une alerte de test**
 
 ## 0.4.0
 

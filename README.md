@@ -75,11 +75,13 @@ Service (GNOME Keyring, KWallet) to remember passwords.
   Windows Terminal and `~/.ssh/config`; the tabs open at closing come back
   at the next start
 
-- **Synchronisation and phone**: the connections, their passwords, the
-  folders and the watched servers kept the same on every computer and in the
-  mobile app (in progress, see `mobile/`), through one end-to-end encrypted
-  file in a bucket of yours; a phone pairs by scanning a QR code, and gets
-  the dashboard's alerts through ntfy
+- **Synchronisation and phone**: the connections, their passwords and key
+  files, the keychain, the folders and the watched servers kept the same on
+  every computer and in the mobile app, through one end-to-end encrypted
+  file in a bucket or SFTP folder of yours; a phone pairs by scanning a QR
+  code, gets the alerts through ntfy (from the computer, or from the
+  servers themselves while the computer is off), and shows a live
+  dashboard of the watched servers
 
 Passwords and secret keys go to the system's credential store, never to the
 settings files.
@@ -95,17 +97,24 @@ builds made from source never check.
 
 Only once you set up **Synchronisation et téléphone**, two more:
 
-- the bucket you choose, which holds one file, `farfile-sync.bin`, read
-  and written about once a minute. It is sealed with AES-256-GCM under a
-  random 256-bit key that only your paired devices hold (it travels inside
-  the pairing code, never to the bucket);
+- the bucket or SFTP folder you choose, which holds one file,
+  `farfile-sync.bin`, read and written about once a minute. It is sealed
+  with AES-256-GCM under a random 256-bit key that only your paired devices
+  hold (it travels inside the pairing code, never to the store);
 - if you want alerts on the phone, the ntfy server you choose (ntfy.sh by
   default) receives each alert sealed with the same key, on a topic named
   after it: the server sees when an alert is sent, not what it says.
 
-The pairing code holds the key and the credentials of the bucket: anyone
+A watched server whose offline history is on, while phone alerts are on,
+also posts to that ntfy server. It holds two keys derived for its alerts
+alone (in `~/.local/share/farfile/alerts.conf`, readable by its account
+only), which can neither open the synchronised file nor read the
+computers' alerts.
+
+The pairing code holds the key and the credentials of the store: anyone
 who reads it can read your connections and their passwords. Farfile shows
-it only when asked, and keeps it in the system's credential store.
+it only when asked, and keeps it in the system's credential store; the
+phone keeps it in the Keychain (iOS) or the Keystore (Android).
 
 ## Translations
 
