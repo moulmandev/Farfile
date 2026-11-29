@@ -3,6 +3,24 @@
 Each release's section here becomes its notes on GitHub, and what the update
 dialog shows. Add a `## x.y.z` section before tagging `vx.y.z`.
 
+## 0.6.1
+
+- **Databases imported from the other clients.** The import of connections
+  now also finds the database connections of HeidiSQL, MySQL Workbench,
+  MongoDB Compass, DBeaver, Navicat, pgAdmin 4, DataGrip (and the database
+  tool of the other JetBrains IDEs), TablePlus, Beekeeper Studio, Robo 3T,
+  DbGate, Sequel Ace and Sequel Pro, VS Code's SQLTools, and in the
+  database tools' own files (PostgreSQL's `pgpass` and `pg_service.conf`,
+  MySQL's `.mylogin.cnf` and `.my.cnf`), with their folders, colours and
+  passwords wherever the client keeps them where they can be read (on
+  Windows, those Windows protects for you too). A database reached through
+  an SSH tunnel brings the SSH server along as a connection of its own,
+  listed once however many databases use it, and is linked to it.
+  `pgpass` also gives the passwords the clients left out, as PostgreSQL
+  itself would. Passwords kept in the macOS Keychain, behind a master
+  password or by the client itself are named in the list, to be typed
+  again
+
 ## 0.6.0
 
 - **A database client.** MySQL and MariaDB, PostgreSQL and MongoDB

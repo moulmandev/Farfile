@@ -298,7 +298,7 @@ pub fn duplicate_of<'a>(profile: &Profile, existing: &'a [Profile]) -> Option<&'
     existing
         .iter()
         .find(|saved| saved.id == profile.id)
-        .or_else(|| existing.iter().find(|saved| identity(saved) == identity(profile)))
+        .or_else(|| existing.iter().find(|saved| identity(saved, &[]) == identity(profile, &[])))
 }
 
 /// One imported connection, ready to go into the list.

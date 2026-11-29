@@ -1,9 +1,15 @@
 //! Finds the connections other tools already know about, so they do not
 //! have to be typed again: FileZilla's site manager and recent servers, the
-//! SSH profiles of Windows Terminal, and the hosts of `~/.ssh/config`.
+//! SSH profiles of Windows Terminal, the hosts of `~/.ssh/config`, and the
+//! database connections of the database clients (see [`databases`]).
 //!
 //! Everything here only reads. Nothing is saved until the user confirms the
 //! import dialog.
+
+mod crypto;
+mod databases;
+mod plist;
+mod registry;
 
 use std::path::{Path, PathBuf};
 
@@ -15,6 +21,24 @@ pub enum Source {
     FileZillaRecent,
     WindowsTerminal,
     SshConfig,
+    HeidiSql,
+    Workbench,
+    Compass,
+    DBeaver,
+    Navicat,
+    PgAdmin,
+    DataGrip,
+    TablePlus,
+    Beekeeper,
+    Robo3T,
+    DbGate,
+    SequelAce,
+    SequelPro,
+    SqlTools,
+    PgService,
+    MySqlLogin,
+    MySqlOptions,
+    PgPass,
 }
 
 impl Source {
@@ -24,8 +48,53 @@ impl Source {
             Self::FileZillaRecent => tr!("FileZilla — serveurs récents"),
             Self::WindowsTerminal => "Windows Terminal",
             Self::SshConfig => "~/.ssh/config",
+            Self::HeidiSql => "HeidiSQL",
+            Self::Workbench => "MySQL Workbench",
+            Self::Compass => "MongoDB Compass",
+            Self::DBeaver => "DBeaver",
+            Self::Navicat => "Navicat",
+            Self::PgAdmin => "pgAdmin 4",
+            Self::DataGrip => "DataGrip / JetBrains",
+            Self::TablePlus => "TablePlus",
+            Self::Beekeeper => "Beekeeper Studio",
+            Self::Robo3T => "Robo 3T",
+            Self::DbGate => "DbGate",
+            Self::SequelAce => "Sequel Ace",
+            Self::SequelPro => "Sequel Pro",
+            Self::SqlTools => "SQLTools (VS Code)",
+            Self::PgService => "PostgreSQL — pg_service.conf",
+            Self::MySqlLogin => "MySQL — .mylogin.cnf",
+            Self::MySqlOptions => "MySQL — .my.cnf",
+            Self::PgPass => "PostgreSQL — pgpass",
         }
     }
+
+    /// Every source, in the order they are listed.
+    #[cfg(test)]
+    pub const ALL: [Self; 22] = [
+        Self::FileZilla,
+        Self::FileZillaRecent,
+        Self::WindowsTerminal,
+        Self::SshConfig,
+        Self::HeidiSql,
+        Self::Workbench,
+        Self::Compass,
+        Self::DBeaver,
+        Self::Navicat,
+        Self::PgAdmin,
+        Self::DataGrip,
+        Self::TablePlus,
+        Self::Beekeeper,
+        Self::Robo3T,
+        Self::DbGate,
+        Self::SequelAce,
+        Self::SequelPro,
+        Self::SqlTools,
+        Self::PgService,
+        Self::MySqlLogin,
+        Self::MySqlOptions,
+        Self::PgPass,
+    ];
 }
 
 /// A connection found in another tool, ready to become a [`Profile`].
@@ -41,24 +110,62 @@ pub struct Candidate {
     /// Something that will not carry over as is.
     pub note: Option<String>,
     /// The jump hosts it goes through (`ProxyJump`, `ssh -J`), first one
-    /// first, linked once imported (see [`find_jump`]).
+    /// first, linked once imported (see [`find_jump`]). For a database, the
+    /// SSH server of its tunnel (`user@host:port`).
     pub jump: Option<String>,
 }
 
+/// What makes two connections the same one: the protocol, the host, the
+/// port, the user, and for a database the SSH server of its tunnel (two
+/// databases on `127.0.0.1` of two servers are not the same).
+pub type Key = (Protocol, String, u16, String, String);
+
 impl Candidate {
-    /// What makes two connections the same one.
-    pub fn key(&self) -> (Protocol, String, u16, String) {
-        identity(&self.profile)
+    pub fn key(&self) -> Key {
+        let mut key = identity(&self.profile, &[]);
+        if self.profile.protocol.is_database()
+            && let Some(hop) = &self.jump
+        {
+            key.4 = hop_address(hop);
+        }
+        key
     }
 }
 
-pub fn identity(profile: &Profile) -> (Protocol, String, u16, String) {
+/// The [`Key`] of a saved connection; `saved` holds the SSH connection its
+/// tunnel goes through.
+pub fn identity(profile: &Profile, saved: &[Profile]) -> Key {
+    let uri = profile.db_uri.trim();
+    // A connection string: the servers it names.
+    let host = if profile.protocol == Protocol::Mongo && !uri.is_empty() {
+        profile.summary()
+    } else {
+        profile.host().to_owned()
+    };
+    let tunnel = (profile.protocol.is_database() && !profile.jump.is_empty())
+        .then(|| saved.iter().find(|ssh| ssh.id == profile.jump))
+        .flatten();
+    let via = match tunnel {
+        Some(ssh) => format!("{}:{}", ssh.host().to_ascii_lowercase(), ssh.port()),
+        None => String::new(),
+    };
     (
         profile.protocol,
-        profile.host().to_ascii_lowercase(),
+        host.to_ascii_lowercase(),
         profile.port(),
         profile.user.trim().to_owned(),
+        via,
     )
+}
+
+/// `host:port` of a hop written `[user@]host[:port]`.
+fn hop_address(hop: &str) -> String {
+    let hop = hop.trim().trim_start_matches("ssh://");
+    let address = hop.rsplit_once('@').map_or(hop, |(_, address)| address);
+    match address.rsplit_once(':') {
+        Some((host, port)) if port.parse::<u16>().is_ok() => format!("{}:{port}", host.to_ascii_lowercase()),
+        _ => format!("{}:{}", address.to_ascii_lowercase(), Protocol::Sftp.default_port()),
+    }
 }
 
 /// Where to look. [`Locations::system`] is the real thing; tests and the
@@ -68,6 +175,7 @@ pub struct Locations {
     pub terminal_settings: Vec<PathBuf>,
     pub ssh_config: Option<PathBuf>,
     pub home: Option<PathBuf>,
+    pub databases: databases::Places,
 }
 
 impl Locations {
@@ -98,17 +206,20 @@ impl Locations {
             terminal_settings,
             ssh_config: home.as_ref().map(|home| home.join(".ssh").join("config")),
             home,
+            databases: databases::Places::system(),
         }
     }
 
     /// Everything in one folder: `sitemanager.xml`, `recentservers.xml`,
-    /// `settings.json` and `ssh_config`.
+    /// `settings.json` and `ssh_config`, and the files of the database
+    /// clients (see [`databases::Places::in_dir`]).
     pub fn in_dir(dir: &Path) -> Self {
         Self {
             filezilla_dir: Some(dir.to_path_buf()),
             terminal_settings: vec![dir.join("settings.json")],
             ssh_config: Some(dir.join("ssh_config")),
             home: Some(dir.to_path_buf()),
+            databases: databases::Places::in_dir(dir),
         }
     }
 }
@@ -146,6 +257,7 @@ pub fn scan(locations: &Locations) -> Vec<Candidate> {
         }
     }
     found.extend(ssh_config.candidates());
+    found.extend(databases::scan(&locations.databases));
     found
 }
 
@@ -1046,6 +1158,59 @@ Host *
         assert_eq!(windows_terminal(old, &SshConfig::default()).len(), 1);
     }
 
+    /// From the files of a database client to saved connections: the SSH
+    /// server of the tunnels is listed once, the databases are linked to
+    /// it, and a saved database is recognised by its tunnel too.
+    #[test]
+    fn databases_are_linked_to_their_tunnel() {
+        let dir = std::env::temp_dir().join(format!("farfile-import-db-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("heidisql")).unwrap();
+        let session = |name: &str, user: &str, bastion: &str| {
+            [
+                ("Host", "1", "127.0.0.1"),
+                ("User", "1", user),
+                ("NetType", "3", "2"),
+                ("SSHtunnelHost", "1", bastion),
+                ("SSHtunnelUser", "1", "ops"),
+            ]
+            .map(|(value, kind, text)| format!("Servers\\{name}\\{value}<|||>{kind}<|||>{text}\r\n"))
+            .concat()
+        };
+        let settings = [
+            session("Shop", "shop", "bastion.example"),
+            session("Blog", "blog", "bastion.example"),
+            session("Other shop", "shop", "other.example"),
+        ]
+        .concat();
+        std::fs::write(dir.join("heidisql/portable_settings.txt"), settings).unwrap();
+        let found = scan(&Locations::in_dir(&dir));
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let names: Vec<&str> = found.iter().map(|c| c.profile.title()).collect();
+        assert_eq!(names, ["bastion.example", "Shop", "Blog", "other.example", "Other shop"]);
+        let mut keys: Vec<Key> = found.iter().map(Candidate::key).collect();
+        keys.dedup();
+        assert_eq!(keys.len(), 5, "the same database through two servers is two connections");
+
+        // As the import does: ids, then the links.
+        let mut profiles: Vec<Profile> = Vec::new();
+        let mut jumps = Vec::new();
+        for (index, candidate) in found.iter().enumerate() {
+            let mut profile = candidate.profile.clone();
+            profile.id = format!("new-{index}");
+            jumps.push((profile.id.clone(), candidate.jump.clone()));
+            profiles.push(profile);
+        }
+        assert!(crate::ssh_auth::jump::link_imported(&mut profiles, &jumps).is_empty());
+        let jump_of = |name: &str| profiles.iter().find(|p| p.title() == name).unwrap().jump.clone();
+        assert_eq!((jump_of("Shop"), jump_of("Blog"), jump_of("Other shop")), ("new-0".into(), "new-0".into(), "new-3".into()));
+
+        // Saved, each is known again.
+        for (profile, candidate) in profiles.iter().zip(&found) {
+            assert_eq!(identity(profile, &profiles), candidate.key(), "{}", profile.title());
+        }
+    }
+
     #[test]
     fn small_helpers() {
         assert_eq!(decode_base64("aGVsbG8=").unwrap(), b"hello");
@@ -1062,8 +1227,11 @@ Host *
     #[ignore]
     fn scan_this_machine() {
         let found = scan(&Locations::system());
-        for source in [Source::FileZilla, Source::FileZillaRecent, Source::WindowsTerminal, Source::SshConfig] {
+        for source in Source::ALL {
             let of_source: Vec<&Candidate> = found.iter().filter(|c| c.source == source).collect();
+            if of_source.is_empty() {
+                continue;
+            }
             println!(
                 "{}: {} found, {} with a password, {} with a key, {} with a start folder, {} with a note, {} without user",
                 source.label(),
@@ -1074,6 +1242,16 @@ Host *
                 of_source.iter().filter(|c| c.note.is_some()).count(),
                 of_source.iter().filter(|c| c.profile.user.is_empty()).count(),
             );
+            let databases: Vec<&&Candidate> = of_source.iter().filter(|c| c.profile.protocol.is_database()).collect();
+            if !databases.is_empty() {
+                println!(
+                    "    {} databases: {} through SSH, {} by connection string, {} with a database to start in",
+                    databases.len(),
+                    databases.iter().filter(|c| c.jump.is_some()).count(),
+                    databases.iter().filter(|c| !c.profile.db_uri.is_empty()).count(),
+                    databases.iter().filter(|c| !c.profile.initial_path.is_empty()).count(),
+                );
+            }
         }
         let mut keys: Vec<_> = found.iter().map(Candidate::key).collect();
         keys.sort();

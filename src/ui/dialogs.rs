@@ -183,7 +183,7 @@ impl ImportForm {
     pub fn new(found: Vec<Candidate>, existing: &[Profile]) -> Self {
         let saved: HashMap<_, _> = existing
             .iter()
-            .map(|profile| (import::identity(profile), profile))
+            .map(|profile| (import::identity(profile, existing), profile))
             .collect();
         let mut listed = HashSet::new();
         let mut refiled = HashSet::new();
@@ -782,8 +782,8 @@ fn import_form(ui: &mut Ui, p: &Palette, form: &mut ImportForm, outcome: &mut Ou
         ui.label(muted(
             p,
             tr!(
-                "Aucune connexion trouvée dans FileZilla, dans les profils SSH de Windows Terminal\n\
-                 ni dans ~/.ssh/config."
+                "Aucune connexion trouvée dans FileZilla, Windows Terminal, ~/.ssh/config\n\
+                 ni dans les clients de bases de données (HeidiSQL, DBeaver, MySQL Workbench…)."
             ),
         ));
         ui.add_space(14.0);
@@ -885,6 +885,12 @@ fn import_row(ui: &mut Ui, p: &Palette, item: &mut ImportItem) {
     let mut where_to = format!("{} · {}", profile.protocol.label(), profile.summary());
     if profile.port != 0 {
         where_to.push_str(&format!(":{}", profile.port));
+    }
+    // The SSH server a database is reached through.
+    if profile.protocol.is_database()
+        && let Some(tunnel) = &candidate.jump
+    {
+        where_to.push_str(&format!(" · SSH {tunnel}"));
     }
     if candidate.secret.is_some() {
         where_to.push_str(&format!(" · {}", tr!("mot de passe")));

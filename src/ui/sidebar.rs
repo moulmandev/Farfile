@@ -128,7 +128,7 @@ pub fn show(ui: &mut Ui, p: &Palette, view: &View<'_>, state: &mut State, action
             if icon_button(ui, p, icon::PLUS, tr!("Nouvelle connexion"), true).clicked() {
                 actions.push(Action::NewProfile);
             }
-            let import = tr!("Importer depuis FileZilla, Windows Terminal ou ~/.ssh/config");
+            let import = tr!("Importer depuis FileZilla, Windows Terminal, ~/.ssh/config ou un client de bases de données");
             if icon_button(ui, p, icon::DOWNLOAD_SIMPLE, import, true).clicked() {
                 actions.push(Action::AskImport);
             }

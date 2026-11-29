@@ -12,7 +12,11 @@ aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "al
 anyhow = "1.0.104"
 argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
 async-trait = "0.1.92"
+# Reading the passwords other database clients keep (src/import/): the AES
+# of aws-lc-rs, already in the build for TLS, and the Blowfish russh brings.
+aws-lc-rs = { version = "1.19.0", default-features = false, features = ["aws-lc-sys"] }
 aws-sdk-s3 = "1.161.0"
+blowfish = "0.10.0"
 chrono = "0.4.45"
 directories = "6.0.0"
 # Synchronisation with the other devices and alerts to phones, shared with
@@ -65,12 +69,18 @@ ureq = { version = "3.5.1", default-features = false, features = ["rustls-no-pro
 vt100 = "0.18.1"
 zeroize = "1.9.2"
 sys-locale = "0.3"
+# Reading the SQLite files of pgAdmin and Beekeeper Studio (src/import/),
+# SQLite built in.
+rusqlite = { version = "0.41.1", features = ["bundled"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.2", features = [
     "Win32_Foundation",
     # The icon in the notification area (see `src/monitor/tray.rs`).
     "Win32_Graphics_Gdi",
+    # What Windows protects for the user: the passwords of MySQL Workbench
+    # and MongoDB Compass (`src/import/crypto.rs`).
+    "Win32_Security_Cryptography",
     "Win32_Storage_FileSystem",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_LibraryLoader",

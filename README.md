@@ -72,8 +72,11 @@ Service (GNOME Keyring, KWallet) to remember passwords.
   by name, kind, size and date, and logs followed as they grow
 - **Connections** in folders, with favourites, colours and tags, **Ctrl+K**
   to open one by name, an encrypted export, and an import from FileZilla,
-  Windows Terminal and `~/.ssh/config`; the tabs open at closing come back
-  at the next start
+  Windows Terminal and `~/.ssh/config`, and of the databases of HeidiSQL,
+  MySQL Workbench, MongoDB Compass, DBeaver, Navicat, pgAdmin, DataGrip,
+  TablePlus, Beekeeper Studio and others (with their passwords and SSH
+  tunnels where they can be read); the tabs open at closing come back at
+  the next start
 
 - **Databases**: MySQL and MariaDB, PostgreSQL and MongoDB, directly or
   through the tunnel of a saved SSH connection (agent, keys and jump hosts
