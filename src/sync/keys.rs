@@ -155,24 +155,35 @@ pub fn default_key(user: &str, host: &str, port: u16) -> Option<KeyFile> {
 }
 
 fn default_key_in(ssh_folder: &Path, used: Option<&Path>) -> Option<KeyFile> {
-    let candidates = used
+    let mut candidates = used
         .map(Path::to_path_buf)
         .into_iter()
         .chain(crate::ssh_auth::DEFAULT_KEYS.iter().map(|name| ssh_folder.join(name)));
-    for path in candidates {
-        let Ok(metadata) = std::fs::metadata(&path) else { continue };
-        if !metadata.is_file() || metadata.len() > MAX_KEY_FILE {
-            continue;
-        }
-        let Ok(content) = std::fs::read_to_string(&path) else { continue };
-        // One that needs a passphrase is not used without asking.
-        if russh::keys::decode_secret_key(&content, None).is_err() {
-            continue;
-        }
-        let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-        return Some(KeyFile { name, content });
+    candidates.find_map(|path| open_key(&path))
+}
+
+/// Only the key of `~/.ssh` the server accepted from this computer in this
+/// run, if it opens without a passphrase: what the synchronisation's own
+/// login uses for a connection that names no key file. Unlike
+/// [`default_key`], never a key the server has not taken.
+pub fn accepted_default_key(user: &str, host: &str, port: u16) -> Option<KeyFile> {
+    if dev::active() || cfg!(test) {
+        return None;
     }
-    None
+    open_key(&crate::ssh_auth::default_key_used(user, host, port)?)
+}
+
+/// A private key file that opens without a passphrase: one that needs one
+/// is not used without asking.
+fn open_key(path: &Path) -> Option<KeyFile> {
+    let metadata = std::fs::metadata(path).ok()?;
+    if !metadata.is_file() || metadata.len() > MAX_KEY_FILE {
+        return None;
+    }
+    let content = std::fs::read_to_string(path).ok()?;
+    russh::keys::decode_secret_key(&content, None).ok()?;
+    let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+    Some(KeyFile { name, content })
 }
 
 /// Forgets the synchronised copy.

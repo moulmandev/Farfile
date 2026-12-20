@@ -1961,6 +1961,7 @@
     "Synchronisation: {n} changes received"
   ],
   "Synchronisation : transfert interrompu. Aucune suppression effectuée. Comparez à nouveau les dossiers.": "Synchronization: transfer interrupted. Nothing was deleted. Compare the folders again.",
+  "Synchronisation : identifiant de connexion mis à jour d'après « {name} ». Si un téléphone utilise la synchronisation, scannez-y à nouveau le code d'appairage.": "Synchronisation: login updated from “{name}”. If a phone uses synchronisation, scan the pairing code on it again.",
   "Synchronisation : {text}": "Synchronization: {text}",
   "Synchronisation : {text}, {count} échec(s) — {first}": "Synchronization: {text}, {count} failed — {first}",
   "Synchronisation désactivée sur cet ordinateur : le fichier reste en place pour les autres appareils.": "Synchronisation turned off on this computer: the file stays in place for the other devices.",
@@ -2188,6 +2189,7 @@
   "Widgets des cartes": "Card widgets",
   "{added} importée(s), {replaced} remplacée(s)": "{added} imported, {replaced} replaced",
   "{address} sur le serveur": "{address} on the server",
+  "{address} refuse l'identifiant enregistré pour la synchronisation : connectez-vous une fois à ce serveur dans Farfile pour le mettre à jour": "{address} no longer accepts the login saved for synchronisation: connect to this server once in Farfile to update it",
   "{agent} n'a pas donné ses clés": "{agent} did not list its keys",
   "{agent} ne contient aucune clé : ajoutez-en une (ssh-add) puis réessayez": "{agent} holds no keys: add one (ssh-add), then try again",
   "{at} / {count}  ·  ↑ ↓ : fichier précédent, suivant  ·": "{at} / {count}  ·  ↑ ↓: previous, next file  ·",

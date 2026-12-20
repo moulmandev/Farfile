@@ -1961,6 +1961,7 @@
     "Sincronización: {n} cambios recibidos"
   ],
   "Synchronisation : transfert interrompu. Aucune suppression effectuée. Comparez à nouveau les dossiers.": "Sincronización: transferencia interrumpida. No se eliminó nada. Vuelva a comparar las carpetas.",
+  "Synchronisation : identifiant de connexion mis à jour d'après « {name} ». Si un téléphone utilise la synchronisation, scannez-y à nouveau le code d'appairage.": "Sincronización: inicio de sesión actualizado a partir de «{name}». Si un teléfono usa la sincronización, vuelva a escanear en él el código de vinculación.",
   "Synchronisation : {text}": "Sincronización: {text}",
   "Synchronisation : {text}, {count} échec(s) — {first}": "Sincronización: {text}, {count} con errores — {first}",
   "Synchronisation désactivée sur cet ordinateur : le fichier reste en place pour les autres appareils.": "Sincronización desactivada en este ordenador: el archivo se queda en su sitio para los demás dispositivos.",
@@ -2188,6 +2189,7 @@
   "Widgets des cartes": "Widgets de las tarjetas",
   "{added} importée(s), {replaced} remplacée(s)": "{added} importada(s), {replaced} reemplazada(s)",
   "{address} sur le serveur": "{address} en el servidor",
+  "{address} refuse l'identifiant enregistré pour la synchronisation : connectez-vous une fois à ce serveur dans Farfile pour le mettre à jour": "{address} ya no acepta el inicio de sesión guardado para la sincronización: conéctese una vez a este servidor en Farfile para actualizarlo",
   "{agent} n'a pas donné ses clés": "{agent} no ha dado sus claves",
   "{agent} ne contient aucune clé : ajoutez-en une (ssh-add) puis réessayez": "{agent} no contiene ninguna clave: añade una (ssh-add) y vuelve a intentarlo",
   "{at} / {count}  ·  ↑ ↓ : fichier précédent, suivant  ·": "{at} / {count}  ·  ↑ ↓: archivo anterior, siguiente  ·",

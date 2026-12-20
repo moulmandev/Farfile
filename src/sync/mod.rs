@@ -166,14 +166,11 @@ pub fn create_sftp(
     }
     let folder = folder.trim().trim_end_matches('/');
     let key = SyncKey::generate().map_err(|error| anyhow!("{error}"))?;
-    let with_key = !login.private_key.trim().is_empty();
     let store = StoreSpec::Sftp {
         host: profile.host().to_owned(),
         port: profile.port(),
         user: login.user.clone(),
-        // With a key, `password` holds its passphrase (see
-        // `farfile_core::store`).
-        password: if with_key { login.passphrase.clone() } else { login.password.clone() },
+        password: store_password(login),
         private_key: login.private_key.clone(),
         host_key: host_key.trim().to_owned(),
         path: if folder.is_empty() { DEFAULT_PREFIX.to_owned() } else { folder.to_owned() },
@@ -182,6 +179,52 @@ pub fn create_sftp(
         server: server.trim().to_owned(),
     });
     Ok(Pairing::new(computer_name(), store, &key, push))
+}
+
+/// What the `password` of an SFTP store holds for `login`: with a key, its
+/// passphrase (see `farfile_core::store`).
+fn store_password(login: &SftpLogin) -> String {
+    if login.private_key.trim().is_empty() { login.password.clone() } else { login.passphrase.clone() }
+}
+
+/// Puts `login` in place of the one an SFTP pairing logs in with, keeping
+/// its server, folder and key. Returns whether anything changed.
+pub fn refresh_sftp_login(pairing: &mut Pairing, login: &SftpLogin) -> bool {
+    let StoreSpec::Sftp {
+        user,
+        password,
+        private_key,
+        ..
+    } = &mut pairing.store
+    else {
+        return false;
+    };
+    let fresh = (login.user.clone(), store_password(login), login.private_key.clone());
+    if (user.clone(), password.clone(), private_key.clone()) == fresh {
+        return false;
+    }
+    (*user, *password, *private_key) = fresh;
+    true
+}
+
+/// `user@host`, with the port when it is not SSH's.
+fn login_address(store: &StoreSpec) -> String {
+    match store {
+        StoreSpec::Sftp { host, port, user, .. } => match port {
+            0 | 22 => format!("{user}@{host}"),
+            port => format!("{user}@{host}:{port}"),
+        },
+        other => other.describe(),
+    }
+}
+
+/// Whether the server of the store turned down the login the pairing holds
+/// (rather than being out of reach, say).
+fn login_refused(error: &anyhow::Error) -> bool {
+    use farfile_core::ssh::SshError;
+    error
+        .chain()
+        .any(|cause| matches!(cause.downcast_ref::<SshError>(), Some(SshError::LoginRefused)))
 }
 
 /// The pairing kept, if any. A script run gets its own from
@@ -302,7 +345,12 @@ pub enum Report {
         /// did not name one yet: to keep in it.
         host_key: Option<String>,
     },
-    Failed(String),
+    Failed {
+        message: String,
+        /// The SFTP server turned down the login of the pairing: the app
+        /// may know a newer one (see `App::refresh_sync_login`).
+        login_refused: bool,
+    },
     TestSent,
     TestFailed(String),
 }
@@ -328,6 +376,9 @@ pub struct Syncer {
     reports: Receiver<Report>,
     pub status: Status,
     pub peers: Vec<Peer>,
+    /// The last round that finished failed. Unlike `status`, a round under
+    /// way leaves it: a failure that lasts is told once, not at every round.
+    pub failing: bool,
     /// A round is under way.
     busy: bool,
     /// When the next round is due (egui time).
@@ -351,6 +402,7 @@ impl Syncer {
             reports,
             status: Status::Off,
             peers: Vec::new(),
+            failing: false,
             busy: false,
             // The first round soon after start, once the window is up.
             next: 3.0,
@@ -408,9 +460,11 @@ impl Syncer {
                         changes: changes.count(),
                     };
                     self.peers = peers.clone();
+                    self.failing = false;
                 }
-                Report::Failed(message) => {
+                Report::Failed { message, .. } => {
                     self.busy = false;
+                    self.failing = true;
                     self.status = Status::Failed {
                         at: now,
                         message: message.clone(),
@@ -424,6 +478,7 @@ impl Syncer {
 
     pub fn stop(&mut self) {
         self.status = Status::Off;
+        self.failing = false;
         self.peers.clear();
         self.next = 3.0;
     }
@@ -435,7 +490,18 @@ fn run(requests: Receiver<Request>, reports: Sender<Report>, ctx: egui::Context)
         let report = match request {
             Request::Round(pairing, me, snapshot) => match round(&mut saved, &pairing, &me, snapshot) {
                 Ok(report) => report,
-                Err(error) => Report::Failed(describe(&error)),
+                Err(error) if login_refused(&error) => Report::Failed {
+                    message: tr!(
+                        "{address} refuse l'identifiant enregistré pour la synchronisation : connectez-vous \
+                         une fois à ce serveur dans Farfile pour le mettre à jour",
+                        address = login_address(&pairing.store)
+                    ),
+                    login_refused: true,
+                },
+                Err(error) => Report::Failed {
+                    message: describe(&error),
+                    login_refused: false,
+                },
             },
             Request::Test(pairing, alert) => match test(&pairing, &alert) {
                 Ok(()) => Report::TestSent,
@@ -1177,6 +1243,53 @@ mod tests {
         let mut s3 = server.clone();
         s3.protocol = Protocol::S3;
         assert!(create_sftp(&s3, &with_key, "farfile", "", None).is_err());
+    }
+
+    /// The server stopped taking the password (root with
+    /// `prohibit-password`): the key the computer logs in with takes its
+    /// place, and the server, folder and key of the pairing stay.
+    #[test]
+    fn a_refused_sftp_login_is_replaced_by_the_one_that_works() {
+        let server = profile("p1", "Lords");
+        let with_password = SftpLogin {
+            user: "root".to_owned(),
+            password: "pw".to_owned(),
+            ..SftpLogin::default()
+        };
+        let mut pairing = create_sftp(&server, &with_password, "farfile", "SHA256:abc", None).unwrap();
+        let before = pairing.clone();
+        assert!(!refresh_sftp_login(&mut pairing, &with_password), "the same login: nothing to save");
+
+        let with_key = SftpLogin {
+            private_key: "-----BEGIN OPENSSH PRIVATE KEY-----".to_owned(),
+            ..with_password
+        };
+        assert!(refresh_sftp_login(&mut pairing, &with_key));
+        let StoreSpec::Sftp { user, password, private_key, host_key, path, .. } = &pairing.store else {
+            panic!("an SFTP store");
+        };
+        // A key with no passphrase: the password field is that passphrase.
+        assert_eq!((user.as_str(), password.as_str()), ("root", ""));
+        assert_eq!(private_key, &with_key.private_key);
+        assert_eq!((host_key.as_str(), path.as_str()), ("SHA256:abc", "farfile"));
+        assert_eq!((&pairing.key, &pairing.push), (&before.key, &before.push));
+        assert!(!refresh_sftp_login(&mut pairing, &with_key));
+
+        let mut bucket = profile("p2", "Bucket");
+        bucket.protocol = Protocol::S3;
+        let mut s3 = create(&bucket, "secret", "bucket", "farfile", None).unwrap();
+        assert!(!refresh_sftp_login(&mut s3, &with_key), "an S3 store has no SSH login");
+    }
+
+    /// Only a login turned down asks for another one: not a server out of
+    /// reach, whatever context the error picked up on its way.
+    #[test]
+    fn a_refused_login_is_told_from_other_failures() {
+        use farfile_core::ssh::SshError;
+        let refused = anyhow::Error::new(SshError::LoginRefused).context("opening the store");
+        assert!(login_refused(&refused));
+        assert!(!login_refused(&anyhow::Error::new(SshError::Unreachable("timeout".to_owned()))));
+        assert!(!login_refused(&anyhow!("the server refused the login")), "words are not enough");
     }
 
     /// Two computers through a folder of a real SFTP server, a key file

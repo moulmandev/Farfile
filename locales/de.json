@@ -1961,6 +1961,7 @@
     "Synchronisation: {n} Änderungen empfangen"
   ],
   "Synchronisation : transfert interrompu. Aucune suppression effectuée. Comparez à nouveau les dossiers.": "Synchronisierung: Übertragung unterbrochen. Nichts wurde gelöscht. Vergleichen Sie die Ordner erneut.",
+  "Synchronisation : identifiant de connexion mis à jour d'après « {name} ». Si un téléphone utilise la synchronisation, scannez-y à nouveau le code d'appairage.": "Synchronisation: Anmeldung anhand von „{name}“ aktualisiert. Wenn ein Telefon die Synchronisation nutzt, scannen Sie dort den Kopplungscode erneut.",
   "Synchronisation : {text}": "Synchronisierung: {text}",
   "Synchronisation : {text}, {count} échec(s) — {first}": "Synchronisierung: {text}, {count} fehlgeschlagen — {first}",
   "Synchronisation désactivée sur cet ordinateur : le fichier reste en place pour les autres appareils.": "Synchronisation auf diesem Computer ausgeschaltet: Die Datei bleibt für die anderen Geräte erhalten.",
@@ -2188,6 +2189,7 @@
   "Widgets des cartes": "Widgets der Karten",
   "{added} importée(s), {replaced} remplacée(s)": "{added} importiert, {replaced} ersetzt",
   "{address} sur le serveur": "{address} auf dem Server",
+  "{address} refuse l'identifiant enregistré pour la synchronisation : connectez-vous une fois à ce serveur dans Farfile pour le mettre à jour": "{address} akzeptiert die für die Synchronisation gespeicherte Anmeldung nicht mehr: Verbinden Sie sich einmal in Farfile mit diesem Server, um sie zu aktualisieren",
   "{agent} n'a pas donné ses clés": "{agent} hat seine Schlüssel nicht geliefert",
   "{agent} ne contient aucune clé : ajoutez-en une (ssh-add) puis réessayez": "{agent} enthält keinen Schlüssel: Fügen Sie einen hinzu (ssh-add) und versuchen Sie es erneut",
   "{at} / {count}  ·  ↑ ↓ : fichier précédent, suivant  ·": "{at} / {count}  ·  ↑ ↓: vorherige, nächste Datei  ·",

@@ -10,7 +10,7 @@ use farfile_core::store::StoreSpec;
 use super::{App, is_dev};
 use crate::profiles::{self, Profile, Protocol};
 use crate::ssh_auth::AuthMethod;
-use crate::sync::{self, Changes, Report, SftpLogin, Snapshot, Status, phone};
+use crate::sync::{self, Changes, Report, SftpLogin, Snapshot, phone};
 use crate::ui::dialogs::Dialog;
 use crate::ui::sync::{SetupForm, SetupMode, StatusChoice, StatusView, StoreChoice, SyncAction, SyncDialog};
 
@@ -58,7 +58,9 @@ impl App {
     /// Once a frame: what finished, the dialog kept up to date, the next
     /// round when it is due.
     pub(super) fn sync_frame(&mut self, ctx: &egui::Context, now: f64) {
-        let was_failing = matches!(self.sync.syncer.status, Status::Failed { .. });
+        // Read before the reports: each round goes through `Running`, so
+        // the status alone would forget that the one before failed.
+        let was_failing = self.sync.syncer.failing;
         for report in self.sync.syncer.reports() {
             match report {
                 Report::Done { changes, host_key, .. } => {
@@ -67,9 +69,22 @@ impl App {
                     }
                     self.apply_sync(*changes, now);
                 }
-                Report::Failed(message) => {
-                    // Said once, not at every round while it lasts.
-                    if !was_failing && !matches!(self.dialog, Some(Dialog::Sync(_))) {
+                Report::Failed { message, login_refused } => {
+                    if let Some(name) = login_refused.then(|| self.refresh_sync_login(now)).flatten() {
+                        // Tried again at once; if that fails too, it is told.
+                        self.sync.syncer.failing = false;
+                        self.sync.syncer.soon();
+                        self.toast(
+                            now,
+                            tr!(
+                                "Synchronisation : identifiant de connexion mis à jour d'après « {name} ». Si un \
+                                 téléphone utilise la synchronisation, scannez-y à nouveau le code d'appairage.",
+                                name
+                            ),
+                            false,
+                        );
+                    } else if !was_failing && !matches!(self.dialog, Some(Dialog::Sync(_))) {
+                        // Said once, not at every round while it lasts.
                         self.toast(now, tr!("Synchronisation impossible : {message}", message), true);
                     }
                 }
@@ -279,7 +294,7 @@ impl App {
         if let Some(problem) = &settings.extra.problem {
             return Err(problem.clone());
         }
-        let private_key = match &settings.key_path {
+        let key_file = match &settings.key_path {
             Some(path) => {
                 let size = std::fs::metadata(path).map(|metadata| metadata.len()).unwrap_or(u64::MAX);
                 if size > sync::keys::MAX_KEY_FILE {
@@ -290,17 +305,66 @@ impl App {
             }
             None => String::new(),
         };
-        let with_key = !private_key.trim().is_empty();
-        let login = SftpLogin {
-            user: settings.user.clone(),
-            password: if with_key { settings.extra.password.clone().unwrap_or_default() } else { settings.secret.clone() },
-            passphrase: if with_key { settings.secret.clone() } else { String::new() },
-            private_key,
+        let login = if !key_file.trim().is_empty() {
+            // The secret of the connection is then the key's passphrase.
+            SftpLogin {
+                user: settings.user.clone(),
+                password: settings.extra.password.clone().unwrap_or_default(),
+                passphrase: settings.secret.clone(),
+                private_key: key_file,
+            }
+        } else {
+            // Automatic, the key of ~/.ssh the server took from this
+            // computer comes first, as it does here: the server may no
+            // longer take the password (root with `prohibit-password`).
+            let accepted = (profile.auth == AuthMethod::Auto)
+                .then(|| sync::keys::accepted_default_key(&settings.user, &settings.host, settings.port))
+                .flatten();
+            SftpLogin {
+                user: settings.user.clone(),
+                password: settings.secret.clone(),
+                passphrase: String::new(),
+                private_key: accepted.map(|key| key.content).unwrap_or_default(),
+            }
         };
-        if !with_key && login.password.is_empty() {
+        if login.private_key.trim().is_empty() && login.password.is_empty() {
             return Err(agent_only());
         }
         Ok(login)
+    }
+
+    /// The SFTP server of the synchronisation turned its login down: the
+    /// connection to the same server and account gives the login it works
+    /// with now (the key of ~/.ssh the server took, say), which replaces
+    /// it. Returns that connection's name when the pairing changed.
+    fn refresh_sync_login(&mut self, now: f64) -> Option<String> {
+        let pairing = self.sync.pairing.as_ref()?;
+        let StoreSpec::Sftp { host, port, user, .. } = &pairing.store else {
+            return None;
+        };
+        let port = if *port == 0 { 22 } else { *port };
+        let (name, login) = self
+            .profiles
+            .iter()
+            .filter(|profile| {
+                profile.protocol == Protocol::Sftp
+                    && profile.port() == port
+                    && profile.host().trim().eq_ignore_ascii_case(host.trim())
+            })
+            .find_map(|profile| {
+                let login = self.sftp_login(profile).ok()?;
+                (login.user == *user).then(|| (profile.title().to_owned(), login))
+            })?;
+        let mut pairing = pairing.clone();
+        if !sync::refresh_sftp_login(&mut pairing, &login) {
+            return None;
+        }
+        if let Err(error) = sync::save_pairing(&pairing) {
+            self.toast(now, tr!("enregistrement impossible : {error}", error), true);
+            return None;
+        }
+        self.sync.pairing = Some(pairing);
+        Some(name)
     }
 
     /// The bucket offered is the one the connection opens on, if any.
