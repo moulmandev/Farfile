@@ -3,6 +3,20 @@
 Each release's section here becomes its notes on GitHub, and what the update
 dialog shows. Add a `## x.y.z` section before tagging `vx.y.z`.
 
+## 0.6.3
+
+- **Synchronisation recovers when its server stops taking the password.**
+  A synchronisation kept in a folder of an SFTP server logs in with what
+  its connection had when it was set up. If that server later refuses it
+  (password logins for root switched off, say) while the connection still
+  gets in with a key of `~/.ssh`, Farfile now takes that key for the
+  synchronisation and tries again at once. A phone that uses the
+  synchronisation then needs the pairing code scanned again. New set-ups
+  take that key from the start.
+- **The warning is clearer, and shown once.** When the server refuses the
+  login, the message names it and says what to do, instead of an
+  untranslated "the server refused the login" coming back every minute.
+
 ## 0.6.2
 
 - **Copying in the terminal works the same everywhere.** In vim, nano, mc
