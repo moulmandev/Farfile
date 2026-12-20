@@ -384,6 +384,33 @@ fn modified(meta: &std::fs::Metadata) -> Option<i64> {
     time.duration_since(UNIX_EPOCH).ok().map(|elapsed| elapsed.as_secs() as i64)
 }
 
+pub(crate) fn sync_entries(dir: &Path, mirror: bool) -> Result<Vec<Entry>> {
+    let unreadable = || tr!("impossible de lire {path}", path = dir.display());
+    let mut entries = Vec::new();
+    for item in std::fs::read_dir(dir).with_context(unreadable)? {
+        let item = item.with_context(unreadable)?;
+        let name = item.file_name().into_string().map_err(|name| {
+            anyhow::anyhow!(tr!("nom de fichier invalide : « {name} »", name = name.to_string_lossy()))
+        })?;
+        let meta = item.metadata().with_context(|| tr!("impossible de lire {path}", path = item.path().display()))?;
+        let special = !meta.is_file() && !meta.is_dir();
+        if mirror && (special || protected(&meta)) {
+            bail!(tr!("Élément non pris en charge en mode miroir : {path}", path = item.path().display()));
+        }
+        if special {
+            continue;
+        }
+        entries.push(Entry {
+            name,
+            kind: if meta.is_dir() { EntryKind::Folder } else { EntryKind::File },
+            size: meta.is_file().then_some(meta.len()),
+            modified: modified(&meta),
+            ..Entry::default()
+        });
+    }
+    Ok(entries)
+}
+
 /// The entries of a folder of the disk. Links show as what they point to.
 fn read_folder(dir: &Path) -> Result<Vec<Entry>> {
     let listed = std::fs::read_dir(dir).with_context(|| tr!("impossible de lire {path}", path = dir.display()))?;
@@ -490,6 +517,12 @@ impl Storage for LocalStorage {
         }
         let dir = self.resolve(path)?;
         let entries = blocking(move || read_folder(&dir)).await?;
+        Ok(ListPage { entries, next: None })
+    }
+
+    async fn list_mirror_page(&self, path: &RemotePath, _cursor: Option<String>) -> Result<ListPage> {
+        let dir = self.resolve(path)?;
+        let entries = blocking(move || sync_entries(&dir, true)).await?;
         Ok(ListPage { entries, next: None })
     }
 
@@ -769,6 +802,7 @@ pub mod tests {
             .map(|entry| entry.name)
             .collect();
         assert_eq!(names, ["visible.txt"]);
+        assert!(storage.list_mirror_page(&RemotePath::parse("Essai"), None).await.is_err());
         // Hidden and system files delete like any other: `Scratch` cleans up.
     }
 

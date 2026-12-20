@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use anyhow::Result;
+use anyhow::{Context, Result, bail};
 use futures_util::{StreamExt, stream};
 use tokio::sync::{Notify, oneshot};
 
@@ -501,24 +501,26 @@ pub(super) async fn upload(handle: Handle, storage: Arc<dyn Storage>, sources: V
     start(&handle, &batch, jobs);
 }
 
-/// Every regular file below `dir`, with its path relative to the parent of
-/// `dir` (which starts with `prefix`), its size and its date.
-fn walk_local(dir: &Path, prefix: &str, files: &mut Vec<(PathBuf, String, Version)>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let relative = format!("{prefix}/{}", entry.file_name().to_string_lossy());
-        match entry.file_type() {
-            Ok(kind) if kind.is_dir() => walk_local(&entry.path(), &relative, files),
-            Ok(kind) if kind.is_file() => {
-                if let Some(version) = local_version(&entry.path()) {
-                    files.push((entry.path(), relative, version));
-                }
+fn walk_local(root: PathBuf, mirror: bool) -> Result<BTreeMap<String, FileInfo>> {
+    let mut files = BTreeMap::new();
+    let mut pending = vec![(root, String::new())];
+    while let Some((dir, prefix)) = pending.pop() {
+        for entry in crate::storage::local::sync_entries(&dir, mirror)? {
+            let relative = format!("{prefix}{}", entry.name);
+            if entry.is_dir() {
+                pending.push((dir.join(entry.name), format!("{relative}/")));
+            } else {
+                files.insert(
+                    relative,
+                    FileInfo {
+                        size: entry.size.unwrap_or(0),
+                        modified: entry.modified,
+                    },
+                );
             }
-            _ => {}
         }
     }
+    Ok(files)
 }
 
 /// What a local folder to upload holds.
@@ -569,7 +571,7 @@ fn start(handle: &Handle, batch: &Arc<Batch>, jobs: Vec<Job>) {
     let conflicts = jobs.iter().filter(|job| job.existing.is_some()).count();
     batch.unsettled.fetch_add(conflicts, Ordering::Relaxed);
     for job in jobs {
-        spawn(handle, batch, job);
+        spawn(handle, batch, job, None);
     }
 }
 
@@ -597,13 +599,13 @@ fn new_transfer(handle: &Handle, job: &Job) -> (Arc<Transfer>, Arc<Control>) {
 }
 
 /// Lists one file and starts it.
-fn spawn(handle: &Handle, batch: &Arc<Batch>, job: Job) {
+fn spawn(handle: &Handle, batch: &Arc<Batch>, job: Job, completed: Option<oneshot::Sender<()>>) {
     let (transfer, control) = new_transfer(handle, &job);
     handle.emit(Event::TransferAdded(transfer.clone()));
     // Its place in the queue is taken now, in the order asked for. Not when
     // there is a question first: the answer may be long to come.
     let ticket = job.existing.is_none().then(|| job.slots(handle).ticket(transfer.id, false));
-    tokio::spawn(run(handle.clone(), batch.clone(), transfer, control, job, ticket));
+    tokio::spawn(run(handle.clone(), batch.clone(), transfer, control, job, ticket, completed));
 }
 
 /// What a folder transfer is doing.
@@ -926,7 +928,7 @@ fn spawn_part(handle: &Handle, batch: &Arc<Batch>, parent: &Transfer, mut job: J
         transfer.pause();
     }
     let ticket = job.existing.is_none().then(|| job.slots(handle).ticket(transfer.id, false));
-    tokio::spawn(run(handle.clone(), batch.clone(), transfer, control, job, ticket));
+    tokio::spawn(run(handle.clone(), batch.clone(), transfer, control, job, ticket, None));
     handle.ctx.request_repaint();
 }
 
@@ -1349,6 +1351,7 @@ async fn run(
     control: Arc<Control>,
     mut job: Job,
     mut ticket: Option<Ticket>,
+    mut completed: Option<oneshot::Sender<()>>,
 ) {
     let repaint = || handle.ctx.request_repaint();
     let mut mode = if job.resume { Mode::Continue } else { Mode::Fresh };
@@ -1416,7 +1419,11 @@ async fn run(
         match result {
             Ok(()) => {
                 finish(&handle, &job).await;
+                let cancelled = transfer.progress.is_cancelled() && !transfer.progress.is_paused();
                 transfer.set_state(TransferState::Done);
+                if let Some(sender) = completed && !cancelled {
+                    let _ = sender.send(());
+                }
                 return repaint();
             }
             Err(_) if transfer.progress.is_paused() => {
@@ -1434,6 +1441,7 @@ async fn run(
             }
             Err(error) => {
                 transfer.set_state(TransferState::Failed(describe(&error)));
+                drop(completed.take());
                 repaint();
                 // "Réessayer" goes on from what arrived, where possible.
                 if let Some(request) = until_resumed(&control).await {
@@ -1692,6 +1700,35 @@ fn set_local_mtime(path: &Path, modified: i64) {
     }
 }
 
+fn validate_mirror_paths<'a>(paths: impl Iterator<Item = &'a String>, lines: &[SyncLine], remote_is_disk: bool) -> Result<()> {
+    let key = |path: &str| {
+        if cfg!(any(windows, target_os = "macos")) {
+            path.to_lowercase()
+        } else {
+            path.to_owned()
+        }
+    };
+    let mut names = HashMap::new();
+    for path in paths {
+        if path.split('/').any(|part| safe_component(part) != part) {
+            bail!(tr!("nom de fichier invalide : « {name} »", name = path));
+        }
+        if let Some(other) = names.insert(key(path), path)
+            && other != path
+        {
+            bail!(tr!("Conflit de noms en mode miroir : « {first} » et « {second} »", first = other, second = path));
+        }
+    }
+    for line in lines {
+        if (line.action == SyncAction::Download || (remote_is_disk && line.action == SyncAction::Upload))
+            && let Some(other) = names.get(&key(&format!("{}.part", line.relative)))
+        {
+            bail!(tr!("Conflit de noms en mode miroir : « {first} » et « {second} »", first = line.relative, second = other));
+        }
+    }
+    Ok(())
+}
+
 /// Compares a local folder with a remote one, for the preview of a
 /// synchronisation.
 pub(super) async fn sync_compare(
@@ -1703,7 +1740,8 @@ pub(super) async fn sync_compare(
     rules: Rules,
 ) {
     let result = async {
-        let remote_files = storage.list_deep_dated(&remote).await?;
+        let mirror = rules.mirror && rules.direction.can_mirror();
+        let remote_files = storage.list_deep_dated(&remote, mirror).await?;
         let remote_files: BTreeMap<String, FileInfo> = remote_files
             .into_iter()
             .map(|file| {
@@ -1714,36 +1752,25 @@ pub(super) async fn sync_compare(
                 (file.relative, info)
             })
             .collect();
-        let root = local.clone();
-        let local_files = tokio::task::spawn_blocking(move || {
-            let mut files = Vec::new();
-            walk_local(&root, "", &mut files);
-            files
-        })
-        .await?;
-        let mut local_map = BTreeMap::new();
-        for (_, relative, version) in local_files {
-            // `walk_local` starts every path with the prefix and a slash.
-            let relative = relative.trim_start_matches('/').to_owned();
-            // What an interrupted download left is not a file of the user.
-            if let Some(original) = relative.strip_suffix(".part")
-                && remote_files.contains_key(original)
-            {
-                continue;
-            }
-            local_map.insert(
-                relative,
-                FileInfo {
-                    size: version.size,
-                    modified: version.modified,
-                },
-            );
+        let mut local_map = tokio::task::spawn_blocking(move || walk_local(local, mirror))
+            .await
+            .context(tr!("tâche interrompue"))??;
+        let is_partial = |relative: &str| {
+            relative.strip_suffix(".part").is_some_and(|original| remote_files.contains_key(original))
+        };
+        if !mirror {
+            local_map.retain(|relative, _| !is_partial(relative));
         }
         let rules = Rules {
             precision: rules.precision.max(storage.date_precision()),
             ..rules
         };
-        anyhow::Ok(crate::transfers::sync::compare(&local_map, &remote_files, rules))
+        let mut lines = crate::transfers::sync::compare(&local_map, &remote_files, rules);
+        if mirror {
+            lines.retain(|line| line.remote.is_some() || !is_partial(&line.relative));
+            validate_mirror_paths(local_map.keys().chain(remote_files.keys()), &lines, storage.local().is_some())?;
+        }
+        anyhow::Ok(lines)
     }
     .await
     .map_err(|error| describe(&error));
@@ -1763,61 +1790,62 @@ pub(super) async fn sync_run(
         path.extend(safe_components(relative));
         path
     };
+    let interrupted = || {
+        handle.notice(
+            tr!("Synchronisation : transfert interrompu. Aucune suppression effectuée. Comparez à nouveau les dossiers."),
+            true,
+        );
+    };
     // Decided line by line in the preview: nothing more to ask.
     let batch = Batch::new(&handle, ConflictPolicy::Overwrite);
     let mut jobs = Vec::new();
     let mut deletions = Vec::new();
     for line in lines.into_iter().filter(|line| line.selected) {
-        match line.action {
-            SyncAction::Upload => {
-                let Some(file) = line.local else {
-                    continue;
-                };
-                jobs.push(Job {
-                    storage: storage.clone(),
-                    direction: Direction::Upload,
-                    remote: remote.child(&line.relative),
-                    local: local_path(&line.relative),
-                    source: Version {
-                        size: file.size,
-                        modified: file.modified,
-                    },
-                    existing: None,
-                    resume: false,
-                    keep_date: true,
-                    small: false,
-                });
-            }
-            SyncAction::Download => {
-                let Some(file) = line.remote else {
-                    continue;
-                };
-                jobs.push(Job {
-                    storage: storage.clone(),
-                    direction: Direction::Download,
-                    remote: remote.child(&line.relative),
-                    local: local_path(&line.relative),
-                    source: Version {
-                        size: file.size,
-                        modified: file.modified,
-                    },
-                    existing: None,
-                    resume: false,
-                    keep_date: true,
-                    small: false,
-                });
-            }
-            _ if line.action.is_delete() => deletions.push(line),
-            _ => {}
+        if line.action.is_delete() {
+            deletions.push(line);
+            continue;
         }
+        let (direction, source) = if line.action == SyncAction::Upload {
+            (Direction::Upload, line.local)
+        } else {
+            (Direction::Download, line.remote)
+        };
+        let Some(file) = source else {
+            return interrupted();
+        };
+        jobs.push(Job {
+            storage: storage.clone(),
+            direction,
+            remote: remote.child(&line.relative),
+            local: local_path(&line.relative),
+            source: Version {
+                size: file.size,
+                modified: file.modified,
+            },
+            existing: None,
+            resume: false,
+            keep_date: true,
+            small: false,
+        });
     }
-    let transfers = jobs.len();
-    start(&handle, &batch, jobs);
     if deletions.is_empty() {
-        if transfers == 0 {
+        if jobs.is_empty() {
             handle.notice(tr!("Rien à synchroniser"), false);
         }
+        start(&handle, &batch, jobs);
         return;
+    }
+
+    let mut completions = stream::FuturesUnordered::new();
+    for job in jobs {
+        let (sender, receiver) = oneshot::channel();
+        completions.push(receiver);
+        spawn(&handle, &batch, job, Some(sender));
+    }
+    while let Some(result) = completions.next().await {
+        if result.is_err() {
+            return interrupted();
+        }
     }
 
     let results: Vec<(SyncAction, String, Result<()>)> = stream::iter(deletions)

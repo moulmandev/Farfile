@@ -274,6 +274,24 @@ impl Probe {
             probe.transfers.len() >= count && probe.transfers.iter().all(|transfer| transfer.state().is_finished())
         });
     }
+
+    fn mirror_preview(
+        &mut self,
+        worker: &Worker,
+        memory: &Arc<Memory>,
+        local: PathBuf,
+        direction: SyncDirection,
+    ) -> Result<Vec<SyncLine>, String> {
+        let rules = Rules {
+            direction,
+            mirror: true,
+            precision: 2,
+            remote_keeps_dates: true,
+        };
+        worker.sync_compare(7, memory.clone(), RemotePath::parse("/site"), local, rules);
+        self.until("the mirror comparison", |probe| !probe.compared.is_empty());
+        self.compared.remove(0).1
+    }
 }
 
 fn state_of(transfer: &Transfer) -> TransferState {
@@ -609,6 +627,134 @@ fn a_synchronisation_compares_then_makes_both_sides_match() {
     worker.sync_compare(8, memory, remote, dir.0.clone(), rules);
     probe.until("the second comparison", |probe| !probe.compared.is_empty());
     assert_eq!(probe.compared.remove(0).1.unwrap(), []);
+}
+
+#[test]
+fn a_mirror_rejects_an_unreadable_source_instead_of_proposing_deletions() {
+    let dir = Scratch::new("missing-source");
+    let memory = Arc::new(Memory::default());
+    memory.put("/site/keep.txt", b"keep", T);
+    let (worker, events) = Worker::new(egui::Context::default());
+    let mut probe = Probe::new(events);
+    let result = probe.mirror_preview(&worker, &memory, dir.path("missing"), SyncDirection::Upload);
+    assert!(result.unwrap_err().contains("missing"));
+
+    std::fs::write(dir.path("local.txt"), "keep").unwrap();
+    memory.put(&format!("/site/{}deep.txt", "sub/".repeat(65)), b"deep", T);
+    let result = probe.mirror_preview(&worker, &memory, dir.0.clone(), SyncDirection::Download);
+    assert!(result.unwrap_err().contains("sub/sub"));
+}
+
+#[test]
+fn a_mirror_rejects_paths_that_would_be_renamed_on_disk() {
+    let dir = Scratch::new("ambiguous-name");
+    std::fs::write(dir.path("a_b"), "keep").unwrap();
+    let memory = Arc::new(Memory::default());
+    memory.put("/site/a:b", b"new", T);
+    let (worker, events) = Worker::new(egui::Context::default());
+    let mut probe = Probe::new(events);
+    let result = probe.mirror_preview(&worker, &memory, dir.0.clone(), SyncDirection::Download);
+    assert!(result.unwrap_err().contains("a:b"));
+    if cfg!(any(windows, target_os = "macos")) {
+        let names = ["NAME".to_owned(), "name".to_owned()];
+        assert!(validate_mirror_paths(names.iter(), &[], false).is_err());
+    }
+}
+
+#[test]
+fn a_mirror_does_not_use_another_file_as_temporary_storage() {
+    let dir = Scratch::new("partial-name");
+    let memory = Arc::new(Memory::default());
+    memory.put("/site/report", b"new", T);
+    memory.put("/site/report.part", b"keep", T);
+    let (worker, events) = Worker::new(egui::Context::default());
+    let mut probe = Probe::new(events);
+    let result = probe.mirror_preview(&worker, &memory, dir.0.clone(), SyncDirection::Download);
+    assert!(result.unwrap_err().contains("report.part"));
+
+    std::fs::write(dir.path("report.part"), "keep").unwrap();
+    let lines = probe.mirror_preview(&worker, &memory, dir.0.clone(), SyncDirection::Upload).unwrap();
+    assert!(!lines.iter().any(|line| line.relative == "report.part" && line.action.is_delete()));
+}
+
+#[test]
+fn a_mirror_waits_for_every_download_including_a_paused_one() {
+    let dir = Scratch::new("paused-mirror");
+    std::fs::write(dir.path("orphan"), "old").unwrap();
+    let memory = Arc::new(Memory::slow());
+    memory.put("/site/fast", b"ready", T);
+    memory.put("/site/slow", &content(1024 * 1024), T);
+    let (worker, events) = Worker::new(egui::Context::default());
+    let mut probe = Probe::new(events);
+    let lines = probe.mirror_preview(&worker, &memory, dir.0.clone(), SyncDirection::Download).unwrap();
+    worker.sync_run(memory, RemotePath::parse("/site"), dir.0.clone(), lines);
+    let slow = probe.transfer("slow");
+    wait_state(&probe.transfer("fast"), TransferState::Done);
+    probe.until("some data", |_| slow.progress.snapshot().0 > 100 * 1024);
+    slow.pause();
+    wait_state(&slow, TransferState::Paused);
+    assert!(dir.path("orphan").exists());
+    slow.resume();
+    wait_state(&slow, TransferState::Done);
+    probe.until("the deletion", |probe| !probe.notices.is_empty());
+    assert!(!dir.path("orphan").exists());
+}
+
+#[test]
+fn cancelling_a_download_cancels_the_mirror_deletions() {
+    let dir = Scratch::new("cancel-mirror");
+    std::fs::write(dir.path("orphan"), "keep").unwrap();
+    let memory = Arc::new(Memory::slow());
+    memory.put("/site/slow", &content(1024 * 1024), T);
+    let (worker, events) = Worker::new(egui::Context::default());
+    let mut probe = Probe::new(events);
+    let lines = probe.mirror_preview(&worker, &memory, dir.0.clone(), SyncDirection::Download).unwrap();
+    worker.sync_run(memory, RemotePath::parse("/site"), dir.0.clone(), lines);
+    let transfer = probe.transfer("slow");
+    probe.until("some data", |_| transfer.progress.snapshot().0 > 100 * 1024);
+    transfer.cancel();
+    wait_state(&transfer, TransferState::Cancelled);
+    probe.until("the interruption notice", |probe| !probe.notices.is_empty());
+    assert_eq!(std::fs::read(dir.path("orphan")).unwrap(), b"keep");
+}
+
+#[test]
+fn retrying_a_failed_upload_does_not_revive_mirror_deletions() {
+    let dir = Scratch::new("retry-mirror");
+    std::fs::write(dir.path("source"), "new").unwrap();
+    let memory = Arc::new(Memory::default());
+    memory.put("/site/orphan", b"keep", T);
+    let (worker, events) = Worker::new(egui::Context::default());
+    let mut probe = Probe::new(events);
+    let lines = probe.mirror_preview(&worker, &memory, dir.0.clone(), SyncDirection::Upload).unwrap();
+    std::fs::remove_file(dir.path("source")).unwrap();
+    worker.sync_run(memory.clone(), RemotePath::parse("/site"), dir.0.clone(), lines);
+    let transfer = probe.transfer("source");
+    probe.until("the interruption notice", |probe| !probe.notices.is_empty());
+    assert!(matches!(transfer.state(), TransferState::Failed(_)));
+    assert_eq!(memory.get("/site/orphan").unwrap(), b"keep");
+    std::fs::write(dir.path("source"), "new").unwrap();
+    transfer.resume();
+    wait_state(&transfer, TransferState::Done);
+    assert_eq!(memory.get("/site/source").unwrap(), b"new");
+    assert_eq!(memory.get("/site/orphan").unwrap(), b"keep");
+}
+
+#[test]
+fn an_empty_mirror_source_can_still_delete_selected_files() {
+    let dir = Scratch::new("empty-mirror");
+    let memory = Arc::new(Memory::default());
+    memory.put("/site/delete", b"old", T);
+    memory.put("/site/keep", b"keep", T);
+    let (worker, events) = Worker::new(egui::Context::default());
+    let mut probe = Probe::new(events);
+    let mut lines = probe.mirror_preview(&worker, &memory, dir.0.clone(), SyncDirection::Upload).unwrap();
+    lines.iter_mut().find(|line| line.relative == "keep").unwrap().selected = false;
+    worker.sync_run(memory.clone(), RemotePath::parse("/site"), dir.0.clone(), lines);
+    probe.until("the deletion", |probe| !probe.notices.is_empty());
+    assert!(probe.transfers.is_empty());
+    assert!(memory.get("/site/delete").is_none());
+    assert_eq!(memory.get("/site/keep").unwrap(), b"keep");
 }
 
 fn folder_item(path: &str) -> Item {

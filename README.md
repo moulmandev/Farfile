@@ -64,7 +64,10 @@ Service (GNOME Keyring, KWallet) to remember passwords.
 - **Transfers** that resume, with speed limits, a number running at once,
   rules for files that exist already, pausing and folder synchronisation;
   copies between two views side by side, from any connection to any other;
-  drag and drop with the file manager, both ways
+  drag and drop with the file manager, both ways. Mirror mode stops on
+  incomplete listings and waits for all selected transfers to succeed
+  before deleting files. After a failure or cancellation, compare again
+  to review any pending deletions.
 - **Editing**: a built-in text editor with syntax colours, encodings and line
   endings that saves straight back to the server, or any local program, the
   file sent back when it is saved there

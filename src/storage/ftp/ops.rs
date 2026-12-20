@@ -168,6 +168,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn mirror_listings_accept_headers_but_reject_unreadable_entries() {
+        let posix = vec!["total 1".to_owned(), "-rw-r--r-- 1 dev www 4 Nov 05 13:46 file".to_owned()];
+        assert_eq!(FtpStorage::parse_listing(posix, false, true).unwrap().len(), 1);
+        let mlsd = vec![
+            "type=cdir; /site".to_owned(),
+            "type=pdir; /".to_owned(),
+            "type=file;size=1; a b".to_owned(),
+        ];
+        let entries = FtpStorage::parse_listing(mlsd, true, true).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].name, "a b");
+        let broken = vec!["not a listing".to_owned()];
+        assert!(FtpStorage::parse_listing(broken.clone(), false, true).is_err());
+        assert!(FtpStorage::parse_listing(broken, false, false).unwrap().is_empty());
+        assert!(FtpStorage::parse_listing(vec!["size=4; no-type".to_owned()], true, true).is_err());
+    }
+
+    #[test]
     fn listings_tell_permissions_and_owners() {
         let posix = listing_details("drwxr-x--- 2 dev www-data 4096 Nov 05 13:46 site web", false);
         assert_eq!(posix.permissions, Some(0o750));

@@ -772,7 +772,7 @@ impl Storage for SftpStorage {
     }
 
     /// Like [`Storage::walk`]: linked folders are not followed.
-    async fn list_deep_dated(&self, path: &RemotePath) -> Result<Vec<DeepFile>> {
+    async fn list_deep_dated(&self, path: &RemotePath, mirror: bool) -> Result<Vec<DeepFile>> {
         let live = self.session().await?;
         let mut files = Vec::new();
         let mut pending = vec![(path.to_string(), String::new())];
@@ -780,14 +780,13 @@ impl Storage for SftpStorage {
             for item in live.sftp.read_dir(dir.as_str()).await? {
                 let name = item.file_name();
                 let mut meta = item.metadata();
-                let relative = if prefix.is_empty() {
-                    name.clone()
-                } else {
-                    format!("{prefix}/{name}")
-                };
-                if meta.is_dir() {
+                let relative = below(&prefix, &name);
+                if meta.file_type().is_dir() {
                     pending.push((join(&dir, &name), relative));
                     continue;
+                }
+                if mirror && !meta.file_type().is_file() {
+                    bail!(tr!("Élément non pris en charge en mode miroir : {path}", path = relative));
                 }
                 if meta.is_symlink() {
                     match live.sftp.metadata(join(&dir, &name)).await {

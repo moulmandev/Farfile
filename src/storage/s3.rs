@@ -683,7 +683,7 @@ impl Storage for S3Storage {
     }
 
     /// One listing of every key, which carries the dates already.
-    async fn list_deep_dated(&self, path: &RemotePath) -> Result<Vec<DeepFile>> {
+    async fn list_deep_dated(&self, path: &RemotePath, mirror: bool) -> Result<Vec<DeepFile>> {
         let (bucket, prefix) = split(path, true).context(tr!("choisissez d'abord un bucket"))?;
         let mut files = Vec::new();
         let mut token = None;
@@ -699,6 +699,9 @@ impl Storage for S3Storage {
                 .map_err(s3_err)?;
             for object in page.contents() {
                 let Some(key) = object.key() else {
+                    if mirror {
+                        bail!(tr!("Liste de fichiers incomplète : {path}", path));
+                    }
                     continue;
                 };
                 // Folder markers are not files.
@@ -706,12 +709,17 @@ impl Storage for S3Storage {
                     continue;
                 }
                 files.push(DeepFile {
-                    relative: key.strip_prefix(prefix.as_str()).unwrap_or(key).to_owned(),
+                    relative: key.strip_prefix(prefix.as_str())
+                        .with_context(|| tr!("Liste de fichiers incomplète : {path}", path))?
+                        .to_owned(),
                     size: object.size().unwrap_or(0).max(0) as u64,
                     modified: object.last_modified().map(|date| date.secs()),
                 });
             }
             token = page.next_continuation_token().map(str::to_owned);
+            if mirror && page.is_truncated() != Some(false) && token.as_deref().is_none_or(str::is_empty) {
+                bail!(tr!("Liste de fichiers incomplète : {path}", path));
+            }
             if token.is_none() {
                 return Ok(files);
             }

@@ -225,7 +225,7 @@ impl FtpStorage {
         })
     }
 
-    async fn list_dir(&self, ftp: &mut FtpStream, dir: &str) -> FtpResult<Vec<Entry>> {
+    async fn list_dir(&self, ftp: &mut FtpStream, dir: &str, mirror: bool) -> FtpResult<Vec<Entry>> {
         // Listing the working directory avoids quoting trouble with names
         // that contain spaces.
         ftp.cwd(dir).await?;
@@ -235,18 +235,46 @@ impl FtpStorage {
         } else {
             ftp.list(None).await?
         };
+        Self::parse_listing(lines, mlsd, mirror)
+    }
 
+    fn parse_listing(lines: Vec<String>, mlsd: bool, mirror: bool) -> FtpResult<Vec<Entry>> {
         let mut entries = Vec::new();
         for line in lines {
+            if mirror {
+                if line.trim().is_empty() {
+                    continue;
+                }
+                if mlsd {
+                    let (facts, _) = line.split_once("; ").ok_or(FtpError::BadResponse)?;
+                    let kind = facts.split(';').find_map(|fact| {
+                        let (key, value) = fact.split_once('=')?;
+                        key.eq_ignore_ascii_case("type").then(|| value.to_ascii_lowercase())
+                    });
+                    match kind.as_deref() {
+                        Some("cdir" | "pdir") => continue,
+                        Some("file" | "dir") => {}
+                        _ => return Err(FtpError::BadResponse),
+                    }
+                } else if line.trim().strip_prefix("total ").is_some_and(|count| count.trim().parse::<u64>().is_ok()) {
+                    continue;
+                }
+            }
             let parsed = if mlsd {
                 ListParser::parse_mlsd(&line)
             } else {
                 ListParser::parse_posix(&line).or_else(|_| ListParser::parse_dos(&line))
             };
             let Ok(file) = parsed else {
+                if mirror {
+                    return Err(FtpError::BadResponse);
+                }
                 continue;
             };
             let name = file.name().to_owned();
+            if mirror && (name.is_empty() || name.contains('/') || file.is_symlink()) {
+                return Err(FtpError::BadResponse);
+            }
             if name.is_empty() || name == "." || name == ".." {
                 continue;
             }
@@ -272,7 +300,7 @@ impl FtpStorage {
     async fn walk_tree(&self, ftp: &mut FtpStream, root: String, found: FoundSink<'_>) -> FtpResult<()> {
         let mut pending = vec![(root, String::new())];
         while let Some((dir, prefix)) = pending.pop() {
-            let entries = match self.list_dir(ftp, &dir).await {
+            let entries = match self.list_dir(ftp, &dir, false).await {
                 Ok(entries) => entries,
                 // Refused by the server: the connection is still fine.
                 Err(FtpError::UnexpectedResponse(response)) if !prefix.is_empty() => {
@@ -306,7 +334,7 @@ impl FtpStorage {
         let mut folders = Vec::new();
         let mut pending = vec![root];
         while let Some(dir) = pending.pop() {
-            for entry in self.list_dir(ftp, &dir).await? {
+            for entry in self.list_dir(ftp, &dir, false).await? {
                 let child = join(&dir, &entry.name);
                 if entry.is_dir() {
                     pending.push(child);
@@ -332,8 +360,15 @@ impl FtpStorage {
 impl Storage for FtpStorage {
     async fn list_page(&self, path: &RemotePath, _cursor: Option<String>) -> Result<ListPage> {
         let mut lease = self.lease().await?;
-        let listed = self.list_dir(lease.ftp(), &path.to_string()).await;
+        let listed = self.list_dir(lease.ftp(), &path.to_string(), false).await;
         let entries = lease.settle(listed)?;
+        Ok(ListPage { entries, next: None })
+    }
+
+    async fn list_mirror_page(&self, path: &RemotePath, _cursor: Option<String>) -> Result<ListPage> {
+        let mut lease = self.lease().await?;
+        let listed = self.list_dir(lease.ftp(), &path.to_string(), true).await;
+        let entries = lease.settle(listed).with_context(|| tr!("Liste de fichiers incomplète : {path}", path))?;
         Ok(ListPage { entries, next: None })
     }
 

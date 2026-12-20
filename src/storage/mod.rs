@@ -449,9 +449,13 @@ pub trait Storage: Send + Sync + 'static {
         self.delete(dest, false).await.map(|_| ())
     }
 
+    async fn list_mirror_page(&self, path: &RemotePath, cursor: Option<String>) -> Result<ListPage> {
+        self.list_page(path, cursor).await
+    }
+
     /// Every file below `path`, with its date: what synchronising compares.
     /// By default the folders are listed one by one.
-    async fn list_deep_dated(&self, path: &RemotePath) -> Result<Vec<DeepFile>> {
+    async fn list_deep_dated(&self, path: &RemotePath, mirror: bool) -> Result<Vec<DeepFile>> {
         /// Deeper than this is a loop of links rather than real folders.
         const MAX_DEPTH: usize = 64;
         let mut files = Vec::new();
@@ -459,13 +463,13 @@ pub trait Storage: Send + Sync + 'static {
         while let Some((dir, prefix, depth)) = pending.pop() {
             let mut cursor = None;
             loop {
-                let page = self.list_page(&dir, cursor).await?;
+                let page = if mirror {
+                    self.list_mirror_page(&dir, cursor).await?
+                } else {
+                    self.list_page(&dir, cursor).await?
+                };
                 for entry in page.entries {
-                    let relative = if prefix.is_empty() {
-                        entry.name.clone()
-                    } else {
-                        format!("{prefix}/{}", entry.name)
-                    };
+                    let relative = below(&prefix, &entry.name);
                     if !entry.is_dir() {
                         files.push(DeepFile {
                             relative,
@@ -474,6 +478,8 @@ pub trait Storage: Send + Sync + 'static {
                         });
                     } else if depth < MAX_DEPTH {
                         pending.push((dir.child(&entry.name), relative, depth + 1));
+                    } else {
+                        bail!(tr!("Dossier trop profond pour la synchronisation : {path}", path = relative));
                     }
                 }
                 cursor = page.next;
