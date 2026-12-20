@@ -100,7 +100,7 @@ pub fn before_input(
     if focused {
         shortcuts(ui, terminal, prefs, actions);
     }
-    if response.clicked() || response.drag_started() {
+    if response.clicked() || response.drag_started_by(egui::PointerButton::Primary) {
         terminal.extras.all_selected = false;
     }
 

@@ -276,8 +276,11 @@ pub(crate) fn cursor_state(
     (shape, lit, Some(next + 0.01))
 }
 
-/// Selection, copy and paste with the mouse, and the wheel, unless the
-/// running program takes the mouse. Returns whether it does.
+/// Selection, copy and paste with the mouse, and the wheel. A program that
+/// asked for the mouse (vim, htop, mc…) gets the clicks and the wheel, but
+/// dragging with the left button always selects text and the right button
+/// always opens the menu, so copying works the same whatever runs. Returns
+/// whether a program has the mouse.
 fn pointer(
     ui: &Ui,
     response: &egui::Response,
@@ -286,20 +289,22 @@ fn pointer(
     prefs: &TerminalPrefs,
     interactive: bool,
 ) -> bool {
-    if interactive && report_mouse(ui, response, grid, terminal) {
-        return true;
-    }
+    let program_has_mouse = interactive && report_mouse(ui, response, grid, terminal);
 
-    if response.drag_started() {
+    // Only the left button selects: a right click that slipped a little is
+    // still a right click, not a selection that wipes the one there was.
+    if response.drag_started_by(PointerButton::Primary) {
         let origin = ui.input(|input| input.pointer.press_origin());
         if let Some(pos) = origin {
             let cell = grid.cell_at(pos);
             terminal.selection = Some((cell, cell));
         }
-    } else if response.dragged() {
+    } else if response.dragged_by(PointerButton::Primary) {
         if let (Some(pos), Some((start, _))) = (response.interact_pointer_pos(), terminal.selection) {
             terminal.selection = Some((start, grid.cell_at(pos)));
         }
+    } else if program_has_mouse {
+        // Its clicks, double ones included, went to the program.
     } else if response.triple_clicked() || response.double_clicked() {
         // A word, then the whole row, as in other terminals.
         if let Some(pos) = response.interact_pointer_pos() {
@@ -313,7 +318,7 @@ fn pointer(
     } else if response.clicked() {
         terminal.selection = None;
     }
-    if response.drag_stopped()
+    if response.drag_stopped_by(PointerButton::Primary)
         && prefs.copy_on_select
         && let Some(text) = terminal.selected_text()
     {
@@ -322,8 +327,9 @@ fn pointer(
 
     // Right click opens the menu; or, if the user prefers, copies the
     // selection or pastes when there is none, Shift+right click being the
-    // way to the menu.
-    if response.secondary_clicked() {
+    // way to the menu. A right click that moved a little or lasted a while
+    // counts too: egui calls that a drag.
+    if response.secondary_clicked() || response.drag_stopped_by(PointerButton::Secondary) {
         let shift = ui.input(|input| input.modifiers.shift);
         if prefs.right_click_paste && !shift {
             match terminal.selected_text() {
@@ -341,7 +347,7 @@ fn pointer(
         }
     }
 
-    if response.contains_pointer() {
+    if !program_has_mouse && response.contains_pointer() {
         let delta = ui.input(|input| input.smooth_scroll_delta.y);
         if delta != 0.0 {
             terminal.wheel += delta / grid.cell.y;
@@ -352,31 +358,47 @@ fn pointer(
             }
         }
     }
-    false
+    program_has_mouse
 }
 
 /// Passes the mouse on to programs that asked for it (htop, mc, vim…), as
-/// xterm does: clicks, the wheel, and moves when they want them. Shift keeps
-/// the mouse here to select text. Returns whether the program has it.
+/// xterm does: clicks, the wheel, and moves when they want them. Drags stay
+/// here, to select text, and so does the right button, for the menu; with
+/// Shift held, everything does. Returns whether the program has the mouse.
 fn report_mouse(ui: &Ui, response: &egui::Response, grid: &Grid, terminal: &mut Terminal) -> bool {
     if terminal.mouse_mode() == MouseProtocolMode::None {
         terminal.mouse_held = None;
         return false;
     }
-    let (events, held, pointer) = ui.input(|input| {
-        (input.events.clone(), input.modifiers, input.pointer.latest_pos())
+    let (events, held, pointer, origin, down) = ui.input(|input| {
+        (
+            input.events.clone(),
+            input.modifiers,
+            input.pointer.latest_pos(),
+            input.pointer.press_origin(),
+            input.pointer.any_down(),
+        )
     });
     let line = ui.ctx().options(|options| options.input_options.line_scroll_speed);
-    // A drag the program already heard about stays with it.
+    // A press the program already heard about still gets its release.
     if held.shift && terminal.mouse_held.is_none() {
         return false;
     }
     let over = |pos: Pos2| response.contains_pointer() && response.rect.contains(pos);
 
+    // The press became a drag, which selects text: for the program, it was
+    // a click where it started. Done first, as the selection begins after.
+    if response.drag_started_by(PointerButton::Primary)
+        && let (Some(button), Some(origin)) = (terminal.mouse_held.take(), origin)
+    {
+        terminal.mouse(MouseEvent::Release(button), grid.cell_at(origin), held);
+    }
+
     for event in events {
         match event {
-            Event::PointerMoved(pos) if terminal.mouse_held.is_some() || over(pos) => {
-                terminal.mouse(MouseEvent::Motion(terminal.mouse_held), grid.cell_at(pos), held);
+            // Moves with a button down would be a drag, which stays here.
+            Event::PointerMoved(pos) if terminal.mouse_held.is_none() && !down && over(pos) => {
+                terminal.mouse(MouseEvent::Motion(None), grid.cell_at(pos), held);
             }
             Event::PointerButton {
                 pos,
@@ -387,23 +409,17 @@ fn report_mouse(ui: &Ui, response: &egui::Response, grid: &Grid, terminal: &mut 
                 let button = match button {
                     PointerButton::Primary => MouseButton::Left,
                     PointerButton::Middle => MouseButton::Middle,
-                    PointerButton::Secondary => MouseButton::Right,
+                    // The right button opens the menu of the terminal.
                     _ => continue,
                 };
                 if pressed {
-                    // Presses start over the terminal; others may follow
-                    // anywhere while one is held.
-                    if terminal.mouse_held.is_none() {
-                        if !over(pos) {
-                            continue;
-                        }
+                    // One button at a time, pressed over the terminal.
+                    if terminal.mouse_held.is_none() && over(pos) {
                         terminal.mouse_held = Some(button);
+                        terminal.mouse(MouseEvent::Press(button), grid.cell_at(pos), modifiers);
                     }
-                    terminal.mouse(MouseEvent::Press(button), grid.cell_at(pos), modifiers);
-                } else if terminal.mouse_held.is_some() {
-                    if terminal.mouse_held == Some(button) {
-                        terminal.mouse_held = None;
-                    }
+                } else if terminal.mouse_held == Some(button) {
+                    terminal.mouse_held = None;
                     terminal.mouse(MouseEvent::Release(button), grid.cell_at(pos), modifiers);
                 }
             }
@@ -710,6 +726,113 @@ mod tests {
         // A program asking for a steady underline wins.
         parser.process(b"\x1b[4 q");
         assert_eq!(cursor_state(parser.screen(), &prefs, true, BLINK + 0.1), (CursorShape::Underline, true, None));
+    }
+
+    /// One frame of a terminal alone in a headless egui. Returns where its
+    /// first cell starts, the size of a cell, and what was copied.
+    fn frame(
+        ctx: &egui::Context,
+        terminal: &mut Terminal,
+        time: &mut f64,
+        events: Vec<Event>,
+    ) -> (Pos2, egui::Vec2, Vec<String>) {
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(900.0, 500.0))),
+            time: Some(*time),
+            focused: true,
+            events,
+            ..egui::RawInput::default()
+        };
+        *time += 1.0 / 60.0;
+        let (mut origin, mut cell) = (Pos2::ZERO, egui::Vec2::ZERO);
+        let output = ctx.run_ui(input, |ui| {
+            origin = ui.cursor().min + vec2(PADDING, PADDING);
+            let prefs = look::current(ui.ctx());
+            cell = cell_size(ui.ctx(), &fonts::terminal_fonts(ui.ctx(), &prefs.font, prefs.font_size).regular);
+            show(ui, &Palette::dark(), terminal, true, &mut Vec::new());
+        });
+        let copied = output
+            .platform_output
+            .commands
+            .iter()
+            .filter_map(|command| match command {
+                egui::OutputCommand::CopyText(text) => Some(text.clone()),
+                _ => None,
+            })
+            .collect();
+        output.drop_without_applying_deltas();
+        (origin, cell, copied)
+    }
+
+    /// What the program received since the last call.
+    fn heard(program: &mut tokio::sync::mpsc::UnboundedReceiver<crate::terminal::Input>) -> String {
+        let mut bytes = Vec::new();
+        while let Ok(input) = program.try_recv() {
+            if let crate::terminal::Input::Data(data) = input {
+                bytes.extend(data);
+            }
+        }
+        String::from_utf8(bytes).unwrap()
+    }
+
+    /// vim and the like ask for the mouse. They still get clicks, but a
+    /// drag selects text and the right button opens the menu, even if it
+    /// moved a little, so copying always works.
+    #[test]
+    fn text_is_copied_the_same_when_a_program_has_the_mouse() {
+        let ctx = egui::Context::default();
+        crate::theme::install_fonts(&ctx);
+        crate::theme::apply(&ctx, &Palette::dark());
+        let (mut terminal, mut program) = Terminal::detached();
+        // Button-motion reports, as vim asks with `mouse=a`, in SGR.
+        terminal.receive(b"hello world\x1b[?1002;1006h");
+        let mut time = 0.0;
+        let (origin, cell, _) = frame(&ctx, &mut terminal, &mut time, Vec::new());
+        heard(&mut program);
+        let at = |row: f32, col: f32| origin + vec2(cell.x * (col + 0.5), cell.y * (row + 0.5));
+        let button = |pos, button, pressed| Event::PointerButton {
+            pos,
+            button,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        // The pointer comes over `pos`, and the button goes down there.
+        let press = |pos, which| vec![Event::PointerMoved(pos), button(pos, which, true)];
+        let mut step = |terminal: &mut Terminal, events| frame(&ctx, terminal, &mut time, events).2;
+
+        // Dragging over "hello": the program only heard a click where it began.
+        step(&mut terminal, press(at(0.0, 0.0), PointerButton::Primary));
+        step(&mut terminal, vec![Event::PointerMoved(at(0.0, 2.0))]);
+        step(&mut terminal, vec![Event::PointerMoved(at(0.0, 4.0))]);
+        step(&mut terminal, vec![button(at(0.0, 4.0), PointerButton::Primary, false)]);
+        assert_eq!(terminal.selected_text().as_deref(), Some("hello"));
+        assert_eq!(heard(&mut program), "\x1b[<0;1;1M\x1b[<0;1;1m");
+
+        // A right click opens the menu, and keeps the selection to copy.
+        step(&mut terminal, press(at(0.0, 2.0), PointerButton::Secondary));
+        step(&mut terminal, vec![button(at(0.0, 2.0), PointerButton::Secondary, false)]);
+        assert!(egui::Popup::is_any_open(&ctx), "the menu opens");
+        assert_eq!(terminal.selected_text().as_deref(), Some("hello"));
+        egui::Popup::close_all(&ctx);
+
+        // So does one that slipped: egui calls it a drag.
+        step(&mut terminal, press(at(1.0, 2.0), PointerButton::Secondary));
+        step(&mut terminal, vec![Event::PointerMoved(at(1.0, 5.0))]);
+        step(&mut terminal, vec![button(at(1.0, 5.0), PointerButton::Secondary, false)]);
+        assert!(egui::Popup::is_any_open(&ctx), "the menu opens after a slip");
+        assert_eq!(terminal.selected_text().as_deref(), Some("hello"));
+        assert_eq!(heard(&mut program), "", "the right button stays with the terminal");
+        egui::Popup::close_all(&ctx);
+
+        // Ctrl+C copies the selection rather than reaching vim.
+        let copied = step(&mut terminal, vec![Event::Copy]);
+        assert_eq!(copied, ["hello"]);
+        assert_eq!(heard(&mut program), "");
+
+        // A plain click is the program's.
+        step(&mut terminal, press(at(10.0, 3.0), PointerButton::Primary));
+        step(&mut terminal, vec![button(at(10.0, 3.0), PointerButton::Primary, false)]);
+        assert_eq!(heard(&mut program), "\x1b[<0;4;11M\x1b[<0;4;11m");
     }
 
     #[test]

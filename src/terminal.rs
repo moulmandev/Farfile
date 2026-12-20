@@ -434,6 +434,44 @@ impl Terminal {
     }
 }
 
+#[cfg(test)]
+impl Terminal {
+    /// An open terminal with no program behind it: what would reach the
+    /// program comes out of the receiver, and [`Terminal::receive`] plays
+    /// its output.
+    pub fn detached() -> (Self, UnboundedReceiver<Input>) {
+        let extras = crate::terminal_ext::Extras::default();
+        let shared = Arc::new(Mutex::new(Shared {
+            parser: vt100::Parser::new_with_callbacks(dimension(24), dimension(80), SCROLLBACK, Responder::default()),
+            status: Status::Open,
+            tap: extras.tap.clone(),
+            exit_code: None,
+        }));
+        let (input, commands) = unbounded_channel();
+        let terminal = Self {
+            shared,
+            input,
+            size: (80, 24),
+            address: "test".to_owned(),
+            selection: None,
+            wants_focus: true,
+            focused: false,
+            wheel: 0.0,
+            mouse_held: None,
+            mouse_cell: None,
+            extras,
+            relay: None,
+            local: false,
+        };
+        (terminal, commands)
+    }
+
+    /// Shows `bytes` as if the program had written them.
+    pub fn receive(&self, bytes: &[u8]) {
+        self.shared.lock().unwrap().receive(bytes);
+    }
+}
+
 /// Runs the shell until it exits, the connection drops or the tab closes.
 async fn shell(
     settings: &SshSettings,
