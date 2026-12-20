@@ -3,6 +3,21 @@
 Each release's section here becomes its notes on GitHub, and what the update
 dialog shows. Add a `## x.y.z` section before tagging `vx.y.z`.
 
+## 0.6.2
+
+- **Copying in the terminal works the same everywhere.** In vim, nano, mc
+  and the other programs that take the mouse, dragging now selects text and
+  the right button opens the menu (Copy, Paste…), as at the prompt: no need
+  to hold Shift any more. The programs keep clicks, double clicks and the
+  wheel. A right click that slips a few pixels or lasts a moment opens the
+  menu too, where it used to wipe the selection.
+- **Safer mirror synchronisation.** Mirror mode deletes nothing unless every
+  listing was read in full and every selected transfer succeeded. A folder
+  that cannot be listed completely, a special file, or two names that would
+  clash stop the comparison with a message, instead of passing for missing
+  files. After a failed or cancelled transfer, compare again to review the
+  deletions still pending.
+
 ## 0.6.1
 
 - **Databases imported from the other clients.** The import of connections
